@@ -179,7 +179,9 @@ Smoke check before every PR (from the repo root):
 addpath(genpath(pwd)); p = params(); plant = build_plant(p); disp(plant.A)
 ```
 
-If `build_plant` is still a stub, run whatever is implemented in your area plus `params()`.
+The last line raises the intentional `TODO` error until P1 implements `build_plant.m` in
+week 1. Until then the fallback smoke check is `addpath(genpath(pwd)); p = params();`, plus
+whatever is implemented in your area.
 
 ### 3.4 Definition of Done
 
@@ -228,11 +230,14 @@ When all five accounts have accepted their invitations, the owner enables the PR
 
 ```bash
 gh api -X PUT repos/RIZZanFame/quarter-car-active-suspension/branches/main/protection \
-  -H "Accept: application/vnd.github+json" \
-  -f required_status_checks=null \
-  -f enforce_admins=false \
-  -f required_pull_request_reviews[required_approving_review_count]=1 \
-  -f restrictions=null
+  --input - <<'JSON'
+{
+  "required_status_checks": null,
+  "enforce_admins": false,
+  "required_pull_request_reviews": { "required_approving_review_count": 1 },
+  "restrictions": null
+}
+JSON
 ```
 
 If a review requirement slows the team down at a gate, the owner can temporarily allow direct pushes
