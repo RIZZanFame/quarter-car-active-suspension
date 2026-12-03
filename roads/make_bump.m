@@ -14,13 +14,18 @@ function road = make_bump(p, opts)
 %       .T       simulation window [s]
 %
 %   RETURNS struct:
-%       road.t      Nx1 time vector [s]
-%       road.zr     Nx1 road displacement [m]
-%       road.meta   struct: type, height, length, start, T
+%       road.t       Nx1 time vector [s]
+%       road.zr      Nx1 road displacement [m]
+%       road.zr_dot  Nx1 road velocity [m/s]  <-- this drives the plant
+%       road.meta    struct: type, height, length, start, T
 %
-%   Shape: half-cosine, zr = h/2 * (1 - cos(2*pi*(t-t0)/L)) for t in
-%   [t0, t0+L], zero elsewhere. Smooth start and end, so it excites the
-%   body mode without a step discontinuity.
+%   Shape: half-cosine, zr = h/2 * (1 - cos(2*pi*(t-t0)/L)) on [t0, t0+L],
+%   zero elsewhere. The analytic velocity is
+%       zr_dot = h/2 * (2*pi/L) * sin(2*pi*(t-t0)/L) on the same window.
+%   Smooth start and end, so it excites the body mode without a step.
+%
+%   The plant input is the road VELOCITY (see plant/build_plant.m); returning
+%   both signals keeps the test bench simple and lets it log the displacement.
 %
 %   Owner: Person 5. Status: TODO - week 1 deliverable (6 Dec gate).
 %   Reference: docs/WORKPLAN.md section 6 (single bump).

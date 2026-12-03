@@ -56,11 +56,13 @@ only (fixes, no new scope).
 **Present:** P1, P2, P3, P4, P5
 
 **Agenda**
-1. Confirm with the lecturer (P1): methods accepted, simulation only, force/travel limits, metrics,
-   report length, submission deadline.
-2. P3: MATLAB and toolbox availability, MPC Toolbox.
-3. Walk through the repository: `params.m`, `plant/`, test bench, branch/PR workflow.
-4. Freeze the week-1 split (P1–P5 tasks from the work plan) and the 6 Dec gate.
+1. Review the official project brief (29 October 2026): five-part study structure, Rajamani state
+   representation, parameter set, report organisation — see `docs/REQUIREMENTS.md`.
+2. Confirm with the lecturer (P1): force/travel limits, metrics, report length, submission deadline,
+   report format, toolbox availability (open points O2–O5, O7).
+3. P3: MATLAB and toolbox availability, MPC Toolbox.
+4. Walk through the repository: `params.m`, `plant/`, test bench, branch/PR workflow.
+5. Freeze the week-1 split (P1–P5 tasks from the work plan) and the 6 Dec gate.
 
 **Show and tell**
 - P1: —
@@ -76,6 +78,6 @@ only (fixes, no new scope).
 - *(to be filled)*
 
 **Actions**
-- [ ] P1: ask the lecturer the open points O1–O5 and brief the group.
+- [ ] P1: ask the lecturer the open points O2–O5 and O7, and brief the group on the official brief.
 - [ ] P3: check MATLAB/Simulink/MPC Toolbox licences and record in DECISIONS.md.
 - [ ] All: accept the GitHub collaborator invitation, clone, run `params()`.

@@ -7,9 +7,10 @@ still open at the 3 December meeting. It is the document to read before starting
 | Item | Value |
 |---|---|
 | Source | `main.tex` |
+| Scope source | official project brief (Tongji University, 29 October 2026) — see `docs/REQUIREMENTS.md` |
 | Compiled | `main.pdf` (committed, so the group can read it without a TeX installation) |
 | Owner | Person 1 (model owner, report editor) |
-| Version | 1.0 — 3 December 2026 |
+| Version | 1.1 — 3 December 2026 (aligned with the official brief of 29 October 2026) |
 
 ## Build
 

@@ -5,12 +5,21 @@ function w = weights(p)
 %   MPC, so that the comparison is fair by construction
 %   (docs/WORKPLAN.md 3.2-3.3).
 %
+%   State (Rajamani form): x = [zs-zu; zs_dot; zu-zr; zu_dot].
+%   The cost penalises
+%       x1 = suspension travel      (rattle space, envelope p.travel_max)
+%       x3 = tyre deflection        (road holding; dynamic tyre load = p.kt*x3)
+%       x2, x4 = velocities         (as needed for a well-posed problem)
+%       u = actuator force          (effort, limit p.force_max)
+%   and optionally the body acceleration, which is NOT a state:
+%       accel = Ca*x + Da*u
+%       Q += q*Ca'*Ca,  R += q*Da^2,  N = q*Ca'*Da
+%
 %   RETURNS struct (contract):
 %       w.Q            4x4  state weight matrix
 %       w.R            1x1  input weight
 %       w.N            4x1  state-input cross term (non-zero when body
-%                           acceleration is penalised, since
-%                           accel = Ca*x + Da*u)
+%                           acceleration is penalised)
 %       w.normalisation struct: for each term, the maximum acceptable value
 %                           used for Bryson normalisation (e.g. travel
 %                           0.08 m, force 2000 N, body accel 1 m/s^2)

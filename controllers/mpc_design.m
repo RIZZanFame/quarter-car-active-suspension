@@ -20,15 +20,16 @@ function ctrl = mpc_design(p, w)
 %       ctrl.evidence    struct: LQR-equivalence check on a small bump,
 %                        computation time per step, closed-loop stability
 %
+%   The plant is x_dot = A*x + B*u + L*zr_dot. Discretise (A,B) with p.mpc.Ts
+%   and treat zr_dot as an unmeasured disturbance; the controlled outputs are
+%   travel x1 (constraint p.travel_max) and body acceleration (cost).
+%
 %   Validation step: on a small bump where no constraint is active, MPC must
 %   reproduce the LQR response. This proves the implementation is correct.
 %
-%   Constraints: |u| <= p.force_max (MV) and |zs - zu| <= p.travel_max (OV).
-%   Road is an unmeasured disturbance in the baseline version.
-%
 %   Owner: Person 3 (MPC lead), with P1 from week 2. Status: TODO - runs
 %   unconstrained by 6 Dec, constrained + equivalence check by 13 Dec.
-%   Reference: docs/WORKPLAN.md sections 3.3, 3.
+%   Reference: docs/WORKPLAN.md sections 3.3, 4.
 
 error('mpc_design:TODO', ...
     'Not implemented yet. Owner: Person 3. See docs/WORKPLAN.md section 3.3.');

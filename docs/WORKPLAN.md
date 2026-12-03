@@ -1,12 +1,18 @@
 # Work plan — Quarter-car active suspension
 
-> **Source.** Transcribed from the agreed work plan PDF (`Active Suspension Control Project – Work
-> Plan`, 3 December 2026, shared in the group chat). This file is the authoritative scope, dates and
-> numbers for the repository. The original PDF can be dropped into `docs/reference/` for reference.
+> **Scope source.** The *official project brief* (`final_project_control_suspension.pdf`, School of
+> Mechanical Engineering, Tongji University, 29 October 2026) is the authoritative requirements
+> document. A redacted copy is in [`docs/reference/`](reference/README.md); the requirements
+> traceability is in [`docs/REQUIREMENTS.md`](REQUIREMENTS.md). This work plan is the team's
+> execution plan and implements that brief.
+>
+> **Schedule source.** Transcribed from the agreed work plan PDF (`Active Suspension Control Project
+> – Work Plan`, 3 December 2026, shared in the group chat): dates, gates, roles and tasks.
 
 | | |
 |---|---|
-| **Title** | Design and Comparison of PID, LQR and MPC Controllers for a Quarter-Car Active Suspension |
+| **Official title** | Design and Performance Evaluation of a Two-Degree-of-Freedom Quarter-Car Active Vehicle Suspension System — Comparative Analysis of PID, LQR and MPC Strategies for Ride Comfort, Road Holding and Dynamic Performance |
+| **Course** | Project for Fundamentals of Control Engineering — School of Mechanical Engineering, Tongji University |
 | **Team** | 5 students — PID team (Persons 4–5), state-space team for LQR and MPC (Persons 1–3) |
 | **Period** | 3–31 December 2026 · submission-ready target **29 December** |
 | **Effort** | ≈ 25–30 h per person |
@@ -15,6 +21,12 @@
 ---
 
 ## 1. Objective and scope
+
+The official brief requires a study organised in five parts: (1) mechanical system modelling and
+dynamic analysis, (2) design and development of the three control strategies, (3) numerical
+implementation and simulation, (4) comparative performance and robustness analysis, and
+(5) conclusions and engineering implications. The mapping to report chapters and work packages is in
+[`docs/REQUIREMENTS.md`](REQUIREMENTS.md), and the report structure in §8 follows it.
 
 The lecturer requires three control systems. The project compares **PID, LQR and MPC on one shared
 quarter-car plant**, against a passive baseline. The engineering question is how each controller
@@ -71,15 +83,17 @@ disturbance.
 | $m_s$ | Sprung mass (a quarter of the body) | 300 kg |
 | $m_u$ | Unsprung mass (wheel, hub, brake) | 60 kg |
 | $k_s$ | Suspension spring stiffness | 16 000 N/m |
-| $c_s$ | Suspension damping | 1 000 N·s/m |
+| $b_s$ | Suspension damping | 1 000 N·s/m |
 | $k_t$ | Tyre vertical stiffness | 190 000 N/m |
 | $u$ | Actuator force (control input) | limit ±2 000 N |
 | $z_s - z_u$ | Suspension travel | envelope ±0.08 m |
 | $z_r$ | Road displacement (disturbance) | – |
 
-Parameters from the MathWorks *Robust Control of Active Suspension* example. That example expresses
-force in kN: convert its input coefficients if force is implemented in N. **The force and travel
-limits are illustrative simulation limits, to be agreed on 3 December.**
+Parameters from the MathWorks *Active Suspension Control Design* example
+(`robust/gs/active-suspension-control-design.html`), where they appear as `mb` = 300 kg,
+`mw` = 60 kg, `bs` = 1 000 N·s/m, `ks` = 16 000 N/m, `kt` = 190 000 N/m; the official brief uses the
+notation $m_s$, $m_u$, $b_s$. **The force and travel limits are illustrative simulation limits, to be
+agreed on 3 December.**
 
 > In the repository these numbers exist **only** in [`params.m`](../params.m).
 
@@ -90,8 +104,8 @@ equilibrium cancels gravity from the equations.
 
 $$
 \begin{aligned}
-m_s\,\ddot z_s &= -k_s(z_s-z_u) - c_s(\dot z_s-\dot z_u) + u \\
-m_u\,\ddot z_u &= \phantom{-}k_s(z_s-z_u) + c_s(\dot z_s-\dot z_u) - k_t(z_u-z_r) - u
+m_s\,\ddot z_s &= -k_s(z_s-z_u) - b_s(\dot z_s-\dot z_u) + u \\
+m_u\,\ddot z_u &= \phantom{-}k_s(z_s-z_u) + b_s(\dot z_s-\dot z_u) - k_t(z_u-z_r) - u
 \end{aligned}
 $$
 
@@ -100,41 +114,66 @@ reaction). The road enters only the wheel equation, through the tyre.
 
 ### 2.3 State-space form
 
-State $x = [z_s,\ \dot z_s,\ z_u,\ \dot z_u]^T$, control input $u$, disturbance $z_r$:
-$\dot x = Ax + Bu + Ez_r$
+The official brief prescribes Rajamani's state representation. With
+
+$$
+x_1 = z_s - z_u \ (\text{suspension deflection}),\qquad
+x_2 = \dot z_s,\qquad
+x_3 = z_u - z_r \ (\text{tyre deflection}),\qquad
+x_4 = \dot z_u,
+$$
+
+the state vector is $x = [x_1, x_2, x_3, x_4]^T$, the control input is $u \equiv F_a$, and the
+disturbance is the **road velocity** $\dot z_r$:
+
+$$
+\dot x = A x + B u + L \dot z_r
+$$
 
 $$
 A = \begin{bmatrix}
-0 & 1 & 0 & 0\\
--\tfrac{k_s}{m_s} & -\tfrac{c_s}{m_s} & \tfrac{k_s}{m_s} & \tfrac{c_s}{m_s}\\
+0 & 1 & 0 & -1\\
+-\tfrac{k_s}{m_s} & -\tfrac{b_s}{m_s} & 0 & \tfrac{b_s}{m_s}\\
 0 & 0 & 0 & 1\\
-\tfrac{k_s}{m_u} & \tfrac{c_s}{m_u} & -\tfrac{k_s+k_t}{m_u} & -\tfrac{c_s}{m_u}
+\tfrac{k_s}{m_u} & \tfrac{b_s}{m_u} & -\tfrac{k_t}{m_u} & -\tfrac{b_s}{m_u}
 \end{bmatrix},\qquad
 B = \begin{bmatrix} 0\\ \tfrac{1}{m_s}\\ 0\\ -\tfrac{1}{m_u} \end{bmatrix},\qquad
-E = \begin{bmatrix} 0\\ 0\\ 0\\ \tfrac{k_t}{m_u} \end{bmatrix}
+L = \begin{bmatrix} 0\\ 0\\ -1\\ 0 \end{bmatrix}
 $$
 
-Keep **B and E separate**: the controller can command only $u$, never the road.
+The road enters the model **through its velocity** $\dot z_r$: a displacement profile $z_r(t)$ is
+integrated once before it can drive the plant, and the tyre deflection $x_3$ is a state. Keep
+**B and L separate** — the controller can command only $u$, never the road.
+
+> **Why this form and not the displacement form?** The earlier draft used
+> $x = [z_s, \dot z_s, z_u, \dot z_u]^T$ with $z_r$ as the disturbance, as in the MathWorks
+> robust-control example. Both describe the same plant with the same eigenvalues and transfer
+> functions, but the official brief specifies the form above, so the repository adopts it as primary
+> and documents the equivalence ([`docs/REQUIREMENTS.md`](REQUIREMENTS.md) §4). The two models must
+> agree numerically at the 6 December gate.
 
 ### 2.4 Outputs and logged signals
 
 | Output | Expression | Meaning |
 |---|---|---|
 | Body acceleration | $\ddot z_s = C_a x + D_a u$ | Ride comfort. Compute from the equations, **not** by numerical differentiation. |
-| Suspension travel | $z_s - z_u$ | Rattle space, envelope ±0.08 m |
-| Dynamic tyre load | $\Delta F_t = k_t(z_r - z_u)$ | Road holding |
+| Suspension travel | $x_1 = z_s - z_u$ | Rattle space, envelope ±0.08 m |
+| Dynamic tyre load | $\Delta F_t = k_t x_3 = k_t(z_u-z_r)$ | Road holding |
 | Total tyre load | $F_t = (m_s+m_u)g + \Delta F_t$ | Must stay positive (contact) |
 | Actuator force | $u$ requested and $u$ applied | Effort and saturation |
 
 with
 
 $$
-C_a = \begin{bmatrix} -\tfrac{k_s}{m_s} & -\tfrac{c_s}{m_s} & \tfrac{k_s}{m_s} & \tfrac{c_s}{m_s}\end{bmatrix},
+C_a = \begin{bmatrix} -\tfrac{k_s}{m_s} & -\tfrac{b_s}{m_s} & 0 & \tfrac{b_s}{m_s}\end{bmatrix},
 \qquad D_a = \tfrac{1}{m_s}
 $$
 
-Every simulation logs: **time, road displacement, the four states, body acceleration, suspension
-travel, tyre deflection, requested and applied force.**
+Because $x_3$ is a state, the dynamic tyre load is simply $k_t x_3$; the road displacement needed for
+plots is obtained by integrating the road velocity $\dot z_r$ once.
+
+Every simulation logs: **time, road displacement and road velocity, the four states, body
+acceleration, suspension travel, tyre deflection, requested and applied force.**
 
 ### 2.5 Reference checks for model validation
 
@@ -143,16 +182,18 @@ travel, tyre deflection, requested and applied force.**
 | Body mode (body bounce) | ≈ **1.12 Hz**, damping ratio ≈ 0.20 (uncoupled estimate $\sqrt{k_s/m_s}$ ≈ 1.16 Hz) |
 | Wheel mode (wheel hop) | ≈ **9.26 Hz**, damping ratio ≈ 0.15 (uncoupled estimate $\sqrt{(k_s+k_t)/m_u}$ ≈ 9.33 Hz) |
 | Force-to-travel transfer function | $G_y(s) = \frac{(m_s+m_u)s^2 + k_t}{\Delta(s)}$: undamped zeros at ≈ **3.7 Hz** |
-| Road-to-body transfer function (passive) | $Z_s/Z_r = \frac{k_t(c_s s + k_s)}{\Delta(s)}$: two peaks at the two modes |
+| Road-to-body transfer function (passive) | $Z_s/Z_r = \frac{k_t(b_s s + k_s)}{\Delta(s)}$: two peaks at the two modes |
 
 $$
-\Delta(s) = m_s m_u s^4 + (m_s+m_u)c_s s^3 + \big[(m_s+m_u)k_s + m_s k_t\big]s^2 + c_s k_t s + k_s k_t
+\Delta(s) = m_s m_u s^4 + (m_s+m_u)b_s s^3 + \big[(m_s+m_u)k_s + m_s k_t\big]s^2 + b_s k_t s + k_s k_t
 $$
 
 is the common denominator. At the zeros of $G_y$ the actuator cannot change the suspension travel:
 body and wheel move together on the tyre. **Discuss this in the PID section.**
 
-These targets are checked in [`plant/README.md`](../plant/README.md).
+In the state-space model the road enters as velocity $\dot z_r$; the road-to-body displacement
+response above is recovered by integrating the input once, and the validation compares both
+formulations. These targets are checked in [`plant/README.md`](../plant/README.md).
 
 ---
 
@@ -350,7 +391,7 @@ the force and travel limits. It is a target to investigate, not a promised resul
 project/
   README.md                  how to reproduce every figure
   params.m                   the ONLY place where numbers are defined
-  plant/    build_plant.m    (A, B, E, output matrices)   quarter_car.slx
+  plant/    build_plant.m    (A, B, L matrices, outputs)   quarter_car.slx
   roads/    make_bump.m      make_random_road.m (fixed seeds)
   controllers/ pid_design.m  lqr_design.m   mpc_design.m
   tests/    run_test.m       (controller, road, options -> log struct)   run_all.m
@@ -362,8 +403,8 @@ project/
 
 - One master plant and parameter file; controllers are separate branches that plug into the same
   test bench.
-- Every run returns the same log structure (time, road, states, acceleration, travel, tyre load,
-  requested and applied force).
+- Every run returns the same log structure (time, road displacement and velocity, states,
+  acceleration, travel, tyre load, requested and applied force).
 - All figures are produced by scripts from saved results; fixed random seeds.
 - Use version control (**Git**) — this repository. Never overwrite another team's files.
 
@@ -378,17 +419,19 @@ Aim for **12–16 pages plus appendix** (if compatible with the lecturer's requi
 slides** with one figure per claim. The package contains: report, slides, scripts and Simulink model,
 the parameter file and the README.
 
-| Section | Content | Owner |
+| Chapter | Content | Owner |
 |---|---|---|
 | 1 Introduction | Problem, objectives, assumptions, the information/limits storyline | Person 1 |
-| 2 Modelling | Equations, parameters, state space, modes, validation, passive baseline | Person 1 |
-| 3 PID design | Transfer function, tuning, filter, anti-windup, poles and margins | Persons 4–5 |
-| 4 LQR design | Cost, normalisation, gains, poles, weight sweep | Person 2 |
-| 5 MPC design | Discretisation, horizons, constraints, LQR equivalence | Person 3 |
-| 6 Nominal comparison | Bump, irregular road, frequency response; metric tables | Person 5 + all |
-| 7 Robustness | Mass variation and saturation | Persons 1, 2, 3, 5 |
-| 8 Discussion and conclusion | When each controller wins, and why; limitations | All |
+| 2 Mechanical modelling and dynamic analysis | Equations, parameters, state space (Rajamani form), modes, validation, passive baseline | Person 1 |
+| 3 Design of the three control strategies | 3.1 PID; 3.2 LQR; 3.3 MPC — each with numerical gains, poles and evidence | Persons 4–5 (PID), Person 2 (LQR), Person 3 (MPC) |
+| 4 Numerical implementation and simulation | MATLAB/Simulink framework, test bench, test definitions and metrics | Person 5 + all |
+| 5 Comparative performance and robustness analysis | Bump, irregular road, frequency response; mass variation and saturation; trade-off tables and figures | Person 5 + all |
+| 6 Conclusions and engineering implications | When each controller wins and why; limitations; applicability to real suspensions | All |
 | Appendix | Code listing and README | Person 5 |
+
+This structure follows the five-part study organisation required by the official brief (see
+[`docs/REQUIREMENTS.md`](REQUIREMENTS.md) §2); chapter 1 is the standard introduction and does not
+replace any required part.
 
 Figure and table conventions: [`report/README.md`](../report/README.md).
 
@@ -410,7 +453,7 @@ Figure and table conventions: [`report/README.md`](../report/README.md).
 | Lecturer does not accept MPC as the third method | Decide on 3 Dec: skyhook, H∞ or lead-lag compensator, same milestones |
 | MPC Toolbox not licensed | Implement MPC with `quadprog`, or switch method on 3 Dec |
 | MPC too slow to simulate | Increase $T_s$ to 10 ms, shorten the horizon, use a shorter irregular road for tuning |
-| Unit mismatch with the MathWorks example (kN vs N) | Person 1 converts once in `params.m`; Person 4 cross-checks |
+| Unit or notation mismatch with the MathWorks example (`mb`/`mw`, `bs`, N vs kN) | Person 1 converts once in `params.m`; Person 4 cross-checks |
 | Reduced availability over the holidays | Core results frozen by 20 Dec; 24–26 Dec is contingency only |
 
 ### Open points to confirm on 3 December

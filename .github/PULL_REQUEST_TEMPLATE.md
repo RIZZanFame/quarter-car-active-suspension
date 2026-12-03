@@ -1,6 +1,6 @@
 <!--
   Pull request template — see CONTRIBUTING.md section 3.
-  Title: same style as a commit, e.g. "feat(plant): add build_plant with A, B, E"
+  Title: same style as a commit, e.g. "feat(plant): add build_plant with A, B, L"
 -->
 
 ## What this PR does
