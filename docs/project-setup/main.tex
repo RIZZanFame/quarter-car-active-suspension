@@ -1,0 +1,685 @@
+% ---------------------------------------------------------------------------
+%  Quarter-car active suspension -- Project set-up and collaboration report
+%  Compile:  latexmk -pdf main.tex        (clean: latexmk -C)
+%  Owner:    Person 1 (model owner, report editor)
+%  Style:    article, A4, 11 pt; packages limited to common TeX Live ones.
+% ---------------------------------------------------------------------------
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------ packages ----------------------------------
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm,headheight=14pt]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{siunitx}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+\urlstyle{same}
+
+% ------------------------------ settings ----------------------------------
+\sisetup{per-mode=symbol, group-separator={\,}, group-minimum-digits=4, detect-all}
+\setlist{itemsep=2pt, topsep=3pt, leftmargin=1.6em}
+\captionsetup{font=small, labelfont=bf}
+\setlength{\parskip}{0.35em}
+
+% Inline file names and code: underscores are common, so detokenise.
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\file}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+
+% Header and footer.
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Quarter-car active suspension --- project set-up}
+\fancyhead[R]{\small \thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+% Listings styles: a neutral one for trees and shell, one for MATLAB.
+\lstdefinestyle{base}{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true, columns=fullflexible, keepspaces=true,
+  showstringspaces=false, upquote=true,
+  frame=single, rulecolor=\color{gray!45},
+  xleftmargin=0.8em, framexleftmargin=0.4em,
+  aboveskip=0.6em, belowskip=0.4em
+}
+\lstdefinestyle{tree}{style=base, numbers=none}
+\lstdefinestyle{matlab}{
+  style=base, language=Matlab,
+  keywordstyle=\color{blue!55!black}\bfseries,
+  commentstyle=\color{green!35!black}\itshape,
+  stringstyle=\color{orange!70!black},
+  numbers=left, numberstyle=\tiny\color{gray}, numbersep=8pt
+}
+\lstdefinestyle{shell}{
+  style=base, language=bash,
+  keywordstyle=\color{blue!55!black}\bfseries,
+  commentstyle=\color{green!35!black}\itshape,
+  numbers=none
+}
+
+% ------------------------------ front matter ------------------------------
+\title{%
+  \vspace{-1.5cm}
+  {\large\sffamily Fundamentals of Control Engineering}\\[2.2cm]
+  {\Huge\bfseries Quarter-Car Active Suspension}\\[0.35cm]
+  {\LARGE\bfseries Project Set-Up and Collaboration Infrastructure}\\[0.9cm]
+  {\large Status report --- Version 1.0}\\[0.25cm]
+  {\large 3 December 2026}
+}
+\author{\normalsize Project team (Persons 1--5)}
+\date{}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+\vspace{-0.4cm}
+\begin{center}
+\small
+\begin{tabular}{@{}r@{\hspace{1.2em}}l@{}}
+\toprule
+Team        & five students, roles P1--P5 \\
+Course      & Fundamentals of Control Engineering \\
+Period      & 3--31 December 2026; submission-ready target 29 December 2026 \\
+Repository  & \url{https://github.com/RIZZanFame/quarter-car-active-suspension} \\
+Document    & set-up report; technical report in \file{report/} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\vspace{0.3cm}
+\begin{center}
+\small
+This document accompanies the technical work plan (\file{docs/WORKPLAN.md}) and the
+contributing guide (\file{CONTRIBUTING.md}).
+\end{center}
+
+\newpage
+\tableofcontents
+\newpage
+
+% ===========================================================================
+\section{Summary}
+% ===========================================================================
+
+This report documents the initial phase of the project. Between the kick-off on 3 December
+2026 and the first gate on 6 December, the team agreed a technical work plan, established a
+version-controlled public repository, fixed the plant and parameter set, defined the
+interfaces through which the three controllers are compared, and prepared a five-week task
+board. The scope of the work is summarised in Section~\ref{sec:scope}; the repository
+architecture, which is the structural answer to reproducibility, in Section~\ref{sec:repo};
+the collaboration rules and quality gates in Section~\ref{sec:collab}; the evidence collected
+during verification in Section~\ref{sec:verify}. The points still to be confirmed with the
+lecturer are listed in Section~\ref{sec:next}.
+
+At the date of this report: the repository is public with \code{main} as the only long-lived
+branch; five weekly milestones and 30 issues (one per person-week plus every gate) are open;
+the parameter file executes correctly under MATLAB R2026b Update~1; all twelve MATLAB source
+files pass a syntax check; and the issue and pull-request templates are valid. The analysis
+and design files are deliberately left as documented stubs for their owners, as required by
+the work plan.
+
+% ===========================================================================
+\section{Scope and technical plan}\label{sec:scope}
+% ===========================================================================
+
+\subsection{Objective}
+
+The project compares three controllers---PID, LQR and MPC---on a single quarter-car active
+suspension plant, against the passive baseline (actuator force set to zero). The passive
+baseline is the reference for every metric and is not counted as one of the three
+controllers. The comparison is not a tournament between algorithms; it asks what each
+controller \emph{knows} about the system and about its physical limits, and how those
+differences appear in the trade-off between ride comfort (body acceleration), rattle space
+(suspension travel), road holding (tyre load) and actuator effort. Table~\ref{tab:controllers}
+summarises the storyline that the report and the presentation follow.
+
+\begin{table}[htbp]
+\centering
+\caption{The three controllers and the information each one uses.}
+\label{tab:controllers}
+\small
+\begin{tabular}{@{}L{0.12\textwidth}L{0.36\textwidth}L{0.38\textwidth}@{}}
+\toprule
+Controller & Information about the system & Information about the limits \\
+\midrule
+PID & suspension travel only & none: anti-windup only limits the damage \\
+LQR & the full state & none: the force is clipped after it is computed \\
+MPC & full state plus a prediction of the future & all of them: limits are part of the design \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The working hypothesis, to be verified and not assumed, is that without saturation MPC and
+LQR behave almost identically, and that when the force or travel limits are reached MPC
+degrades least. A justified trade-off, or a documented failure, is also a valid result. The
+agreed design ambition is a \SI{20}{\percent} reduction of the irregular-road RMS body
+acceleration with respect to the passive baseline, within the force and travel limits.
+
+\subsection{Plant and parameters}
+
+The plant is the two-degree-of-freedom, fourth-order linear quarter car. Displacements are
+deviations from static equilibrium, positive upwards; measuring from equilibrium removes
+gravity from the equations. With $u$ the actuator force and $z_r$ the road disturbance,
+\begin{align}
+m_s\,\ddot z_s &= -k_s\,(z_s-z_u) - c_s\,(\dot z_s-\dot z_u) + u, \label{eq:body}\\
+m_u\,\ddot z_u &= \phantom{-}k_s\,(z_s-z_u) + c_s\,(\dot z_s-\dot z_u) - k_t\,(z_u-z_r) - u. \label{eq:wheel}
+\end{align}
+The actuator applies equal and opposite forces to body and wheel; the road enters only the
+wheel equation, through the tyre. With the state
+$\mathbf{x}=[z_s,\ \dot z_s,\ z_u,\ \dot z_u]^{\mathsf T}$ the model is
+$\dot{\mathbf{x}}=\mathbf{A}\mathbf{x}+\mathbf{B}u+\mathbf{E}z_r$, with
+\begin{equation}
+\mathbf{A} =
+\begin{bmatrix}
+0 & 1 & 0 & 0\\[2pt]
+-\dfrac{k_s}{m_s} & -\dfrac{c_s}{m_s} & \dfrac{k_s}{m_s} & \dfrac{c_s}{m_s}\\[6pt]
+0 & 0 & 0 & 1\\[2pt]
+\dfrac{k_s}{m_u} & \dfrac{c_s}{m_u} & -\dfrac{k_s+k_t}{m_u} & -\dfrac{c_s}{m_u}
+\end{bmatrix},\quad
+\mathbf{B}=\begin{bmatrix}0\\ \dfrac{1}{m_s}\\ 0\\ -\dfrac{1}{m_u}\end{bmatrix},\quad
+\mathbf{E}=\begin{bmatrix}0\\ 0\\ 0\\ \dfrac{k_t}{m_u}\end{bmatrix}.
+\label{eq:ss}
+\end{equation}
+The control input and the road disturbance are kept separate on purpose: the controller can
+command $u$, never $z_r$.
+
+The parameter set, taken from the MathWorks \emph{Robust Control of Active Suspension}
+example, is given in Table~\ref{tab:params}. It is defined once, in \file{params.m}, and
+nowhere else. The force limit and the travel envelope are illustrative simulation limits,
+pending confirmation with the lecturer (Section~\ref{sec:next}). Earlier internal draft
+values were superseded by this table and must not be used.
+
+\begin{table}[htbp]
+\centering
+\caption{Plant parameters and simulation limits (single source: \file{params.m}).}
+\label{tab:params}
+\small
+\begin{tabular}{@{}l l l@{}}
+\toprule
+Symbol & Meaning & Value \\
+\midrule
+$m_s$ & sprung mass (a quarter of the body) & \qty{300}{\kilo\gram} \\
+$m_u$ & unsprung mass (wheel, hub, brake) & \qty{60}{\kilo\gram} \\
+$k_s$ & suspension spring stiffness & \qty{16}{\kilo\newton\per\metre} \\
+$c_s$ & suspension damping & \qty{1.0}{\kilo\newton\second\per\metre} \\
+$k_t$ & tyre vertical stiffness & \qty{190}{\kilo\newton\per\metre} \\
+$u$ & actuator force, control input & $\pm\qty{2000}{\newton}$ \\
+$z_s-z_u$ & suspension travel, rattle-space envelope & $\pm\qty{0.08}{\metre}$ \\
+$z_r$ & road displacement, disturbance & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The quantities that the comparison must log are the body acceleration
+$\ddot z_s=\mathbf{C}_a\mathbf{x}+D_a u$ with
+\begin{equation}
+\mathbf{C}_a=\begin{bmatrix}
+-\dfrac{k_s}{m_s} & -\dfrac{c_s}{m_s} & \dfrac{k_s}{m_s} & \dfrac{c_s}{m_s}
+\end{bmatrix},
+\qquad D_a=\dfrac{1}{m_s},
+\end{equation}
+the suspension travel $z_s-z_u$, the dynamic tyre load $\Delta F_t=k_t(z_r-z_u)$, the total
+tyre load $F_t=(m_s+m_u)g+\Delta F_t$, which must remain positive, and the requested and
+applied actuator force. Body acceleration is computed from the equations, never by numerical
+differentiation.
+
+The model is accepted only after the checks in Table~\ref{tab:validation} pass. The common
+denominator of the transfer functions is
+\begin{equation}
+\Delta(s)=m_sm_us^4+(m_s+m_u)c_s s^3+\bigl[(m_s+m_u)k_s+m_sk_t\bigr]s^2+c_sk_ts+k_sk_t,
+\end{equation}
+and at the zeros of $G_y(s)=(m_s+m_u)s^2+k_t$ the actuator cannot change the suspension travel:
+body and wheel move together on the tyre. This limits travel-feedback control and is part of
+the PID discussion.
+
+\begin{table}[htbp]
+\centering
+\caption{Model-validation targets (acceptance $\pm$2\,\%).}
+\label{tab:validation}
+\footnotesize
+\begin{tabular}{@{}l l l@{}}
+\toprule
+Check & Expected value & Note \\
+\midrule
+body mode & \qty{1.12}{\hertz}, $\zeta\approx0.20$ & uncoupled estimate \qty{1.16}{\hertz} \\
+wheel mode & \qty{9.26}{\hertz}, $\zeta\approx0.15$ & uncoupled estimate \qty{9.33}{\hertz} \\
+zeros of force-to-travel $G_y(s)$ & \qty{3.7}{\hertz} & body and wheel move together on the tyre \\
+passive road-to-body response & two peaks at the two modes & reference baseline for every metric \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Work packages, roles and schedule}
+
+The team of five is split into a PID team (P4--P5) and a state-space team (P1--P3) that owns
+both LQR and MPC, because those two controllers share the same plant and the same cost. The
+work runs in parallel rather than in series: MPC needs the plant (6 December) and the final
+weights (13 December), not a finished LQR. Table~\ref{tab:roles} records the ownership, and
+Table~\ref{tab:gates} the weekly gates that freeze the intermediate results.
+
+\begin{table}[htbp]
+\centering
+\caption{Ownership by person.}
+\label{tab:roles}
+\small
+\begin{tabular}{@{}L{0.09\textwidth}L{0.17\textwidth}L{0.64\textwidth}@{}}
+\toprule
+Person & Team & Ownership \\
+\midrule
+P1 & state-space & model, parameter file, passive baseline, MPC support, report editor \\
+P2 & state-space & LQR cost and normalisation, gains, weight sweep; freezes $Q$ and $R$ for LQR and MPC \\
+P3 & state-space & MPC design, constraints, horizons, LQR-equivalence check, MPC tests \\
+P4 & PID & transfer function, tuning, poles and margins, frequency response for all controllers \\
+P5 & PID & PID implementation, test bench, roads, metrics, comparison tables and figures \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Weekly gates (December 2026).}
+\label{tab:gates}
+\small
+\begin{tabular}{@{}l l l@{}}
+\toprule
+Week & Dates & Gate \\
+\midrule
+1 & 3--6 Dec & one shared passive model validated; test-bench interface agreed (6 Dec) \\
+2 & 7--13 Dec & all controllers stable and running (10 Dec); gains and $Q,R$ frozen (13 Dec) \\
+3 & 14--20 Dec & nominal comparison complete (17 Dec); technical freeze (20 Dec) \\
+4 & 21--27 Dec & full report and slides drafted (23 Dec); 24--26 Dec contingency only \\
+5 & 28--31 Dec & submission-ready package (29 Dec) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ===========================================================================
+\section{Repository architecture}\label{sec:repo}
+% ===========================================================================
+
+The repository is the mechanism that makes the comparison reproducible and the collaboration
+safe. Its design follows five principles.
+
+\begin{enumerate}
+\item \textbf{One plant, one parameter file.} Every physical and simulation number lives in
+      \file{params.m}. Controllers, roads and tests read the struct it returns; no magic
+      numbers appear anywhere else. The gate on 6 December freezes it.
+\item \textbf{Frozen interfaces.} The plant builder, the test bench and the controller
+      outputs have documented signatures and data structures. Once frozen, changing them is
+      a decision, not an edit: every consumer re-runs and the change is announced.
+\item \textbf{Controllers as plug-ins.} PID, LQR and MPC are independent branches that plug
+      into the same test bench. This is what makes the comparison fair by construction.
+\item \textbf{Reproducible artefacts.} Every run produces the same log structure; every figure
+      and table in the report is generated by a script from saved results, with fixed random
+      seeds. Nothing is edited by hand.
+\item \textbf{Public-repository hygiene.} The repository is public, so it contains no
+      personal data, no student identifiers and no private lecturer material. People are
+      referred to as P1--P5.
+\end{enumerate}
+
+\subsection{Directory layout}
+
+The layout follows the work plan and is reproduced in Table~\ref{tab:layout}; the setup adds
+only \file{docs/} (project documentation) and \file{.github/} (templates) to the prescribed
+structure.
+
+\begin{longtable}{@{}L{0.26\textwidth}L{0.46\textwidth}L{0.20\textwidth}@{}}
+\caption{Repository layout and ownership.}\label{tab:layout}\\
+\toprule
+Path & Contents & Owner \\
+\midrule
+\endfirsthead
+\toprule
+Path & Contents & Owner \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\file{README.md} & entry point: question, quick start, map, team, roadmap, deliverables & P1 \\
+\file{CONTRIBUTING.md} & repository organisation and collaboration rules & P1 \\
+\file{params.m} & the only place where numbers are defined & P1 \\
+\file{plant/} & \file{build_plant.m}: $\mathbf{A},\mathbf{B},\mathbf{E}$ and output matrices; Simulink model & P1 \\
+\file{roads/} & bump and fixed-seed random road generators & P5 \\
+\file{controllers/} & \file{pid_design.m}, \file{lqr_design.m}, \file{mpc_design.m}, shared \file{weights.m} & P4--P5, P2, P3 \\
+\file{tests/} & \file{run_test.m} (controller + road $\rightarrow$ log), \file{run_all.m} & P5 \\
+\file{metrics/} & \file{compute_metrics.m}: RMS/peak metrics and limit checks & P5 \\
+\file{plots/} & \file{make_figures.m}: every figure from saved results & P5 \\
+\file{results/} & generated logs; git-ignored, regenerated by \file{run_all.m} & -- \\
+\file{report/} & technical report; committed figures and tables in subfolders & P1 + all \\
+\file{slides/} & presentation & P2--P4 \\
+\file{docs/} & work plan, team, decisions, meetings, set-up report & P1 \\
+\end{longtable}
+
+\subsection{Interface contracts}
+
+The three interfaces below are frozen at the 6 December gate; the report and every comparison
+depend on their stability.
+
+\textbf{Parameter struct.} \file{params.m} returns a struct \code{p} with groups
+\code{p.ms}, \code{p.mu}, \code{p.ks}, \code{p.cs}, \code{p.kt} (plant);
+\code{p.force_max}, \code{p.travel_max} (limits); \code{p.sim.dt}, \code{p.sim.integrator},
+\code{p.sim.bump.T}, \code{p.sim.road.T}, \code{p.sim.x0} (simulation); \code{p.bump.*}
+(single bump); \code{p.road.*} (bandwidth, RMS, seeds); \code{p.mpc.Ts}, \code{p.mpc.Np},
+\code{p.mpc.Nc} (MPC); and \code{p.metrics.settle_threshold}.
+
+\textbf{Plant builder.} \file{build_plant.m} returns the fields listed in
+Table~\ref{tab:plant-fields}. The state order $[z_s,\dot z_s,z_u,\dot z_u]$ is part of the
+contract: controllers, logs and figures rely on it.
+
+\begin{table}[htbp]
+\centering
+\caption{Fields returned by \file{build_plant.m}.}
+\label{tab:plant-fields}
+\small
+\begin{tabular}{@{}l l L{0.42\textwidth}@{}}
+\toprule
+Field & Size & Meaning \\
+\midrule
+\code{A}, \code{B}, \code{E} & $4\times4$, $4\times1$, $4\times1$ & state, control and disturbance matrices \\
+\code{Ca}, \code{Da} & $1\times4$, $1\times1$ & body acceleration $\ddot z_s=\code{Ca}\,\mathbf{x}+\code{Da}\,u$ \\
+\code{C_travel} & $1\times4$ & suspension travel $z_s-z_u$ \\
+\code{C_tyre}, \code{D_tyre} & $1\times4$, $1\times1$ & dynamic tyre load $\Delta F_t$ (includes $k_t z_r$) \\
+\code{static_load} & $1\times1$ & $(m_s+m_u)g$ \\
+\code{x0} & $4\times1$ & zero vector, deviations from equilibrium \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Test bench.} \file{run_test.m} accepts \code{(ctrl, road, p, opts)} where
+\code{ctrl} is the struct returned by one of the design functions and \code{opts} carries the
+saturation and logging options. It returns the log structure of Table~\ref{tab:log}: the same
+fields for every controller, which is what allows a like-for-like comparison.
+
+\begin{table}[htbp]
+\centering
+\caption{Log structure returned by \file{run_test.m} for every controller.}
+\label{tab:log}
+\small
+\begin{tabular}{@{}L{0.31\textwidth}L{0.62\textwidth}@{}}
+\toprule
+Field & Meaning \\
+\midrule
+\code{t}, \code{road} & time vector and road displacement \\
+\code{x} & four states $[z_s,\dot z_s,z_u,\dot z_u]$ \\
+\code{accel}, \code{travel} & body acceleration and suspension travel \\
+\code{tyre_deflection} & $z_r-z_u$; combined with $k_t$ gives the dynamic tyre load \\
+\code{force_requested}, \code{force_applied} & before and after the force limit \\
+\code{meta} & controller, test, seed, tag, parameter hash, MATLAB version \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Controller structs.} Each design function returns a struct carrying at least
+\code{name}, \code{type}, the numerical gains (or $K$, $Q$, $R$, $N$), the closed-loop poles
+and an \code{evidence} field with the numbers the report will quote. The MPC additionally
+returns \code{Ts}, \code{Np}, \code{Nc}, the constraint set and a flag for the linear
+unconstrained variant used in the frequency-response test.
+
+\subsection{Results and figures policy}
+
+The repository separates what is generated from what is evidence. Table~\ref{tab:artefacts}
+states the rule; it is enforced by \file{.gitignore}.
+
+\begin{table}[htbp]
+\centering
+\caption{What is committed and what is regenerated.}
+\label{tab:artefacts}
+\small
+\begin{tabular}{@{}L{0.48\textwidth}l L{0.35\textwidth}@{}}
+\toprule
+Artefact & Committed & Location \\
+\midrule
+raw simulation results (\file{.mat}, large \file{.csv}) & no & \file{results/}, regenerated \\
+metrics tables quoted in the report & yes & \file{report/tables/*.csv} \\
+figures quoted in the report or slides & yes & \file{report/figures/*.pdf} (vector) \\
+report source, slides source, set-up report & yes & \file{report/}, \file{slides/}, \file{docs/} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ===========================================================================
+\section{Collaboration and quality assurance}\label{sec:collab}
+% ===========================================================================
+
+\subsection{Version-control workflow}
+
+\code{main} is the only long-lived branch: it must always be runnable. Each deliverable is
+developed on a short-lived branch and merged through a pull request, so that every line of
+the shared branch has been seen by a second person. The branch name encodes the owner and the
+topic; commit messages follow a fixed set of types; the pull request is squash-merged, so the
+history of \code{main} reads as one line per deliverable.
+
+\begin{lstlisting}[style=shell, caption={Typical contribution cycle.}]
+git switch -c p1/model-and-params
+# edit plant/build_plant.m and params.m
+git add plant/build_plant.m params.m
+git commit -m "feat(plant): implement A, B, E and output matrices"
+git push -u origin p1/model-and-params
+gh pr create --fill            # PR template: scope, checklist, reviewer
+\end{lstlisting}
+
+Commit types are \code{feat}, \code{fix}, \code{docs}, \code{test} and \code{chore}, followed
+by a scope (\code{plant}, \code{pid}, \code{lqr}, \code{mpc}, \code{testbench},
+\code{metrics}, \code{report}, \code{docs}, \code{params}) and an imperative subject.
+
+\subsection{Review and definition of done}
+
+Each pull request is reviewed by one member of the \emph{other} team (PID $\leftrightarrow$
+state-space). The rule is not bureaucratic: the final week requires each team to reproduce
+the other team's results from the README, so cross-review begins on day one. A task is
+complete when the deliverable is committed and runs from a clean MATLAB session with only
+\code{addpath(genpath(pwd))}; no numbers live outside \file{params.m}; results and figures
+were generated by a script with fixed seeds; the interfaces were respected or the change was
+announced; and the pull request was reviewed and merged.
+
+\subsection{Task board and weekly rhythm}
+
+The plan is operationalised as five GitHub milestones---one per week, with the gate date as
+the due date---and 30 issues: one per person per week plus one per gate
+(Table~\ref{tab:board}). Issues are labelled by type, team and area, and blocked issues are
+marked \code{status:blocked}. The weekly meetings (3, 6, 10, 13, 17, 20, 23 and 28 December)
+are short: each person presents the latest runnable version, the next deliverable and any
+blocker, and the minutes are recorded in the repository.
+
+\begin{table}[htbp]
+\centering
+\caption{Project board: milestones, issues and gate dates.}
+\label{tab:board}
+\small
+\begin{tabular}{@{}l l l r@{}}
+\toprule
+Week & Milestone (due) & Gate / focus & Issues \\
+\midrule
+1 & set-up and model (6 Dec) & validated passive model, test bench agreed & 6 \\
+2 & controller design (13 Dec) & controllers stable; gains and weights frozen & 7 \\
+3 & final tests and robustness (20 Dec) & nominal comparison; technical freeze & 7 \\
+4 & writing (27 Dec) & report and slides drafted & 6 \\
+5 & review and submission (31 Dec) & submission-ready package (29 Dec) & 4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Decision and meeting records}
+
+Two lightweight records keep the project honest. The decision log
+(\file{docs/DECISIONS.md}) assigns an identifier to every choice that changes a number, an
+interface or the plan---twelve are recorded at the date of this report---and states who owns
+it and whether it is adopted, provisional or open. The minutes
+(\file{docs/MEETINGS.md}) record the weekly meeting, the actions and the gate outcome. A
+number in the report can therefore always be traced to a decision and a date.
+
+% ===========================================================================
+\section{Verification of the set-up}\label{sec:verify}
+% ===========================================================================
+
+Table~\ref{tab:verify} lists the checks performed on the initial set-up and their outcome.
+The purpose is to ensure that the week-1 work starts from a verified base rather than from an
+assumption.
+
+\begin{table}[htbp]
+\centering
+\caption{Checks performed on the repository and the MATLAB sources.}
+\label{tab:verify}
+\small
+\begin{tabular}{@{}L{0.30\textwidth}L{0.34\textwidth}L{0.28\textwidth}@{}}
+\toprule
+Check & Method & Result \\
+\midrule
+repository visibility and branch & GitHub API & public, default branch \code{main} \\
+initial content & counted in the initial commit & 32 tracked files, all required folders present \\
+task board & GitHub API & 30 issues, 5 milestones, 16 project labels \\
+issue and pull-request forms & YAML parser & 3 templates parse without error \\
+MATLAB syntax & \code{checkcode} on all sources & 12 files, 0 syntax errors \\
+parameter file & \code{p = params()} in MATLAB R2026b Update 1 & runs; static load \SI{3.5316}{\kilo\newton} \\
+internal cross-links & relative links and anchors resolved & 0 broken links or anchors \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two points must be stated plainly. First, the analysis and design files are documented stubs
+that raise a \code{TODO} error by design: the work plan assigns them to P1--P5, and the
+repository provides the interface, not the solution. Consequently \file{run_all.m} will not
+execute until the week-1 deliverables are merged; the parameter file and the documentation
+are already usable. Second, the checks above cover structure and syntax, not numerical
+correctness of the controllers: that is the object of the technical work and of the 6 December
+gate.
+
+% ===========================================================================
+\section{Open points and next steps}\label{sec:next}
+% ===========================================================================
+
+The plan requires several points to be confirmed with the lecturer at the kick-off on
+3 December (Table~\ref{tab:open}). Until they are answered, the corresponding decisions are
+marked provisional, not adopted.
+
+\begin{table}[htbp]
+\centering
+\caption{Open points to confirm at the 3 December meeting.}
+\label{tab:open}
+\small
+\begin{tabular}{@{}l L{0.56\textwidth} l@{}}
+\toprule
+ID & Question & Owner \\
+\midrule
+O1 & Are the three methods (PID, LQR, MPC) accepted, and is simulation-only work allowed? & P1 \\
+O2 & Which MATLAB version and toolboxes are available (Control System, Simulink, MPC)? & P3 \\
+O3 & Agreed force limit, travel envelope, metric set and report length. & P1 \\
+O4 & Official submission deadline and submission format. & P1 \\
+O5 & Report source format and lecturer template. & P1 \\
+O6 & Names and GitHub handles of the five team members (consent required, public repository). & owner \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+After the meeting, the first work package starts immediately. Table~\ref{tab:week1} recalls
+the assignments whose outcome is checked at the 6 December gate.
+
+\begin{table}[htbp]
+\centering
+\caption{Week-1 assignments (3--6 December).}
+\label{tab:week1}
+\small
+\begin{tabular}{@{}l L{0.62\textwidth}L{0.22\textwidth}@{}}
+\toprule
+Person & Deliverable by 6 December & Depends on \\
+\midrule
+P1 & \file{params.m}, \file{build_plant.m}, modal analysis, passive baseline & -- \\
+P2 & LQR cost formulation and \file{weights.m} v0 & P1 (plant) \\
+P3 & unbounded MPC running on the draft plant; toolbox status recorded & P1 (draft plant) \\
+P4 & force-to-travel transfer function, cross-checked; root locus and Bode & P1 (plant) \\
+P5 & test bench: roads, \file{run_test}, metrics, passive baseline metrics & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ===========================================================================
+\section{Risks and mitigations}
+% ===========================================================================
+
+The set-up phase has no technical results yet, so its risks concern assumptions rather than
+numbers. Table~\ref{tab:risks} lists them together with the agreed fallback, so that a blocked
+assumption does not become a lost week.
+
+\begin{table}[H]
+\centering
+\caption{Principal risks of the set-up phase and their fallbacks.}
+\label{tab:risks}
+\small
+\begin{tabular}{@{}L{0.42\textwidth}L{0.50\textwidth}@{}}
+\toprule
+Risk & Fallback \\
+\midrule
+the lecturer does not accept MPC as the third method & decide on 3 December: skyhook, $H_\infty$ or lead--lag compensator, same milestones \\
+MPC Toolbox not licensed & hand-coded MPC with \code{quadprog}, or switch method on 3 December \\
+MPC too slow to simulate & raise $T_s$ to \qty{10}{\milli\second}, shorten the horizon, shorten the tuning road \\
+unit mismatch with the MathWorks example (kN vs N) & convert once in \file{params.m} (P1); cross-check with P4 \\
+reduced availability during the holidays & core results frozen on 20 December; 24--26 December is contingency only \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ===========================================================================
+\appendix
+\section{Quick start}
+% ===========================================================================
+
+\begin{lstlisting}[style=shell, caption={Clone and reproduce.}]
+git clone https://github.com/RIZZanFame/quarter-car-active-suspension.git
+cd quarter-car-active-suspension
+matlab -sd "$PWD"        # opens MATLAB in the repository root
+\end{lstlisting}
+
+\begin{lstlisting}[style=matlab, caption={Set the MATLAB path and load the parameters.}]
+addpath(genpath(pwd));   % all project folders
+p = params();            % the only place where numbers are defined
+run_all();               % full reproduction (available after the week-1 stubs)
+\end{lstlisting}
+
+\section{Environment notes}
+
+The MATLAB sources were verified with MATLAB R2026b Update~1. The repository was created and
+verified on 3 December 2026; access to \code{github.com} on the owner's network required a
+scoped HTTPS proxy configuration, which is documented in the contributing guide so that the
+other members can reproduce it if necessary. The original work-plan PDF was transcribed in
+full into \file{docs/WORKPLAN.md}; a copy may be added to \file{docs/reference/} later.
+
+% ===========================================================================
+\begin{thebibliography}{9}
+\small
+
+\bibitem{workplan}
+Project team.
+\newblock \emph{Active Suspension Control Project---Work Plan}.
+\newblock Internal document, 3 December 2026; transcribed in \file{docs/WORKPLAN.md}.
+
+\bibitem{mathworks}
+MathWorks.
+\newblock \emph{Robust Control of Active Suspension}.
+\newblock Control System Toolbox documentation.
+\newblock \url{https://www.mathworks.com/help/robust/ug/robust-control-of-active-suspension.html}
+
+\bibitem{gillespie}
+T.~D. Gillespie.
+\newblock \emph{Fundamentals of Vehicle Dynamics}.
+\newblock Society of Automotive Engineers, Warrendale, PA, 1992.
+
+\bibitem{mayne}
+D.~Q. Mayne, J.~B. Rawlings, C.~V. Rao, and P.~O.~M. Scokaert.
+\newblock Constrained model predictive control: stability and optimality.
+\newblock \emph{Automatica}, 36(6):789--814, 2000.
+
+\end{thebibliography}
+
+\end{document}

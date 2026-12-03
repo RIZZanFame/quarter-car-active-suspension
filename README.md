@@ -49,13 +49,18 @@ git clone https://github.com/RIZZanFame/quarter-car-active-suspension.git
 cd quarter-car-active-suspension
 ```
 
-In MATLAB, from the repository root (`matlab -sd "$(pwd)"`):
+In MATLAB, from the repository root (`matlab -sd "$PWD"`):
 
 ```matlab
 addpath(genpath(pwd));   % put every project folder on the MATLAB path
 p = params();            % every number in the project is defined here
 run_all();               % regenerate all results, metrics tables and figures
 ```
+
+> **Current state (3 December 2026).** The plant, road, controller and test-bench files are
+> interface stubs that raise a deliberate `TODO` error: they are the week-1 deliverables of
+> P1--P5, not finished code. `params()` works from day one; `run_all()` becomes executable as
+> those deliverables are merged.
 
 * MATLAB + Simulink + Control System Toolbox are required.
 * Model Predictive Control Toolbox is expected; if it is not licensed, the MPC is implemented
@@ -82,7 +87,7 @@ separate plug-ins, one test bench, generated results.**
 | [`results/`](results/) | Generated `.mat`/`.csv` from `run_all` — **never edited by hand**, not committed | — |
 | [`report/`](report/) | Report sources, committed figures (`report/figures/`) and tables (`report/tables/`) | Person 1 + all |
 | [`slides/`](slides/) | Presentation source | P2–P4 + all |
-| [`docs/`](docs/) | Work plan, team and ownership, decision log, meeting notes | Person 1 |
+| [`docs/`](docs/) | Work plan, team and ownership, decision log, meeting notes, set-up report | Person 1 |
 
 ---
 
@@ -154,6 +159,9 @@ Working on the project? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
   agreed simulation limits, not hardware limits.
 * The original work plan (PDF, shared in the group chat) is transcribed, with all tables and dates,
   into [docs/WORKPLAN.md](docs/WORKPLAN.md). Add the PDF to `docs/reference/` when convenient.
+* The project set-up and collaboration report (LaTeX source and compiled PDF):
+  [docs/project-setup/](docs/project-setup/) — scope, repository architecture, interfaces,
+  verification evidence and open points.
 
 ---
 
