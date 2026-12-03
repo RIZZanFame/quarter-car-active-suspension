@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Work plan — scope, dates, tasks
+    url: https://github.com/RIZZanFame/quarter-car-active-suspension/blob/main/docs/WORKPLAN.md
+    about: The authoritative plan. Check here before opening an issue.
+  - name: Contributing & repository organisation
+    url: https://github.com/RIZZanFame/quarter-car-active-suspension/blob/main/CONTRIBUTING.md
+    about: Branching, PRs, figure policy, definition of done.
+  - name: Decisions and open points
+    url: https://github.com/RIZZanFame/quarter-car-active-suspension/blob/main/docs/DECISIONS.md
+    about: Why a number is what it is, and what is still open.

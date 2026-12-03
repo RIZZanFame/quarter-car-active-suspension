@@ -1,0 +1,52 @@
+name: Bug
+description: A script, model or figure that does not behave as agreed
+title: "bug(<area>): "
+labels: ["type:bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        First check that your MATLAB path is set (`addpath(genpath(pwd))`) and that `params()`
+        runs. Then fill this in.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: What did you run, what did you expect, what did you get?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: Exact commands/scripts, from a clean MATLAB session.
+      value: |
+        ```matlab
+        addpath(genpath(pwd)); p = params();
+        ```
+  - type: textarea
+    id: output
+    attributes:
+      label: Error / log excerpt
+      description: Paste the error message or the relevant part of the log struct.
+      render: shell
+  - type: input
+    id: env
+    attributes:
+      label: MATLAB version and toolboxes
+      placeholder: "e.g. R2024a, Control System Toolbox 24.1, MPC Toolbox 24.1"
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - plant / params
+        - roads
+        - PID
+        - LQR
+        - MPC
+        - test bench / metrics
+        - report / slides
+        - repository / GitHub
+    validations:
+      required: true

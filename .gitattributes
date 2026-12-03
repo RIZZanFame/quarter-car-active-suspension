@@ -1,0 +1,15 @@
+# Normalise text files (MATLAB reads LF fine on every platform)
+* text=auto eol=lf
+
+*.m        text eol=lf
+*.md       text eol=lf
+*.mat      binary
+*.slx      binary
+*.mdl      binary
+*.fig      binary
+*.pdf      binary
+*.png      binary
+*.jpg      binary
+*.xlsx     binary
+*.docx     binary
+*.pptx     binary

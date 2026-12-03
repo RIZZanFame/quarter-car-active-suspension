@@ -1,0 +1,73 @@
+name: Task
+description: One person-week deliverable (or any focused piece of work) from docs/WORKPLAN.md
+title: "[Wk] Pn — "
+labels: ["type:task"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One issue per person per week, plus gate issues. Details of every task are in
+        [`docs/WORKPLAN.md`](../blob/main/docs/WORKPLAN.md#weekly-roadmap).
+  - type: dropdown
+    id: person
+    attributes:
+      label: Owner (Person)
+      options:
+        - Person 1 (model, report editor)
+        - Person 2 (LQR lead)
+        - Person 3 (MPC lead)
+        - Person 4 (PID design lead)
+        - Person 5 (PID implementation, test bench)
+        - Gate / shared
+    validations:
+      required: true
+  - type: dropdown
+    id: week
+    attributes:
+      label: Week
+      options:
+        - Week 1 — set-up and model (3–6 Dec)
+        - Week 2 — controller design (7–13 Dec)
+        - Week 3 — final tests and robustness (14–20 Dec)
+        - Week 4 — writing (21–27 Dec)
+        - Week 5 — review and submission (28–31 Dec)
+    validations:
+      required: true
+  - type: textarea
+    id: deliverable
+    attributes:
+      label: Deliverable
+      description: What exists at the end of the week that does not exist now.
+      placeholder: "e.g. validated passive model, modes ≈ 1.12 / 9.26 Hz"
+    validations:
+      required: true
+  - type: textarea
+    id: tasks
+    attributes:
+      label: Tasks
+      description: Checklist copied from the work plan, adjusted as the week goes.
+      value: |
+        - [ ] 
+        - [ ] 
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when (acceptance)
+      description: The test that closes this issue at the gate.
+      placeholder: "e.g. run_all() reproduces the plot, reviewer from the other team approved"
+    validations:
+      required: true
+  - type: textarea
+    id: deps
+    attributes:
+      label: Depends on / blocks
+      description: Links to other issues, or the person delivering a prerequisite.
+      placeholder: "Blocked by #4 (params.m). Blocks #9."
+  - type: markdown
+    attributes:
+      value: |
+        **Things to check.** Deliverable committed. No numbers outside `params.m`.
+        Interfaces respected or change announced. Issue closed at the weekly gate, and the one-line
+        outcome noted in `docs/MEETINGS.md`.

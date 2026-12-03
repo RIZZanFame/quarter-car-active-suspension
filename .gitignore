@@ -1,0 +1,60 @@
+# ---------------------------------------------------------------------------
+# MATLAB / Simulink generated files
+# ---------------------------------------------------------------------------
+*.asv
+*.m~
+*.slx~
+*.mdl~
+*.autosave
+*.slx.autosave
+*.mdl.autosave
+slprj/
+*.slxc
+*.slx.r*
+*.mdl.r*
+codegen/
+*.mex*
+matlab_crash_dump.*
+*.dmp
+*.diary
+octave-workspace
+
+# ---------------------------------------------------------------------------
+# Generated results (reproducible: run run_all.m)
+# ---------------------------------------------------------------------------
+results/*
+!results/.gitkeep
+
+# Keep report figures/tables committed (they are evidence, not scratch)
+!report/figures/
+!report/tables/
+
+# ---------------------------------------------------------------------------
+# LaTeX build products
+# ---------------------------------------------------------------------------
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+*.xdv
+*.run.xml
+
+# ---------------------------------------------------------------------------
+# OS / editor noise
+# ---------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*~
+__pycache__/
+*.pyc
