@@ -3,16 +3,17 @@
 Target: **12–16 pages plus appendix** (subject to the lecturer's requirements), section ownership
 as in the work plan. Editor: **Person 1**.
 
-| Section | Content | Owner |
+The chapter structure follows the five-part study organisation required by the official project
+brief (`docs/REQUIREMENTS.md` §2), preceded by a standard introduction chapter.
+
+| Chapter | Content | Owner |
 |---|---|---|
 | 1 Introduction | Problem, objectives, assumptions, the information/limits storyline | P1 |
-| 2 Modelling | Equations, parameters, state space, modes, validation, passive baseline | P1 |
-| 3 PID design | Transfer function, tuning, filter, anti-windup, poles and margins | P4–P5 |
-| 4 LQR design | Cost, normalisation, gains, poles, weight sweep | P2 |
-| 5 MPC design | Discretisation, horizons, constraints, LQR equivalence | P3 |
-| 6 Nominal comparison | Bump, irregular road, frequency response; metric tables | P5 + all |
-| 7 Robustness | Mass variation and saturation | P1, P2, P3, P5 |
-| 8 Discussion and conclusion | When each controller wins, and why; limitations | All |
+| 2 Mechanical modelling and dynamic analysis | Equations, parameters, state space (Rajamani form), modes, validation, passive baseline | P1 |
+| 3 Design of the three control strategies | 3.1 PID; 3.2 LQR; 3.3 MPC — numerical gains, poles, margins, evidence | P4–P5 (PID), P2 (LQR), P3 (MPC) |
+| 4 Numerical implementation and simulation | MATLAB/Simulink framework, test bench, test definitions, metric definitions | P5 + all |
+| 5 Comparative performance and robustness analysis | Bump, irregular road, frequency response; mass variation; saturation; trade-off tables and figures | P5 + all |
+| 6 Conclusions and engineering implications | When each controller wins and why; limitations; applicability | All |
 | Appendix | Code listing and README | P5 |
 
 Source format: to be decided after the 3 Dec meeting (LaTeX/Overleaf or Word) —

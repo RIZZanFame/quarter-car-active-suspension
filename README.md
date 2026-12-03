@@ -10,7 +10,14 @@ Design and comparison of **PID**, **LQR** and **MPC** controllers on one shared 
 suspension plant, against the passive baseline. Identical tests, metrics and limits for all three,
 with reproducible MATLAB/Simulink files.
 
-Control Engineering course project · five-person team · December 2026 · simulation only.
+Project for Fundamentals of Control Engineering · School of Mechanical Engineering, Tongji
+University · five-person team · December 2026 · simulation only.
+
+> **Official project title:** *Design and Performance Evaluation of a Two-Degree-of-Freedom
+> Quarter-Car Active Vehicle Suspension System — Comparative Analysis of PID, LQR and MPC Strategies
+> for Ride Comfort, Road Holding and Dynamic Performance.* The requirements of the official brief
+> (29 October 2026) and their traceability to the repository are in
+> [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
 
 ---
 
@@ -78,7 +85,7 @@ separate plug-ins, one test bench, generated results.**
 | Path | Contents | Owner |
 |---|---|---|
 | [`params.m`](params.m) | The **only** place where numbers are defined | Person 1 |
-| [`plant/`](plant/) | `build_plant.m` (A, B, E, output matrices), `quarter_car.slx` | Person 1 |
+| [`plant/`](plant/) | `build_plant.m` (A, B, L matrices in the brief's state representation), `quarter_car.slx` | Person 1 |
 | [`roads/`](roads/) | `make_bump.m`, `make_random_road.m` (fixed seeds) | Person 5 |
 | [`controllers/`](controllers/) | `pid_design.m`, `lqr_design.m`, `mpc_design.m`, shared `weights.m` | Persons 4–5, 2, 3 |
 | [`tests/`](tests/) | `run_test.m` (controller + road + options → log struct), `run_all.m` | Person 5 |
@@ -87,7 +94,7 @@ separate plug-ins, one test bench, generated results.**
 | [`results/`](results/) | Generated `.mat`/`.csv` from `run_all` — **never edited by hand**, not committed | — |
 | [`report/`](report/) | Report sources, committed figures (`report/figures/`) and tables (`report/tables/`) | Person 1 + all |
 | [`slides/`](slides/) | Presentation source | P2–P4 + all |
-| [`docs/`](docs/) | Work plan, team and ownership, decision log, meeting notes, set-up report | Person 1 |
+| [`docs/`](docs/) | Official requirements and traceability, work plan, team and ownership, decision log, meeting notes, reference material, set-up report | Person 1 |
 
 ---
 
@@ -154,9 +161,12 @@ Working on the project? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Reference
 
-* Parameters and plant structure follow the MathWorks *Robust Control of Active Suspension* example
-  (see [docs/reference/README.md](docs/reference/README.md)); the force limit and travel envelope are
-  agreed simulation limits, not hardware limits.
+* The official project brief (Tongji University, 29 October 2026) is the authoritative requirements
+  document; a redacted copy is in [docs/reference/](docs/reference/), with traceability in
+  [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
+* Parameters and plant structure follow the MathWorks *Active Suspension Control Design* example
+  named in the brief (see [docs/reference/README.md](docs/reference/README.md)); the force limit and
+  travel envelope are agreed simulation limits, not hardware limits.
 * The original work plan (PDF, shared in the group chat) is transcribed, with all tables and dates,
   into [docs/WORKPLAN.md](docs/WORKPLAN.md). Add the PDF to `docs/reference/` when convenient.
 * The project set-up and collaboration report (LaTeX source and compiled PDF):

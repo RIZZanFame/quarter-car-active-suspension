@@ -2,8 +2,8 @@ function ctrl = pid_design(p)
 %PID_DESIGN PID on suspension travel, with derivative filter and anti-windup.
 %
 %   ctrl = pid_design(p) designs the PID from the force-to-travel transfer
-%   function G_y(s) = (zs - zu) / u. Controlled output y = zs - zu,
-%   reference zero, error e = -y.
+%   function G_y(s) = (zs - zu) / u = x1 / u. The controlled output is the
+%   first state, y = zs - zu, the reference is zero and the error is e = -y.
 %
 %   RETURNS struct (contract):
 %       ctrl.name        'PID'

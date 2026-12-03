@@ -19,13 +19,16 @@ function road = make_random_road(p, seed, opts)
 %   in road.meta and carried into every log (log.meta.seed).
 %
 %   RETURNS struct:
-%       road.t      Nx1 time vector [s]
-%       road.zr     Nx1 road displacement [m]
-%       road.meta   struct: type, seed, T, rms, bandwidth, speed
+%       road.t       Nx1 time vector [s]
+%       road.zr      Nx1 road displacement [m]
+%       road.zr_dot  Nx1 road velocity [m/s]  <-- this drives the plant
+%       road.meta    struct: type, seed, T, rms, bandwidth, speed
 %
-%   Implementation note: band-limited noise (sum of sinusoids or filtered
-%   white noise) generated with a fixed seed; document the exact generator so
-%   the road is bit-reproducible across machines and MATLAB versions.
+%   Implementation note: generate the band-limited displacement profile with
+%   a fixed seed, then obtain zr_dot analytically from the chosen spectrum
+%   (preferred) or with a central difference on the sampled signal. Document
+%   the generator so the road is bit-reproducible across machines and MATLAB
+%   versions.
 %
 %   Owner: Person 5. Status: TODO - week 1 deliverable (6 Dec gate).
 %   Reference: docs/WORKPLAN.md section 6 (irregular road).

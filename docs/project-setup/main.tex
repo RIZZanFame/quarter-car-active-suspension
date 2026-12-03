@@ -70,10 +70,11 @@
 % ------------------------------ front matter ------------------------------
 \title{%
   \vspace{-1.5cm}
-  {\large\sffamily Fundamentals of Control Engineering}\\[2.2cm]
+  {\large\sffamily Project for Fundamentals of Control Engineering}\\[0.2cm]
+  {\large\sffamily School of Mechanical Engineering --- Tongji University}\\[1.9cm]
   {\Huge\bfseries Quarter-Car Active Suspension}\\[0.35cm]
   {\LARGE\bfseries Project Set-Up and Collaboration Infrastructure}\\[0.9cm]
-  {\large Status report --- Version 1.0}\\[0.25cm]
+  {\large Status report --- Version 1.1}\\[0.25cm]
   {\large 3 December 2026}
 }
 \author{\normalsize Project team (Persons 1--5)}
@@ -90,7 +91,9 @@
 \begin{tabular}{@{}r@{\hspace{1.2em}}l@{}}
 \toprule
 Team        & five students, roles P1--P5 \\
-Course      & Fundamentals of Control Engineering \\
+Course      & Project for Fundamentals of Control Engineering \\
+School      & School of Mechanical Engineering, Tongji University \\
+Official brief & 29 October 2026; redacted copy in \file{docs/reference/} \\
 Period      & 3--31 December 2026; submission-ready target 29 December 2026 \\
 Repository  & \url{https://github.com/RIZZanFame/quarter-car-active-suspension} \\
 Document    & set-up report; technical report in \file{report/} \\
@@ -117,7 +120,9 @@ This report documents the initial phase of the project. Between the kick-off on 
 2026 and the first gate on 6 December, the team agreed a technical work plan, established a
 version-controlled public repository, fixed the plant and parameter set, defined the
 interfaces through which the three controllers are compared, and prepared a five-week task
-board. The scope of the work is summarised in Section~\ref{sec:scope}; the repository
+board. The project is defined by the official project brief (Tongji University, 29 October
+2026); its requirements and their traceability are recorded in \file{docs/REQUIREMENTS.md}
+and summarised in Section~\ref{sec:scope}. The repository
 architecture, which is the structural answer to reproducibility, in Section~\ref{sec:repo};
 the collaboration rules and quality gates in Section~\ref{sec:collab}; the evidence collected
 during verification in Section~\ref{sec:verify}. The points still to be confirmed with the
@@ -135,6 +140,15 @@ the work plan.
 % ===========================================================================
 
 \subsection{Objective}
+
+The project is defined by the official brief: \emph{Design and Performance Evaluation of a
+Two-Degree-of-Freedom Quarter-Car Active Vehicle Suspension System --- Comparative Analysis of
+Proportional--Integral--Derivative, Linear Quadratic Regulator and Model Predictive Control
+Strategies for Ride Comfort, Road Holding and Dynamic Performance} (School of Mechanical
+Engineering, Tongji University, 29 October 2026). The brief requires a study organised in five
+parts --- mechanical modelling and dynamic analysis, design of the three strategies, numerical
+implementation and simulation, comparative performance and robustness analysis, conclusions ---
+and prescribes the plant representation used below.
 
 The project compares three controllers---PID, LQR and MPC---on a single quarter-car active
 suspension plant, against the passive baseline (actuator force set to zero). The passive
@@ -169,37 +183,44 @@ acceleration with respect to the passive baseline, within the force and travel l
 
 \subsection{Plant and parameters}
 
-The plant is the two-degree-of-freedom, fourth-order linear quarter car. Displacements are
+The plant is the two-degree-of-freedom, fourth-order linear quarter car in the state
+representation prescribed by the official brief (Rajamani's form). Displacements are
 deviations from static equilibrium, positive upwards; measuring from equilibrium removes
-gravity from the equations. With $u$ the actuator force and $z_r$ the road disturbance,
+gravity from the equations. With $u \equiv F_a$ the actuator force and $b_s$ the suspension
+damping,
 \begin{align}
-m_s\,\ddot z_s &= -k_s\,(z_s-z_u) - c_s\,(\dot z_s-\dot z_u) + u, \label{eq:body}\\
-m_u\,\ddot z_u &= \phantom{-}k_s\,(z_s-z_u) + c_s\,(\dot z_s-\dot z_u) - k_t\,(z_u-z_r) - u. \label{eq:wheel}
+m_s\,\ddot z_s + b_s\,(\dot z_s-\dot z_u) + k_s\,(z_s-z_u) &= u, \label{eq:body}\\
+m_u\,\ddot z_u - b_s\,(\dot z_s-\dot z_u) - k_s\,(z_s-z_u) + k_t\,(z_u-z_r) &= -u. \label{eq:wheel}
 \end{align}
 The actuator applies equal and opposite forces to body and wheel; the road enters only the
-wheel equation, through the tyre. With the state
-$\mathbf{x}=[z_s,\ \dot z_s,\ z_u,\ \dot z_u]^{\mathsf T}$ the model is
-$\dot{\mathbf{x}}=\mathbf{A}\mathbf{x}+\mathbf{B}u+\mathbf{E}z_r$, with
+wheel equation, through the tyre. The state vector and the state equation are
 \begin{equation}
-\mathbf{A} =
-\begin{bmatrix}
-0 & 1 & 0 & 0\\[2pt]
--\dfrac{k_s}{m_s} & -\dfrac{c_s}{m_s} & \dfrac{k_s}{m_s} & \dfrac{c_s}{m_s}\\[6pt]
-0 & 0 & 0 & 1\\[2pt]
-\dfrac{k_s}{m_u} & \dfrac{c_s}{m_u} & -\dfrac{k_s+k_t}{m_u} & -\dfrac{c_s}{m_u}
-\end{bmatrix},\quad
-\mathbf{B}=\begin{bmatrix}0\\ \dfrac{1}{m_s}\\ 0\\ -\dfrac{1}{m_u}\end{bmatrix},\quad
-\mathbf{E}=\begin{bmatrix}0\\ 0\\ 0\\ \dfrac{k_t}{m_u}\end{bmatrix}.
+x = \begin{bmatrix} x_1\\ x_2\\ x_3\\ x_4\end{bmatrix}
+  = \begin{bmatrix} z_s-z_u\\ \dot z_s\\ z_u-z_r\\ \dot z_u\end{bmatrix},
+\qquad \dot x = A x + B u + L \dot z_r,
 \label{eq:ss}
 \end{equation}
-The control input and the road disturbance are kept separate on purpose: the controller can
-command $u$, never $z_r$.
+where $x_1$ is the suspension deflection (rattle space), $x_3$ the tyre deflection, and the
+disturbance is the \emph{road velocity} $\dot z_r$:
+\begin{equation}
+A = \begin{bmatrix}
+0 & 1 & 0 & -1\\
+-\dfrac{k_s}{m_s} & -\dfrac{b_s}{m_s} & 0 & \dfrac{b_s}{m_s}\\[6pt]
+0 & 0 & 0 & 1\\
+\dfrac{k_s}{m_u} & \dfrac{b_s}{m_u} & -\dfrac{k_t}{m_u} & -\dfrac{b_s}{m_u}
+\end{bmatrix},\quad
+B=\begin{bmatrix}0\\ \dfrac{1}{m_s}\\ 0\\ -\dfrac{1}{m_u}\end{bmatrix},\quad
+L=\begin{bmatrix}0\\ 0\\ -1\\ 0\end{bmatrix}.
+\end{equation}
+The road displacement profile $z_r(t)$ is integrated once before it drives the plant, and the
+control input and the disturbance are kept separate on purpose: the controller can command
+$u$, never the road.
 
-The parameter set, taken from the MathWorks \emph{Robust Control of Active Suspension}
-example, is given in Table~\ref{tab:params}. It is defined once, in \file{params.m}, and
-nowhere else. The force limit and the travel envelope are illustrative simulation limits,
-pending confirmation with the lecturer (Section~\ref{sec:next}). Earlier internal draft
-values were superseded by this table and must not be used.
+The parameter set, taken from the MathWorks \emph{Active Suspension Control Design} example
+named in the brief, is given in Table~\ref{tab:params}. It is defined once, in
+\file{params.m}, and nowhere else. The force limit and the travel envelope are illustrative
+simulation limits, pending confirmation with the lecturer (Section~\ref{sec:next}). Earlier
+internal draft values were superseded by this table and must not be used.
 
 \begin{table}[htbp]
 \centering
@@ -210,39 +231,41 @@ values were superseded by this table and must not be used.
 \toprule
 Symbol & Meaning & Value \\
 \midrule
-$m_s$ & sprung mass (a quarter of the body) & \qty{300}{\kilo\gram} \\
-$m_u$ & unsprung mass (wheel, hub, brake) & \qty{60}{\kilo\gram} \\
-$k_s$ & suspension spring stiffness & \qty{16}{\kilo\newton\per\metre} \\
-$c_s$ & suspension damping & \qty{1.0}{\kilo\newton\second\per\metre} \\
-$k_t$ & tyre vertical stiffness & \qty{190}{\kilo\newton\per\metre} \\
+$m_s$ & sprung mass (a quarter of the body), \code{mb} & \qty{300}{\kilo\gram} \\
+$m_u$ & unsprung mass (wheel, hub, brake), \code{mw} & \qty{60}{\kilo\gram} \\
+$k_s$ & suspension spring stiffness, \code{ks} & \qty{16}{\kilo\newton\per\metre} \\
+$b_s$ & suspension damping, \code{bs} & \qty{1.0}{\kilo\newton\second\per\metre} \\
+$k_t$ & tyre vertical stiffness, \code{kt} & \qty{190}{\kilo\newton\per\metre} \\
 $u$ & actuator force, control input & $\pm\qty{2000}{\newton}$ \\
-$z_s-z_u$ & suspension travel, rattle-space envelope & $\pm\qty{0.08}{\metre}$ \\
+$x_1$ & suspension travel, rattle-space envelope & $\pm\qty{0.08}{\metre}$ \\
 $z_r$ & road displacement, disturbance & -- \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The quantities that the comparison must log are the body acceleration
-$\ddot z_s=\mathbf{C}_a\mathbf{x}+D_a u$ with
+Two of the controlled outputs are states in this representation: the suspension travel is
+$x_1$, and the dynamic tyre load is $\Delta F_t=k_t x_3$. The body acceleration is computed
+from the equations, never by numerical differentiation:
 \begin{equation}
-\mathbf{C}_a=\begin{bmatrix}
--\dfrac{k_s}{m_s} & -\dfrac{c_s}{m_s} & \dfrac{k_s}{m_s} & \dfrac{c_s}{m_s}
-\end{bmatrix},
-\qquad D_a=\dfrac{1}{m_s},
+\ddot z_s = C_a x + D_a u, \qquad
+C_a=\begin{bmatrix}-\dfrac{k_s}{m_s} & -\dfrac{b_s}{m_s} & 0 & \dfrac{b_s}{m_s}\end{bmatrix},
+\qquad D_a=\dfrac{1}{m_s}.
 \end{equation}
-the suspension travel $z_s-z_u$, the dynamic tyre load $\Delta F_t=k_t(z_r-z_u)$, the total
-tyre load $F_t=(m_s+m_u)g+\Delta F_t$, which must remain positive, and the requested and
-applied actuator force. Body acceleration is computed from the equations, never by numerical
-differentiation.
+The total tyre load $F_t=(m_s+m_u)g+\Delta F_t$ must remain positive; the road displacement
+needed for logs and plots is obtained by integrating $\dot z_r$.
 
 The model is accepted only after the checks in Table~\ref{tab:validation} pass. The common
 denominator of the transfer functions is
 \begin{equation}
-\Delta(s)=m_sm_us^4+(m_s+m_u)c_s s^3+\bigl[(m_s+m_u)k_s+m_sk_t\bigr]s^2+c_sk_ts+k_sk_t,
+\Delta(s)=m_sm_us^4+(m_s+m_u)b_ss^3+\bigl[(m_s+m_u)k_s+m_sk_t\bigr]s^2+b_sk_ts+k_sk_t,
 \end{equation}
 and at the zeros of $G_y(s)=(m_s+m_u)s^2+k_t$ the actuator cannot change the suspension travel:
 body and wheel move together on the tyre. This limits travel-feedback control and is part of
-the PID discussion.
+the PID discussion. The MathWorks example uses the equivalent displacement formulation
+$x_{MW}=[z_s,\dot z_s,z_u,\dot z_u]^T$ with $z_r$ as disturbance; the two models have the same
+eigenvalues and transfer functions, and the transformation is documented with the requirements
+(\file{docs/REQUIREMENTS.md}). The week-1 validation keeps the displacement model as a
+cross-check.
 
 \begin{table}[htbp]
 \centering
@@ -257,6 +280,30 @@ body mode & \qty{1.12}{\hertz}, $\zeta\approx0.20$ & uncoupled estimate \qty{1.1
 wheel mode & \qty{9.26}{\hertz}, $\zeta\approx0.15$ & uncoupled estimate \qty{9.33}{\hertz} \\
 zeros of force-to-travel $G_y(s)$ & \qty{3.7}{\hertz} & body and wheel move together on the tyre \\
 passive road-to-body response & two peaks at the two modes & reference baseline for every metric \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Official requirements and traceability}
+
+The brief organises the study in five parts. The report chapters and the work packages follow
+them; the mapping is reproduced here and kept in \file{docs/REQUIREMENTS.md}, together with the
+brief's modelling assumptions, the parameter sources and every deviation.
+
+\begin{table}[htbp]
+\centering
+\caption{Required study structure (official brief) and where it is addressed.}
+\label{tab:official}
+\small
+\begin{tabular}{@{}l L{0.46\textwidth} L{0.26\textwidth}@{}}
+\toprule
+\# & Required part & Addressed by \\
+\midrule
+1 & Mechanical system modelling and dynamic analysis & report ch.~2; \file{plant/}, \file{params.m} \\
+2 & Design and development of the three control strategies & report ch.~3; \file{controllers/} \\
+3 & Numerical implementation and simulation in MATLAB/Simulink & report ch.~4; \file{tests/}, \file{plots/} \\
+4 & Comparative performance and robustness analysis & report ch.~5; \file{metrics/} \\
+5 & Conclusions and engineering implications & report ch.~6 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -359,7 +406,9 @@ Path & Contents & Owner \\
 \file{results/} & generated logs; git-ignored, regenerated by \file{run_all.m} & -- \\
 \file{report/} & technical report; committed figures and tables in subfolders & P1 + all \\
 \file{slides/} & presentation & P2--P4 \\
-\file{docs/} & work plan, team, decisions, meetings, set-up report & P1 \\
+\file{docs/REQUIREMENTS.md} & official requirements mapped to chapters and work packages & P1 \\
+\file{docs/reference/} & official brief (redacted), external references & P1 \\
+\file{docs/} & work plan, requirements, team, decisions, meetings, set-up report & P1 \\
 \end{longtable}
 
 \subsection{Interface contracts}
@@ -538,7 +587,8 @@ assumption.
 Check & Method & Result \\
 \midrule
 repository visibility and branch & GitHub API & public, default branch \code{main} \\
-initial content & counted in the initial commit & 32 tracked files, all required folders present \\
+initial content & counted in the repository tree & 37 tracked files, all required folders present \\
+official brief & archived and scanned for personal data & redacted copy committed; no name, ID or e-mail found \\
 task board & GitHub API & 30 issues, 5 milestones, 16 project labels \\
 issue and pull-request forms & YAML parser & 3 templates parse without error \\
 MATLAB syntax & \code{checkcode} on all sources & 12 files, 0 syntax errors \\
@@ -573,12 +623,13 @@ marked provisional, not adopted.
 \toprule
 ID & Question & Owner \\
 \midrule
-O1 & Are the three methods (PID, LQR, MPC) accepted, and is simulation-only work allowed? & P1 \\
+O1 & Are the three methods (PID, LQR, MPC) accepted, and is simulation-only work allowed? & P1 (\textbf{resolved} by the brief) \\
 O2 & Which MATLAB version and toolboxes are available (Control System, Simulink, MPC)? & P3 \\
 O3 & Agreed force limit, travel envelope, metric set and report length. & P1 \\
 O4 & Official submission deadline and submission format. & P1 \\
 O5 & Report source format and lecturer template. & P1 \\
 O6 & Names and GitHub handles of the five team members (consent required, public repository). & owner \\
+O7 & Confirm the Rajamani state representation and the MathWorks example as the expected basis. & P1 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -649,7 +700,10 @@ run_all();               % full reproduction (available after the week-1 stubs)
 
 \section{Environment notes}
 
-The MATLAB sources were verified with MATLAB R2026b Update~1. The repository was created and
+The official project brief was received on 3 December 2026 and is archived in
+\file{docs/reference/} only as a redacted copy: the student name, student ID and e-mail address
+were removed because the repository is public. The MATLAB sources were verified with MATLAB
+R2026b Update~1. The repository was created and
 verified on 3 December 2026; access to \code{github.com} on the owner's network required a
 scoped HTTPS proxy configuration, which is documented in the contributing guide so that the
 other members can reproduce it if necessary. The original work-plan PDF was transcribed in
@@ -664,16 +718,31 @@ Project team.
 \newblock \emph{Active Suspension Control Project---Work Plan}.
 \newblock Internal document, 3 December 2026; transcribed in \file{docs/WORKPLAN.md}.
 
+\bibitem{brief}
+Official project brief.
+\newblock \emph{Design and Performance Evaluation of a Two-Degree-of-Freedom Quarter-Car
+Active Vehicle Suspension System}.
+\newblock School of Mechanical Engineering, Tongji University, 29 October 2026.
+\newblock Redacted copy in \file{docs/reference/}; requirements traceability in
+\file{docs/REQUIREMENTS.md}.
+
 \bibitem{mathworks}
 MathWorks.
-\newblock \emph{Robust Control of Active Suspension}.
-\newblock Control System Toolbox documentation.
-\newblock \url{https://www.mathworks.com/help/robust/ug/robust-control-of-active-suspension.html}
+\newblock \emph{Active Suspension Control Design}.
+\newblock Robust Control Toolbox documentation.
+\newblock \url{https://www.mathworks.com/help/robust/gs/active-suspension-control-design.html}
 
 \bibitem{gillespie}
 T.~D. Gillespie.
 \newblock \emph{Fundamentals of Vehicle Dynamics}.
 \newblock Society of Automotive Engineers, Warrendale, PA, 1992.
+
+\bibitem{rajamani}
+R.~Rajamani.
+\newblock \emph{Vehicle Dynamics and Control}, 2nd edition.
+\newblock Springer, New York, 2012.
+\newblock Quarter-car model and state-space representation of the active suspension, as cited
+by the official brief.
 
 \bibitem{mayne}
 D.~Q. Mayne, J.~B. Rawlings, C.~V. Rao, and P.~O.~M. Scokaert.

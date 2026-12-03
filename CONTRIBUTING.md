@@ -150,7 +150,7 @@ the weekly gate at the latest.
 Conventional Commits, one logical change per commit:
 
 ```
-feat(plant): add build_plant with A, B, E and output matrices
+feat(plant): add build_plant with A, B, L and output matrices
 fix(mpc): correct travel constraint indexing in OV(2)
 docs(workplan): record 3 Dec decisions on force limit
 test(metrics): add saturation percentage to compute_metrics
@@ -179,9 +179,7 @@ Smoke check before every PR (from the repo root):
 addpath(genpath(pwd)); p = params(); plant = build_plant(p); disp(plant.A)
 ```
 
-The last line raises the intentional `TODO` error until P1 implements `build_plant.m` in
-week 1. Until then the fallback smoke check is `addpath(genpath(pwd)); p = params();`, plus
-whatever is implemented in your area.
+If `build_plant` is still a stub, run whatever is implemented in your area plus `params()`.
 
 ### 3.4 Definition of Done
 
@@ -230,14 +228,11 @@ When all five accounts have accepted their invitations, the owner enables the PR
 
 ```bash
 gh api -X PUT repos/RIZZanFame/quarter-car-active-suspension/branches/main/protection \
-  --input - <<'JSON'
-{
-  "required_status_checks": null,
-  "enforce_admins": false,
-  "required_pull_request_reviews": { "required_approving_review_count": 1 },
-  "restrictions": null
-}
-JSON
+  -H "Accept: application/vnd.github+json" \
+  -f required_status_checks=null \
+  -f enforce_admins=false \
+  -f required_pull_request_reviews[required_approving_review_count]=1 \
+  -f restrictions=null
 ```
 
 If a review requirement slows the team down at a gate, the owner can temporarily allow direct pushes
