@@ -265,3 +265,38 @@ At the gate on **29 December**, the designated submitter:
 3. Archives the report, slides, code and `params.m` into the submission package.
 
 After submission, the repository stays public and the tag stays as the frozen reference.
+
+---
+
+## 8. If `git push` hangs or times out (network)
+
+On some networks (including mainland China) `github.com:443` is intermittently blocked while
+`api.github.com` works — `gh` commands succeed, but `git push` hangs or fails with
+`Failed to connect to github.com port 443`.
+
+Two fixes:
+
+1. **Route git through the system proxy.** Check the Mac's proxy settings:
+
+   ```bash
+   scutil --proxy | grep -E "HTTPSProxy|HTTPSPort|HTTPProxy|HTTPPort"
+   ```
+
+   then proxy *only* GitHub traffic:
+
+   ```bash
+   git config --global http.https://github.com.proxy http://127.0.0.1:<port>
+   ```
+
+   Remove it later with `git config --global --unset http.https://github.com.proxy`.
+2. **Use SSH instead.** Create a key (`ssh-keygen -t ed25519`), add it to GitHub
+   (Settings → SSH and GPG keys), then:
+
+   ```bash
+   git remote set-url origin git@github.com:RIZZanFame/quarter-car-active-suspension.git
+   ssh -T -p 443 git@ssh.github.com     # GitHub's SSH endpoint on port 443
+   ```
+
+Check with `git ls-remote origin`: it should print `refs/heads/main` and return without hanging.
+The repository owner's machine is already configured with the proxy route.
+
