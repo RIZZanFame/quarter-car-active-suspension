@@ -5,6 +5,8 @@ One plant, shared by every controller. This folder is owned by **Person 1**.
 | File | Purpose |
 |---|---|
 | `build_plant.m` | Returns `A`, `B`, `L` and the output matrices for the 4-state quarter car in the brief's representation. Interface documented in the file header — do not change it without announcing it (every controller and every log depends on it). |
+| `quarter_car_displacement.m` | The same plant in the absolute-displacement form (`x = [zs; zs_dot; zu; zu_dot]`, road *displacement* as input). Kept only as the cross-check of D14 — do not build controllers on it. |
+| `validate_plant.m` | Runs the validation table below and prints one line per check; `res.pass` is false if any check fails. Base MATLAB only, no Control System Toolbox (D20). |
 | `quarter_car.slx` | Simulink model (to be added in week 1). It must reproduce the state-space model to machine precision on the linear, unsaturated case — this cross-check is the main validation asset. |
 
 ## State, input and disturbance
@@ -61,6 +63,11 @@ Check these before the 6 Dec gate, then record the measured values in the report
 | Passive baseline | reproducible from `run_all` with fixed seeds | exact re-run |
 | Simulink vs state space | agree on bump, random road and sine sweep, linear and unsaturated | machine precision (relative error < 1e-10) |
 | Rajamani vs displacement form | same poles, same force-to-travel and road-to-body responses | machine precision |
+
+Measured on 8 December 2026 with `validate_plant` (parameters of `params.m` v1.1): body mode
+1.1237 Hz with $\zeta$ = 0.203, wheel mode 9.2635 Hz with $\zeta$ = 0.147, force-to-travel zeros at
+3.66 Hz, and the two formulations agree on poles and transfer functions to $4\times10^{-15}$. Every
+modal check is inside the 2 % tolerance.
 
 Useful commands: `eig(A)`, `damp(A)`, `tzero(ss(A,B,C_travel,0))`, `bode(...)`, pole map.
 Uncoupled estimates for sanity: `sqrt(ks/ms)` ≈ 1.16 Hz and `sqrt((ks+kt)/mu)` ≈ 9.33 Hz — the

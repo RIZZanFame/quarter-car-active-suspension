@@ -49,10 +49,60 @@ function plant = build_plant(p)
 %       force-to-travel zeros at ~3.7 Hz
 %   See plant/README.md.
 %
-%   Owner: Person 1. Status: TODO - week 1 deliverable, due at the 6 Dec gate.
+%   Owner: Person 1. Status: implemented (Rajamani form, 8 Dec 2026).
 %   Reference: docs/WORKPLAN.md sections 2.2-2.5; docs/REQUIREMENTS.md.
 
-error('build_plant:TODO', ...
-    ['Not implemented yet. Owner: Person 1. ', ...
-     'Implement A, B, L and the output matrices from docs/WORKPLAN.md section 2.3.']);
+% --- parameters we depend on ----------------------------------------------
+required = {'ms', 'mu', 'ks', 'bs', 'kt', 'g'};
+for k = 1:numel(required)
+    if ~isfield(p, required{k})
+        error('build_plant:MissingParam', ...
+            'params() must define p.%s (see params.m).', required{k});
+    end
+end
+
+% --- state matrix: one row per state equation ----------------------------
+%   x1_dot = x2 - x4
+%   x2_dot = -(ks/ms) x1 - (bs/ms) x2                + (bs/ms) x4 + (1/ms) u
+%   x3_dot = x4                                      - zr_dot
+%   x4_dot =  (ks/mu) x1 + (bs/mu) x2 - (kt/mu) x3 - (bs/mu) x4 - (1/mu) u
+A = zeros(4, 4);
+A(1, :) = [          0,            1,            0,           -1];
+A(2, :) = [-p.ks/p.ms, -p.bs/p.ms,            0,  p.bs/p.ms];
+A(3, :) = [          0,            0,            0,            1];
+A(4, :) = [ p.ks/p.mu,  p.bs/p.mu,  -p.kt/p.mu,  -p.bs/p.mu];
+
+% --- inputs: control force (B) and road velocity (L) ----------------------
+B = [0; 1/p.ms; 0; -1/p.mu];
+L = [0; 0; -1; 0];
+
+% --- outputs --------------------------------------------------------------
+%   body acceleration: use Ca and Da, never a numerical derivative of x2.
+Ca = A(2, :);       % = [-ks/ms, -bs/ms, 0, bs/ms]
+Da = B(2);          % = 1/ms
+
+% --- pack the contract ----------------------------------------------------
+plant.A  = A;
+plant.B  = B;
+plant.L  = L;
+
+plant.Ca = Ca;
+plant.Da = Da;
+
+plant.C_travel = [1, 0, 0, 0];      % travel = zs - zu = x1
+plant.D_travel = 0;
+
+plant.C_tyre = [0, 0, p.kt, 0];     % dynamic tyre load = kt * x3
+plant.D_tyre = 0;
+
+plant.static_load = (p.ms + p.mu) * p.g;
+plant.x0 = zeros(4, 1);
+if isfield(p, 'sim') && isfield(p.sim, 'x0')
+    plant.x0 = p.sim.x0;
+end
+if isfield(p, 'state_names')
+    plant.state_names = p.state_names;
+else
+    plant.state_names = {'zs-zu', 'zs_dot', 'zu-zr', 'zu_dot'};
+end
 end
