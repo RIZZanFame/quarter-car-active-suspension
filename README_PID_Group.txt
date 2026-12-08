@@ -83,6 +83,7 @@ standard Simulink blocks. From the repository root:
 
 Use build_simulink_model() only when the model needs to be regenerated. The
 model initializes itself from params.m and pid_design, and includes plant and
-PID subsystems, scopes, and logged outputs. The regression checks for zero
-algebraic loops and compares nominal and reduced-limit responses against the
-MATLAB simulation, actively exercising saturation and anti-windup.
+PID subsystems, a plant-output scope, and logged outputs. Every signal segment is explicitly
+horizontal or vertical. The regression checks routing and zero algebraic loops,
+and compares nominal and reduced-limit responses against the MATLAB simulation,
+actively exercising saturation and anti-windup.

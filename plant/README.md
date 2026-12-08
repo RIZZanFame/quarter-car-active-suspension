@@ -7,7 +7,7 @@ One plant, shared by every controller. This folder is owned by **Person 1**.
 | `build_plant.m` | Returns `A`, `B`, `L` and the output matrices for the 4-state quarter car in the brief's representation. Interface documented in the file header — do not change it without announcing it (every controller and every log depends on it). |
 | `quarter_car_displacement.m` | The same plant in the absolute-displacement form (`x = [zs; zs_dot; zu; zu_dot]`, road *displacement* as input). It is the D14 cross-check and the convenient native form for the standalone MATLAB/Simulink PID; the common harness retains the Rajamani form as primary. |
 | `validate_plant.m` | Runs the validation table below and prints one line per check; `res.pass` is false if any check fails. Base MATLAB only. |
-| `quarter_car.slx` | Generated Simulink model with plant/PID subsystems, filtered derivative, saturation, back-calculation anti-windup, scopes and logged outputs. |
+| `quarter_car.slx` | Generated Simulink model with plant/PID subsystems, filtered derivative, saturation, back-calculation anti-windup, a plant-output scope, logged outputs and explicitly routed horizontal/vertical signals. |
 | `build_simulink_model.m` | Rebuilds `quarter_car.slx` programmatically from the shared matrices and parameters. |
 | `quarter_car_pid_init.m` | Initializes the shared plant, tuned controller and raised-cosine road for Simulink. |
 

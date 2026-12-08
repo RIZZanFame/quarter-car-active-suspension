@@ -17,7 +17,7 @@ if isfile(modelFile)
 end
 new_system(modelName, 'Model');
 
-p = params();
+[p, ~, ~] = quarter_car_pid_init();
 slPlant = quarter_car_displacement(p);
 assignin('base', 'slPlant', slPlant);
 initCallback = [ ...
@@ -45,10 +45,6 @@ add_block('simulink/Signal Routing/Mux', [modelName, '/Plant Output Mux'], ...
     'Inputs', '3', 'Position', [650, 425, 655, 485]);
 add_block('simulink/Sinks/Scope', [modelName, '/Plant Output Scope'], ...
     'Position', [710, 440, 750, 470]);
-add_block('simulink/Signal Routing/Mux', [modelName, '/Force Mux'], ...
-    'Inputs', '2', 'Position', [960, 355, 965, 400]);
-add_block('simulink/Sinks/Scope', [modelName, '/Force Scope'], ...
-    'Position', [1010, 365, 1050, 395]);
 
 add_logger(modelName, 'Travel Log', 'sim_travel', [645, 60, 735, 90]);
 add_logger(modelName, 'Acceleration Log', 'sim_acceleration', [645, 100, 735, 130]);
@@ -57,22 +53,19 @@ add_logger(modelName, 'Requested Force Log', 'sim_force_requested', [925, 100, 1
 add_logger(modelName, 'Applied Force Log', 'sim_force_applied', [925, 140, 1015, 170]);
 add_logger(modelName, 'Road Log', 'sim_road', [200, 75, 290, 110]);
 
-add_line(modelName, 'Road Profile/1', 'Quarter-Car Plant/2');
-add_line(modelName, 'Road Profile/1', 'Road Log/1');
-add_line(modelName, 'Filtered PID/2', 'Quarter-Car Plant/1');
-add_line(modelName, 'Quarter-Car Plant/1', 'Filtered PID/1');
-add_line(modelName, 'Quarter-Car Plant/1', 'Travel Log/1');
-add_line(modelName, 'Quarter-Car Plant/2', 'Acceleration Log/1');
-add_line(modelName, 'Quarter-Car Plant/3', 'Tyre Load Log/1');
-add_line(modelName, 'Quarter-Car Plant/1', 'Plant Output Mux/1');
-add_line(modelName, 'Quarter-Car Plant/2', 'Plant Output Mux/2');
-add_line(modelName, 'Quarter-Car Plant/3', 'Plant Output Mux/3');
-add_line(modelName, 'Plant Output Mux/1', 'Plant Output Scope/1');
-add_line(modelName, 'Filtered PID/1', 'Requested Force Log/1');
-add_line(modelName, 'Filtered PID/2', 'Applied Force Log/1');
-add_line(modelName, 'Filtered PID/1', 'Force Mux/1');
-add_line(modelName, 'Filtered PID/2', 'Force Mux/2');
-add_line(modelName, 'Force Mux/1', 'Force Scope/1');
+connect(modelName, 'Road Profile', 1, 'Quarter-Car Plant', 2);
+connect(modelName, 'Road Profile', 1, 'Road Log', 1);
+connectBack(modelName, 'Filtered PID', 2, 'Quarter-Car Plant', 1, 550);
+connect(modelName, 'Quarter-Car Plant', 1, 'Filtered PID', 1);
+connect(modelName, 'Quarter-Car Plant', 1, 'Travel Log', 1);
+connect(modelName, 'Quarter-Car Plant', 2, 'Acceleration Log', 1);
+connect(modelName, 'Quarter-Car Plant', 3, 'Tyre Load Log', 1);
+connect(modelName, 'Quarter-Car Plant', 1, 'Plant Output Mux', 1);
+connect(modelName, 'Quarter-Car Plant', 2, 'Plant Output Mux', 2);
+connect(modelName, 'Quarter-Car Plant', 3, 'Plant Output Mux', 3);
+connect(modelName, 'Plant Output Mux', 1, 'Plant Output Scope', 1);
+connect(modelName, 'Filtered PID', 1, 'Requested Force Log', 1);
+connect(modelName, 'Filtered PID', 2, 'Applied Force Log', 1);
 
 save_system(modelName, modelFile);
 close_system(modelName, 0);
@@ -106,14 +99,14 @@ add_block('simulink/Math Operations/Gain', [subsystem, '/Acceleration State'], .
 add_block('simulink/Math Operations/Gain', [subsystem, '/Acceleration Force'], ...
     'Gain', 'slPlant.B(2)', 'Position', [390, 195, 500, 225]);
 add_block('simulink/Math Operations/Sum', [subsystem, '/Body Acceleration'], ...
-    'Inputs', '++', 'Position', [555, 145, 580, 185]);
+    'Inputs', '++', 'IconShape', 'rectangular', 'Position', [555, 145, 580, 185]);
 add_block('simulink/Math Operations/Gain', [subsystem, '/Tyre State'], ...
     'Gain', 'slPlant.C(3, :)', 'Multiplication', 'Matrix(K*u)', ...
     'Position', [390, 265, 500, 300]);
 add_block('simulink/Math Operations/Gain', [subsystem, '/Tyre Road Feedthrough'], ...
     'Gain', 'slPlant.D(3, 2)', 'Position', [390, 315, 500, 345]);
 add_block('simulink/Math Operations/Sum', [subsystem, '/Dynamic Tyre Load'], ...
-    'Inputs', '++', 'Position', [555, 265, 580, 305]);
+    'Inputs', '++', 'IconShape', 'rectangular', 'Position', [555, 265, 580, 305]);
 add_block('simulink/Sinks/Out1', [subsystem, '/Travel'], ...
     'Port', '1', 'Position', [680, 70, 710, 90]);
 add_block('simulink/Sinks/Out1', [subsystem, '/Acceleration'], ...
@@ -121,21 +114,21 @@ add_block('simulink/Sinks/Out1', [subsystem, '/Acceleration'], ...
 add_block('simulink/Sinks/Out1', [subsystem, '/Tyre Load'], ...
     'Port', '3', 'Position', [680, 270, 710, 290]);
 
-add_line(subsystem, 'Actuator Force/1', 'Plant Input Mux/1');
-add_line(subsystem, 'Road Displacement/1', 'Plant Input Mux/2');
-add_line(subsystem, 'Plant Input Mux/1', 'State Dynamics/1');
-add_line(subsystem, 'State Dynamics/1', 'Suspension Travel/1');
-add_line(subsystem, 'State Dynamics/1', 'Acceleration State/1');
-add_line(subsystem, 'State Dynamics/1', 'Tyre State/1');
-add_line(subsystem, 'Actuator Force/1', 'Acceleration Force/1');
-add_line(subsystem, 'Road Displacement/1', 'Tyre Road Feedthrough/1');
-add_line(subsystem, 'Acceleration State/1', 'Body Acceleration/1');
-add_line(subsystem, 'Acceleration Force/1', 'Body Acceleration/2');
-add_line(subsystem, 'Tyre State/1', 'Dynamic Tyre Load/1');
-add_line(subsystem, 'Tyre Road Feedthrough/1', 'Dynamic Tyre Load/2');
-add_line(subsystem, 'Suspension Travel/1', 'Travel/1');
-add_line(subsystem, 'Body Acceleration/1', 'Acceleration/1');
-add_line(subsystem, 'Dynamic Tyre Load/1', 'Tyre Load/1');
+connect(subsystem, 'Actuator Force', 1, 'Plant Input Mux', 1);
+connect(subsystem, 'Road Displacement', 1, 'Plant Input Mux', 2);
+connect(subsystem, 'Plant Input Mux', 1, 'State Dynamics', 1);
+connect(subsystem, 'State Dynamics', 1, 'Suspension Travel', 1);
+connect(subsystem, 'State Dynamics', 1, 'Acceleration State', 1);
+connect(subsystem, 'State Dynamics', 1, 'Tyre State', 1);
+connect(subsystem, 'Actuator Force', 1, 'Acceleration Force', 1, 350);
+connect(subsystem, 'Road Displacement', 1, 'Tyre Road Feedthrough', 1);
+connect(subsystem, 'Acceleration State', 1, 'Body Acceleration', 1);
+connect(subsystem, 'Acceleration Force', 1, 'Body Acceleration', 2);
+connect(subsystem, 'Tyre State', 1, 'Dynamic Tyre Load', 1);
+connect(subsystem, 'Tyre Road Feedthrough', 1, 'Dynamic Tyre Load', 2);
+connect(subsystem, 'Suspension Travel', 1, 'Travel', 1);
+connect(subsystem, 'Body Acceleration', 1, 'Acceleration', 1);
+connect(subsystem, 'Dynamic Tyre Load', 1, 'Tyre Load', 1);
 end
 
 function build_pid_subsystem(subsystem)
@@ -151,16 +144,16 @@ add_block('simulink/Continuous/Transfer Fcn', [subsystem, '/Filtered Derivative'
 add_block('simulink/Math Operations/Gain', [subsystem, '/Integral Gain'], ...
     'Gain', 'ctrl.Ki', 'Position', [205, 210, 285, 240]);
 add_block('simulink/Math Operations/Sum', [subsystem, '/Force Request'], ...
-    'Inputs', '+++', 'Position', [390, 85, 415, 145]);
+    'Inputs', '+++', 'IconShape', 'rectangular', 'Position', [390, 85, 415, 145]);
 add_block('simulink/Discontinuities/Saturation', [subsystem, '/Actuator Limit'], ...
     'UpperLimit', 'p.force_max', 'LowerLimit', '-p.force_max', ...
     'Position', [485, 100, 555, 140]);
 add_block('simulink/Math Operations/Sum', [subsystem, '/Integral Input'], ...
-    'Inputs', '++', 'Position', [390, 205, 415, 245]);
+    'Inputs', '++', 'IconShape', 'rectangular', 'Position', [390, 205, 415, 245]);
 add_block('simulink/Continuous/Integrator', [subsystem, '/Integral Force'], ...
     'InitialCondition', '0', 'Position', [465, 205, 495, 245]);
 add_block('simulink/Math Operations/Sum', [subsystem, '/Saturation Mismatch'], ...
-    'Inputs', '+-', 'Position', [390, 310, 415, 350]);
+    'Inputs', '+-', 'IconShape', 'rectangular', 'Position', [390, 310, 415, 350]);
 add_block('simulink/Math Operations/Gain', [subsystem, '/Back Calculation'], ...
     'Gain', '1 / ctrl.antiwindup.tracking_time', ...
     'Position', [275, 310, 340, 350]);
@@ -169,22 +162,52 @@ add_block('simulink/Sinks/Out1', [subsystem, '/Requested Force'], ...
 add_block('simulink/Sinks/Out1', [subsystem, '/Applied Force'], ...
     'Port', '2', 'Position', [640, 125, 670, 145]);
 
-add_line(subsystem, 'Measured Travel/1', 'Travel Error/1');
-add_line(subsystem, 'Travel Error/1', 'Proportional/1');
-add_line(subsystem, 'Travel Error/1', 'Filtered Derivative/1');
-add_line(subsystem, 'Travel Error/1', 'Integral Gain/1');
-add_line(subsystem, 'Proportional/1', 'Force Request/1');
-add_line(subsystem, 'Filtered Derivative/1', 'Force Request/2');
-add_line(subsystem, 'Integral Force/1', 'Force Request/3');
-add_line(subsystem, 'Integral Gain/1', 'Integral Input/1');
-add_line(subsystem, 'Integral Input/1', 'Integral Force/1');
-add_line(subsystem, 'Force Request/1', 'Actuator Limit/1');
-add_line(subsystem, 'Force Request/1', 'Saturation Mismatch/2');
-add_line(subsystem, 'Actuator Limit/1', 'Saturation Mismatch/1');
-add_line(subsystem, 'Saturation Mismatch/1', 'Back Calculation/1');
-add_line(subsystem, 'Back Calculation/1', 'Integral Input/2');
-add_line(subsystem, 'Force Request/1', 'Requested Force/1');
-add_line(subsystem, 'Actuator Limit/1', 'Applied Force/1');
+connect(subsystem, 'Measured Travel', 1, 'Travel Error', 1);
+connect(subsystem, 'Travel Error', 1, 'Proportional', 1);
+connect(subsystem, 'Travel Error', 1, 'Filtered Derivative', 1);
+connect(subsystem, 'Travel Error', 1, 'Integral Gain', 1);
+connect(subsystem, 'Proportional', 1, 'Force Request', 1);
+connect(subsystem, 'Filtered Derivative', 1, 'Force Request', 2);
+connectBack(subsystem, 'Integral Force', 1, 'Force Request', 3, 165);
+connect(subsystem, 'Integral Gain', 1, 'Integral Input', 1);
+connect(subsystem, 'Integral Input', 1, 'Integral Force', 1);
+connect(subsystem, 'Force Request', 1, 'Actuator Limit', 1);
+connectBack(subsystem, 'Force Request', 1, 'Saturation Mismatch', 2, 335);
+connectBack(subsystem, 'Actuator Limit', 1, 'Saturation Mismatch', 1, 320);
+connectBack(subsystem, 'Saturation Mismatch', 1, 'Back Calculation', 1, 390);
+connect(subsystem, 'Back Calculation', 1, 'Integral Input', 2);
+connect(subsystem, 'Force Request', 1, 'Requested Force', 1, 450);
+connect(subsystem, 'Actuator Limit', 1, 'Applied Force', 1);
+end
+
+function connect(system, source, sourcePort, destination, destinationPort, laneX)
+sourcePorts = get_param([system, '/', source], 'PortHandles');
+destinationPorts = get_param([system, '/', destination], 'PortHandles');
+start = get_param(sourcePorts.Outport(sourcePort), 'Position');
+finish = get_param(destinationPorts.Inport(destinationPort), 'Position');
+if nargin < 6 || isempty(laneX)
+    if start(2) == finish(2)
+        add_line(system, [start; finish]);
+        return;
+    end
+    laneX = round((start(1) + finish(1)) / 2);
+end
+points = [start; laneX, start(2); laneX, finish(2); finish];
+assert(size(points, 1) >= 2 && all(isfinite(points), 'all'), ...
+    'Invalid route %s/%d to %s/%d: %s', source, sourcePort, ...
+    destination, destinationPort, mat2str(points));
+add_line(system, points);
+end
+
+function connectBack(system, source, sourcePort, destination, destinationPort, laneY)
+sourcePorts = get_param([system, '/', source], 'PortHandles');
+destinationPorts = get_param([system, '/', destination], 'PortHandles');
+start = get_param(sourcePorts.Outport(sourcePort), 'Position');
+finish = get_param(destinationPorts.Inport(destinationPort), 'Position');
+rightLane = max(start(1), finish(1)) + 40;
+leftLane = finish(1) - 30;
+add_line(system, [start; rightLane, start(2); rightLane, laneY; ...
+    leftLane, laneY; leftLane, finish(2); finish]);
 end
 
 function add_logger(modelName, blockName, variableName, position)

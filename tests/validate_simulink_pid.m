@@ -14,6 +14,14 @@ cleanup = onCleanup(@() close_system(modelName, 0)); %#ok<NASGU>
 set_param(modelName, 'SimulationCommand', 'update');
 algebraicLoops = Simulink.BlockDiagram.getAlgebraicLoops(modelName);
 assert(isempty(algebraicLoops), 'The Simulink model contains an algebraic loop.');
+lineHandles = find_system(modelName, 'LookUnderMasks', 'all', ...
+    'FindAll', 'on', 'Type', 'line');
+for k = 1:numel(lineHandles)
+    points = get_param(lineHandles(k), 'Points');
+    differences = diff(points, 1, 1);
+    assert(all(differences(:, 1) == 0 | differences(:, 2) == 0), ...
+        'A Simulink signal segment is not horizontal or vertical.');
+end
 simOut = sim(modelName, 'StopTime', num2str(p.sim.bump.T), ...
     'ReturnWorkspaceOutputs', 'on');
 
