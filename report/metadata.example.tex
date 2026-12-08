@@ -1,0 +1,33 @@
+% ---------------------------------------------------------------------------
+%  metadata.example.tex -- TEMPLATE, safe to commit
+%
+%  The report title page reads the student list from metadata.tex. That file is
+%  git-ignored on purpose: the repository is public and must not contain names,
+%  student IDs or e-mail addresses (DECISIONS.md D09, D17).
+%
+%  To build the report with the real student list:
+%
+%      cp metadata.example.tex metadata.tex
+%      $EDITOR metadata.tex          % fill in the real values
+%      latexmk -pdf main.tex
+%
+%  Rules:
+%    * never commit metadata.tex -- it holds names, student IDs and e-mails;
+%    * never commit a PDF built while metadata.tex exists -- delete
+%      metadata.tex (or rebuild after `latexmk -C`) before committing a PDF;
+%    * keep the names in Latin script. pdflatex cannot typeset CJK; if the
+%      Chinese names must appear, build with xelatex and a CJK font instead.
+% ---------------------------------------------------------------------------
+\renewcommand{\studentA}{Student A}
+\renewcommand{\studentAID}{0000000}
+\renewcommand{\studentAEmail}{student.a@example.edu}
+
+\renewcommand{\studentB}{Student B}
+\renewcommand{\studentBID}{0000000}
+\renewcommand{\studentBEmail}{student.b@example.edu}
+
+\renewcommand{\studentC}{Student C}
+\renewcommand{\studentCID}{0000000}
+\renewcommand{\studentCEmail}{student.c@example.edu}
+
+\renewcommand{\courseTeacher}{}

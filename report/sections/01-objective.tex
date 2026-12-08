@@ -1,0 +1,42 @@
+% ---------------------------------------------------------------------------
+%  Chapter 1 -- Objective and Structure of the Study
+%  Source: 29 October 2026 draft, p. 2. Transcribed without change of meaning.
+%  Owner: Person 1. Status: complete, pending editorial review.
+% ---------------------------------------------------------------------------
+\section{Objective and Structure of the Study}
+\label{sec:objective}
+
+The scope of this project is to investigate and comparatively evaluate the
+effectiveness of different control strategies in regulating the dynamic response
+of an active vehicle suspension system.
+
+This study is organized as follows:
+
+\begin{enumerate}[label=\arabic*., leftmargin=2.4em, itemsep=5pt]
+  \item \textbf{Mechanical system modelling and dynamic analysis:} formulation
+        of the governing equations of motion and mathematical representation of
+        the two-degree-of-freedom quarter-car suspension system.
+
+  \item \textbf{Design and development of three different control strategies:}
+        \begin{enumerate}[label=\alph*., leftmargin=1.8em, itemsep=2pt]
+          \item Proportional--Integral--Derivative (PID)
+          \item Linear Quadratic Regulator (LQR)
+          \item Model Predictive Control (MPC)
+        \end{enumerate}
+
+  \item \textbf{Numerical implementation and simulation:} implementation of the
+        designed controllers within a common MATLAB/Simulink framework and
+        evaluation of their dynamic response under different operating
+        conditions and road disturbances.
+
+  \item \textbf{Comparative performance and robustness analysis:} systematic
+        assessment of the control strategies to characterize the inherent
+        trade-offs between ride comfort, road holding, suspension travel, and
+        actuator effort, accounting for parametric uncertainties and physical
+        constraints.
+
+  \item \textbf{Conclusions and engineering implications:} critical discussion
+        of the relative advantages, limitations, and suitability of each
+        control strategy, with consideration of their potential applicability to
+        real-world automotive suspension systems.
+\end{enumerate}

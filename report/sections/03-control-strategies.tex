@@ -1,0 +1,366 @@
+% ---------------------------------------------------------------------------
+%  Chapter 3 -- Design and development of three different control strategies
+%  Source: 29 October 2026 draft, pp. 8-15.
+%
+%  Owner: P4-P5 (PID), P2 (LQR), P3 (MPC).
+%  Status: section 3.1 (PID) drafted; 3.1.3 is the corrected plant model and
+%  the state-space form that the controller design in 3.2 and 3.3 will use.
+%  Sections 3.2 (LQR) and 3.3 (MPC) are still to be written.
+%
+%  Numbering: the draft labels its corrected equations (2.1) and (2.2); they are
+%  numbered continuously here (18), (19) so that \eqref{} stays monotonic.
+% ---------------------------------------------------------------------------
+\section{Design and development of three different control strategies}
+\label{sec:control-strategies}
+
+\subsection{Strategy 1: Proportional-Integral-Derivative (PID) Controller}
+\label{sec:pid}
+
+\subsubsection{Proportional-Integral-Derivative (PID) Controller's Transfer Function}
+\label{sec:pid-transfer-function}
+
+The following explanation about the working principle and equations of a
+Proportional--Integral--Derivative (PID) controller is drawn on
+\citet{ctmspid}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\textwidth]{fig_pid_feedback_loop.png}
+  \caption{General unity negative-feedback control structure \citep{ctmspid}.}
+  \label{fig:unity-feedback}
+\end{figure}
+
+The block diagram in Figure~\ref{fig:unity-feedback} shows a negative-feedback
+controller. The PID input is the error $e(t)$ and it can be expressed as
+
+\begin{equation*}
+  e(t) = r(t) - y(t),
+\end{equation*}
+
+where
+
+\begin{itemize}[leftmargin=2em, itemsep=2pt]
+  \item $r(t)$ is the desired suspension-travel deviation;
+  \item $y(t) = z_s(t) - z_u(t) = x_1(t)$ is the measured suspension travel.
+\end{itemize}
+
+The output of the PID is the control signal $u(t)$, and $u(t) = F_a(t)$ is the
+commanded actuator force.
+
+For regulation about static equilibrium, $r(t) = 0$. Therefore,
+$e(t) = -x_1(t) = -(z_s - z_u)$.
+
+The PID controller combines three parallel branches:
+
+\begin{itemize}[leftmargin=2em, itemsep=3pt]
+  \item A gain block representing the proportional contribution, with gain
+        $K_p$.
+  \item A gain block with gain $K_i$ in series with an integrator block.
+  \item A gain block with gain $K_d$ in series with a derivative block.
+\end{itemize}
+
+In particular, each gain determines the magnitude of one contribution to the
+PID-controller output.
+
+The proportional branch responds to the instantaneous error:
+
+\begin{equation*}
+  u_p(t) = K_p\, e(t).
+\end{equation*}
+
+For a fixed error, increasing the magnitude of $K_p$ increases the proportional
+force contribution; setting $K_p = 0$ disables this branch. Since the error is a
+displacement and the output is a force, $K_p$ has units \si{\newton\per\metre}.
+A numerical gain of one therefore does not mean that the two physical signals
+are identical.
+
+The integral branch accumulates the error over time:
+
+\begin{equation*}
+  u_i(t) = K_i \int_0^t e(\tau)\,d\tau .
+\end{equation*}
+
+If $K_i = 0$, the integral contribution is disabled. For non-zero $K_i$,
+persistent error causes this contribution to build up. Integral action can
+remove a persistent offset when the closed loop is stable and sufficient
+actuator authority is available. $K_i$ has units
+\si{\newton\per\metre\per\second}.
+
+The derivative branch responds to the rate of change of the error:
+
+\begin{equation*}
+  u_d(t) = K_d \frac{de}{dt}.
+\end{equation*}
+
+If $K_d = 0$, the derivative contribution is disabled. $K_d$ has units
+\si{\newton\second\per\metre}.
+
+For regulation about static equilibrium (i.e.\ $r(t) = 0$):
+
+\begin{equation*}
+  \frac{de}{dt} = -\frac{dx_1}{dt} = -(\dot z_s - \dot z_u).
+\end{equation*}
+
+Therefore, positive derivative gain provides a force opposing relative
+suspension velocity in the ideal unfiltered case.
+
+Adding the three contributions gives the ideal continuous-time PID control law:
+
+\begin{equation*}
+  u(t) = u_p(t) + u_i(t) + u_d(t)
+       = K_p\,e(t) + K_i \int e(\tau)\,d\tau + K_d \frac{de}{dt}.
+\end{equation*}
+
+Taking the Laplace transform with zero initial conditions and zero initial
+integrator state gives
+
+\begin{equation*}
+  U(s) = U_p(s) + U_i(s) + U_d(s)
+       = K_p E(s) + \frac{K_i}{s}E(s) + K_d \cdot s\,E(s)
+       = \left(K_p + \frac{K_i}{s} + K_d s\right) E(s),
+\end{equation*}
+
+yielding the PID controller transfer function:
+
+\begin{equation*}
+  C(s) = \frac{U(s)}{E(s)} = K_p + \frac{K_i}{s} + K_d s .
+\end{equation*}
+
+\subsubsection{Application to quarter-car suspension control}
+\label{sec:pid-application}
+
+The suspension-feedback arrangement proposed in this section follows the CTMS
+tutorial \citep{ctms}. In particular, the explanation presented by CTMS was
+adapted to our purpose by replacing the tutorial's bus and tyre parameters with
+our project's parameters and assuming the tyre damping negligible (i.e.\
+$b_t = 0$).
+
+A quarter-car active suspension can be depicted according to the general
+feedback-control structure of Figure~\ref{fig:unity-feedback}, in which:
+
+\begin{enumerate}[label=(\arabic*), leftmargin=2.4em, itemsep=4pt]
+  \item The input signals are:
+        \begin{enumerate}[label=(\alph*), leftmargin=1.8em, itemsep=2pt]
+          \item $R(s) = 0$, which is the reference signal and specifies zero
+                suspension-travel deviation from static equilibrium;
+          \item $Z_r(s)$, which is the disturbance input and represents the
+                vertical road displacement that excites the suspension.
+        \end{enumerate}
+  \item The output signal is $Y(s) = Z_s(s) - Z_u(s)$, and represents the
+        measured suspension travel, defined as the relative vertical
+        displacement between the sprung and unsprung masses.
+  \item $F_a(s)$ is the actuator force generated by the controller in response
+        to the error $E(s) = R(s) - Y(s) = -Y(s)$.
+  \item $F(s) = \dfrac{G_2(s)}{G_1(s)}$ is the disturbance feedforward path seen
+        in Figure~\ref{fig:quarter-car-feedback}.
+  \item $C(s)$ is a controller whose type has not yet been specified.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{fig_quarter_car_feedback_structure.png}
+  \caption{General feedback-control structure for the quarter-car active
+  suspension. Adapted from \citet{ctms}.}
+  \label{fig:quarter-car-feedback}
+\end{figure}
+
+Therefore, considering that, according to Equation
+\eqref{eq:superposition}, the suspension output can be expressed as
+$Y(s) = G_1(s)U(s) + G_2(s)Z_r(s)$, and substituting $E(s) = R(s) - Y(s)$ and
+$U(s) = C(s)E(s)$, one obtains:
+
+\begin{equation}
+  \left[1 + G_1(s)C(s)\right] Y(s) = G_1(s)C(s)R(s) + G_2(s)Z_r(s).
+  \label{eq:closed-loop}
+\end{equation}
+
+For regulation about static equilibrium, the reference is set to $R(s) = 0$,
+and the road-to-travel closed-loop transfer function is:
+
+\begin{equation}
+  T_{c1} = \frac{Y(s)}{Z_r(s)} = \frac{G_2(s)}{1 + G_1(s)\,C(s)}.
+  \label{eq:Tc1}
+\end{equation}
+
+This transfer function is essential in our discussion as it expresses how well
+the controller reduces the effect of a road disturbance, such as a bump, on the
+suspension.
+
+In MATLAB, the same interconnection can be formed as
+\texttt{Tcl = G2*feedback(1,G1*C)}. Assuming that the controller $C$ is now a
+PID controller:
+
+\begin{equation*}
+  C(s) = \frac{U(s)}{E(s)} = K_p + \frac{K_i}{s} + K_d s .
+\end{equation*}
+
+\subsubsection{Corrected plant model and state-space representation}
+\label{sec:corrected-model}
+
+One correction is required. The CTMS plant used in
+Section~\ref{sec:pid-application} carries the damping of the tyre, whereas the
+assumptions of Section~\ref{sec:assumptions} neglect it ($b_t = 0$): the damping
+term of the tyre is therefore dropped so that the plant used for the controller
+design is exactly the one of Chapter~\ref{sec:modelling}. The same equations are
+written here in the displacement notation of the reference example, with $x_b$
+for the sprung mass, $x_w$ for the unsprung mass, $r$ for the road profile and
+$f_s$ for the actuator force.
+
+With this notation the two equations of motion read:
+
+\begin{equation}
+  m_w \ddot x_w(t) + k_t\left(x_w(t) - r(t)\right)
+  - k_s\left(x_b(t) - x_w(t)\right) - b_s\left(\dot x_b(t) - \dot x_w(t)\right)
+  + f_s(t) = 0
+  \label{eq:corrected-unsprung}
+\end{equation}
+
+\begin{equation}
+  m_b \ddot x_b(t) + k_s\left(x_b(t) - x_w(t)\right)
+  + b_s\left(\dot x_b(t) - \dot x_w(t)\right) - f_s(t) = 0
+  \label{eq:corrected-sprung}
+\end{equation}
+
+\noindent which, as a system, is
+
+\begin{equation*}
+  \begin{cases}
+    m_w \ddot x_w + k_t(x_w - r) - k_s(x_b - x_w) - b_s(\dot x_b - \dot x_w) + f_s = 0,\\[2pt]
+    m_b \ddot x_b + k_s(x_b - x_w) + b_s(\dot x_b - \dot x_w) - f_s = 0.
+  \end{cases}
+\end{equation*}
+
+The force terms are, from top to bottom of the quarter-car diagram,
+
+\begin{equation*}
+  \underbrace{k_t(x_w - r)}_{\text{tyre force}}, \qquad
+  \underbrace{k_s(x_b - x_w)}_{\text{spring force}}, \qquad
+  \underbrace{b_s(\dot x_b - \dot x_w)}_{\text{damper force}}, \qquad
+  \underbrace{f_s}_{\text{actuator force}} .
+\end{equation*}
+
+\begin{table}[H]
+  \centering
+  \caption{Symbols used in the displacement-form model.}
+  \label{tab:symbols}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Symbol & Meaning\\
+    \midrule
+    $x_b(t)$          & vertical displacement of the sprung mass from static equilibrium\\
+    $x_w(t)$          & vertical displacement of the unsprung mass from static equilibrium\\
+    $r(t)$            & road profile (disturbance)\\
+    $x_w - r$         & tyre deflection\\
+    $x_b - x_w$       & suspension deflection\\
+    $\dot x_b - \dot x_w$ & suspension deflection rate\\
+    $f_s(t)$          & active actuator force (control input)\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The parameter values used to obtain the numerical matrices below are those of
+the reference example:
+
+\begin{table}[H]
+  \centering
+  \caption{Parameter values used for the numerical model of this section.}
+  \label{tab:params-draft}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Symbol & Value & Description\\
+    \midrule
+    $m_b$ & \SI{400}{\kilogram}          & sprung mass (vehicle body quarter)\\
+    $m_w$ & \SI{50}{\kilogram}           & unsprung mass (wheel and suspension)\\
+    $k_t$ & \SI{2.5e5}{\newton\per\metre} & tyre vertical stiffness\\
+    $k_s$ & \SI{2.0e4}{\newton\per\metre} & suspension spring stiffness\\
+    $b_s$ & \SI{2.0e3}{\newton\second\per\metre} & suspension damping coefficient\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+For a thorough analysis of the system, it is appropriate to move from Newton's
+equations to a matrix representation, first defining the state vector $x$, the
+input vector $u$, and the output $y$:
+
+\begin{equation*}
+  x = \begin{bmatrix} x_b \\ \dot x_b \\ x_w \\ \dot x_w \end{bmatrix},
+  \qquad
+  u = \begin{bmatrix} f_s \\ r \end{bmatrix},
+  \qquad
+  y = \begin{bmatrix} x_b - x_w \end{bmatrix}.
+\end{equation*}
+
+Rearranging Equations \eqref{eq:corrected-unsprung} and
+\eqref{eq:corrected-sprung} for the accelerations gives
+
+\begin{align}
+  \ddot x_w &= -\frac{k_t}{m_w}x_w + \frac{k_s}{m_w}x_b - \frac{k_s}{m_w}x_w
+             + \frac{b_s}{m_w}\dot x_b - \frac{b_s}{m_w}\dot x_w
+             + \frac{k_t}{m_w}r - \frac{1}{m_w}f_s, \label{eq:xw-ddot}\\[2pt]
+  \ddot x_b &= -\frac{k_s}{m_b}x_b + \frac{k_s}{m_b}x_w
+             - \frac{b_s}{m_b}\dot x_b + \frac{b_s}{m_b}\dot x_w
+             + \frac{1}{m_b}f_s. \label{eq:xb-ddot}
+\end{align}
+
+Substituting the state variables $x_1 = x_b$, $x_2 = \dot x_b$, $x_3 = x_w$,
+$x_4 = \dot x_w$ and the inputs $u_1 = f_s$, $u_2 = r$:
+
+\begin{equation*}
+  \begin{cases}
+    \dot x_1 = x_2\\[2pt]
+    \dot x_2 = -\dfrac{k_s}{m_b}x_1 - \dfrac{b_s}{m_b}x_2
+               + \dfrac{k_s}{m_b}x_3 + \dfrac{b_s}{m_b}x_4
+               + \dfrac{1}{m_b}u_1\\[8pt]
+    \dot x_3 = x_4\\[2pt]
+    \dot x_4 = \dfrac{k_s}{m_w}x_1 + \dfrac{b_s}{m_w}x_2
+               - \dfrac{k_s + k_t}{m_w}x_3 - \dfrac{b_s}{m_w}x_4
+               - \dfrac{1}{m_w}u_1 + \dfrac{k_t}{m_w}u_2
+  \end{cases}
+\end{equation*}
+
+This system can be written in the compact state-space form
+$\dot x = Fx + Gu$, $y = Hx + Ju$, with
+
+\begin{equation*}
+  F =
+  \begin{bmatrix}
+    0 & 1 & 0 & 0\\[2pt]
+    -\dfrac{k_s}{m_b} & -\dfrac{b_s}{m_b} & \dfrac{k_s}{m_b} & \dfrac{b_s}{m_b}\\[8pt]
+    0 & 0 & 0 & 1\\[2pt]
+    \dfrac{k_s}{m_w} & \dfrac{b_s}{m_w} & -\dfrac{k_s + k_t}{m_w} & -\dfrac{b_s}{m_w}
+  \end{bmatrix},
+  \qquad
+  G =
+  \begin{bmatrix}
+    0 & 0\\[2pt] \dfrac{1}{m_b} & 0\\[8pt] 0 & 0\\[2pt] -\dfrac{1}{m_w} & \dfrac{k_t}{m_w}
+  \end{bmatrix},
+\end{equation*}
+
+\begin{equation*}
+  H = \begin{bmatrix} 1 & 0 & -1 & 0 \end{bmatrix},
+  \qquad
+  J = \begin{bmatrix} 0 & 0 \end{bmatrix}.
+\end{equation*}
+
+With the numerical values of Table~\ref{tab:params-draft}, the matrices become
+
+\begin{equation*}
+  F =
+  \begin{bmatrix}
+    0   & 1  & 0     & 0\\
+    -50 & -5 & 50    & 5\\
+    0   & 0  & 0     & 1\\
+    400 & 40 & -5400 & -40
+  \end{bmatrix},
+  \qquad
+  G =
+  \begin{bmatrix}
+    0      & 0\\
+    0.0025 & 0\\
+    0      & 0\\
+    -0.02  & 5000
+  \end{bmatrix}.
+\end{equation*}
+
+Having represented the system in state space, the next chapter studies the
+stability of the system and introduces its transfer functions.

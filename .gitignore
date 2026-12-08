@@ -46,6 +46,12 @@ results/*
 *.xdv
 *.run.xml
 
+# Personal data must never be committed (DECISIONS.md D09, D17). The report
+# title page reads the student list from report/metadata.tex, and a PDF built
+# while that file exists carries the names, IDs and e-mail addresses with it.
+report/metadata.tex
+report/main.pdf
+
 # ---------------------------------------------------------------------------
 # OS / editor noise
 # ---------------------------------------------------------------------------
