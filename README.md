@@ -85,14 +85,14 @@ separate plug-ins, one test bench, generated results.**
 | Path | Contents | Owner |
 |---|---|---|
 | [`params.m`](params.m) | The **only** place where numbers are defined | Person 1 |
-| [`plant/`](plant/) | `build_plant.m` (A, B, L matrices in the brief's state representation), `quarter_car.slx` | Person 1 |
+| [`plant/`](plant/) | `build_plant.m` (A, B, L matrices in the brief's state representation), `quarter_car_displacement.m` (displacement-form cross-check), `validate_plant.m` (modal and equivalence checks), `quarter_car.slx` | Person 1 |
 | [`roads/`](roads/) | `make_bump.m`, `make_random_road.m` (fixed seeds) | Person 5 |
 | [`controllers/`](controllers/) | `pid_design.m`, `lqr_design.m`, `mpc_design.m`, shared `weights.m` | Persons 4–5, 2, 3 |
 | [`tests/`](tests/) | `run_test.m` (controller + road + options → log struct), `run_all.m` | Person 5 |
 | [`metrics/`](metrics/) | `compute_metrics.m` — RMS/peak metrics and limits checks | Person 5 |
 | [`plots/`](plots/) | `make_figures.m` — every figure in the report, generated from saved results | Person 5 |
 | [`results/`](results/) | Generated `.mat`/`.csv` from `run_all` — **never edited by hand**, not committed | — |
-| [`report/`](report/) | Report sources, committed figures (`report/figures/`) and tables (`report/tables/`) | Person 1 + all |
+| [`report/`](report/) | Report sources (`main.tex` + `sections/`), committed figures (`report/figures/`) and tables (`report/tables/`) | Person 1 + all |
 | [`slides/`](slides/) | Presentation source | P2–P4 + all |
 | [`docs/`](docs/) | Official requirements and traceability, work plan, team and ownership, decision log, meeting notes, reference material, set-up report | Person 1 |
 
@@ -172,6 +172,11 @@ Working on the project? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 * The project set-up and collaboration report (LaTeX source and compiled PDF):
   [docs/project-setup/](docs/project-setup/) — scope, repository architecture, interfaces,
   verification evidence and open points.
+* The technical report itself is LaTeX in [report/](report/): `latexmk -pdf main.tex` from that
+  folder. The title page reads the student list from `report/metadata.tex`, which is git-ignored —
+  copy [report/metadata.example.tex](report/metadata.example.tex) first. Names, student IDs and
+  e-mail addresses must never enter the repository
+  ([docs/DECISIONS.md](docs/DECISIONS.md) D09, D17).
 
 ---
 
