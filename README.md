@@ -60,16 +60,20 @@ In MATLAB, from the repository root (`matlab -sd "$PWD"`):
 
 ```matlab
 addpath(genpath(pwd));   % put every project folder on the MATLAB path
-p = params();            % every number in the project is defined here
-run_all();               % regenerate all results, metrics tables and figures
+p = params();            % every physical and tuning value is defined here
+plantCheck = validate_plant();
+ctrl = pid_design(p);    % filtered PID, saturation and anti-windup
+pidCheck = validate_pid(ctrl);
+results = PID_Group(ctrl); % regenerate the nominal PID results and report artifacts
 ```
 
-> **Current state (3 December 2026).** The plant, road, controller and test-bench files are
-> interface stubs that raise a deliberate `TODO` error: they are the week-1 deliverables of
-> P1--P5, not finished code. `params()` works from day one; `run_all()` becomes executable as
-> those deliverables are merged.
+> **Current state (8 December 2026).** The shared plant, displacement-form cross-check, raised-cosine
+> road and base-MATLAB PID workflow are implemented. `run_test.m`, `run_all.m`, LQR and MPC remain
+> deliberate `TODO` stubs, so a complete three-controller comparison cannot yet be reproduced.
+> The nominal PID bump is used for both tuning and evaluation and is therefore in-sample evidence.
 
-* MATLAB + Simulink + Control System Toolbox are required.
+* Base MATLAB is sufficient for the plant checks and PID workflow. MATLAB + Simulink + Control System
+  Toolbox remain the target environment for the complete comparison.
 * Model Predictive Control Toolbox is expected; if it is not licensed, the MPC is implemented
   by hand (`quadprog`) — see the fallback in [docs/WORKPLAN.md](docs/WORKPLAN.md#risks-and-fallbacks).
 * The exact MATLAB version and toolbox availability are recorded in
@@ -85,9 +89,9 @@ separate plug-ins, one test bench, generated results.**
 | Path | Contents | Owner |
 |---|---|---|
 | [`params.m`](params.m) | The **only** place where numbers are defined | Person 1 |
-| [`plant/`](plant/) | `build_plant.m` (A, B, L matrices in the brief's state representation), `quarter_car_displacement.m` (displacement-form cross-check), `validate_plant.m` (modal and equivalence checks), `quarter_car.slx` | Person 1 |
-| [`roads/`](roads/) | `make_bump.m`, `make_random_road.m` (fixed seeds) | Person 5 |
-| [`controllers/`](controllers/) | `pid_design.m`, `lqr_design.m`, `mpc_design.m`, shared `weights.m` | Persons 4–5, 2, 3 |
+| [`plant/`](plant/) | `build_plant.m` (A, B, L matrices in the brief's state representation), `quarter_car_displacement.m` (displacement-form cross-check), `validate_plant.m` (modal and equivalence checks), `model1.m` (compatibility wrapper), `quarter_car.slx` | Person 1 |
+| [`roads/`](roads/) | `make_bump.m`, `make_random_road.m` (fixed seeds), `bump_road.m` (compatibility wrapper) | Person 5 |
+| [`controllers/`](controllers/) | `pid_design.m`, `PID_Group.m` (nominal PID simulation/export), `lqr_design.m`, `mpc_design.m`, shared `weights.m` | Persons 4–5, 2, 3 |
 | [`tests/`](tests/) | `run_test.m` (controller + road + options → log struct), `run_all.m` | Person 5 |
 | [`metrics/`](metrics/) | `compute_metrics.m` — RMS/peak metrics and limits checks | Person 5 |
 | [`plots/`](plots/) | `make_figures.m` — every figure in the report, generated from saved results | Person 5 |

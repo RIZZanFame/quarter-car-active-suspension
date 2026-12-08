@@ -5,9 +5,9 @@
 %  Owner:    Person 1 (report editor)
 %  Style:    article, A4, 11 pt; packages limited to common TeX Live ones.
 %
-%  PORTED FROM the 29 October 2026 draft (Google Docs export). Chapters 1, 2
-%  and 3.1 are transcribed; everything after section 3.1.3 is still missing.
-%  See report/README.md for the chapter plan and the ownership table.
+%  Chapters 1 and 2 include the adopted plant parameters and validation.
+%  Chapter 3 currently documents the implemented filtered PID and its nominal
+%  bump evidence; LQR, MPC and the complete comparison remain to be written.
 %
 %  PERSONAL DATA -- READ BEFORE COMMITTING
 %  The title page student list is read from metadata.tex, which is listed in
@@ -85,6 +85,7 @@
 
 % ------------------------------ front matter ------------------------------
 \begin{document}
+\pagenumbering{roman}
 
 \begin{titlepage}
 \centering
@@ -119,14 +120,28 @@ Road Holding and Dynamic Performance}\\[1.8cm]
 \begin{tabular}{@{}rl@{}}
 Course: & Project for Fundamentals of Control Engineering\\
 Teacher: & \courseTeacher\\
-Date: & 29 October 2026\\
+Date: & Draft revised 8 December 2026\\
 \end{tabular}
 
 \vspace{1cm}
 \end{titlepage}
+\setcounter{page}{2}
+
+\begin{abstract}
+This report develops a two-degree-of-freedom quarter-car model for active
+suspension control and verifies the adopted state-space representation against
+an equivalent displacement formulation. A suspension-travel PID controller is
+then designed with a proper derivative filter, actuator saturation and
+back-calculation anti-windup. Reproduced MATLAB simulations quantify the
+resulting trade-off among suspension travel, body acceleration, tyre-load
+variation and actuator effort on a raised-cosine bump. These nominal results
+are in-sample design evidence; independent-road tests and the LQR/MPC
+comparison remain outside the present draft.
+\end{abstract}
 
 \tableofcontents
 \newpage
+\pagenumbering{arabic}
 
 % ------------------------------ chapters ----------------------------------
 \input{sections/01-objective}
@@ -143,6 +158,10 @@ New York. Chapter 8, pp.~267--303.
 University of Michigan (n.d.). \emph{Control Tutorials for MATLAB and
 Simulink --- Suspension: System Modeling}. Retrieved from
 \url{https://ctms.engin.umich.edu/CTMS/index.php?example=Suspension}.
+
+\bibitem[MathWorks(n.d.)]{mathworksactive}
+MathWorks (n.d.). \emph{Active Suspension Control Design}. Retrieved from
+\url{https://www.mathworks.com/help/robust/gs/active-suspension-control-design.html}.
 
 \bibitem[{Introduction: PID Controller Design}(n.d.)]{ctmspid}
 \emph{Introduction: PID Controller Design}. Control Tutorials for MATLAB and

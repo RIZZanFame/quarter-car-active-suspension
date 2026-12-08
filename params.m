@@ -2,8 +2,8 @@ function p = params()
 %PARAMS Single source of truth for every number used in the project.
 %
 %   p = params() returns a struct with the plant parameters, the force and
-%   travel limits, the simulation settings, the road definitions and the MPC
-%   settings.
+%   travel limits, the simulation settings, the road definitions and the PID
+%   and MPC settings.
 %
 %   PLANT FORM (official project brief, Rajamani representation):
 %       state        x = [zs - zu;  zs_dot;  zu - zr;  zu_dot]
@@ -59,6 +59,21 @@ p.road.rms            = 0.01;       % m   target RMS road displacement
 p.road.seed_tuning    = 20261203;   % fixed seed for design and tuning
 p.road.seed_eval      = 20261220;   % fixed seed for evaluation (do not tune on it)
 
+% --- Filtered PID design and local simulation-based tuning ----------------
+p.pid.Tf = 0.01;                       % s    derivative-filter time constant
+p.pid.Taw = 0.05;                      % s    anti-windup tracking time constant
+p.pid.initial_gains = [12000 3000 800]; % [Kp Ki Kd], SI controller units
+p.pid.gain_lower = [1 1 0.1];
+p.pid.gain_upper = [200000 200000 10000];
+p.pid.max_iterations = 200;
+p.pid.max_evaluations = 400;
+p.pid.weights = [0.20 0.60 0.10 0.10]; % travel, acceleration, tyre load, force
+p.pid.travel_scale = 0.005;            % m    objective normalization only
+p.pid.acceleration_scale = 1;          % m/s^2
+p.pid.tyre_scale_fraction = 0.15;      % fraction of static tyre load
+p.pid.run_antiwindup_demo = true;
+p.pid.save_results = true;
+
 % --- MPC baseline (provisional, DECISIONS.md D06) ------------------------
 p.mpc.Ts         = 0.01;   % s   sampling time (5-10 ms allowed)
 p.mpc.Np         = 100;    % -   prediction horizon in samples (1 s)
@@ -73,6 +88,6 @@ p.metrics.settle_threshold = 0.1;   % m/s^2  |accel| below this = recovered
 p.static_load = (p.ms + p.mu) * p.g;   % N  total static tyre load
 
 % --- Provenance ----------------------------------------------------------
-p.version = '1.1';
-p.date    = '2026-12-03';
+p.version = '1.2';
+p.date    = '2026-12-08';
 end

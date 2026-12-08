@@ -1,0 +1,2 @@
+GainMargin_dB,PhaseCrossover_rad_s,PhaseMargin_deg,GainCrossover_rad_s,MaxRealClosedLoopPole_rad_s
+Inf,NaN,Inf,NaN,-6.2518619199528e-05

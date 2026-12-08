@@ -1,200 +1,239 @@
 % ---------------------------------------------------------------------------
-%  Chapter 3 -- Design and development of three different control strategies
-%  Source: 29 October 2026 draft, pp. 8-15.
-%
-%  Owner: P4-P5 (PID), P2 (LQR), P3 (MPC).
-%  Status: section 3.1 (PID) drafted. Sections 3.2 (LQR) and 3.3 (MPC) are
-%  still to be written.
-%
-%  REMOVED 8 December 2026: the former section 3.1.3 ("Corrected plant model
-%  and state-space representation"), which restated the equations of motion in
-%  displacement notation and derived the F, G, H, J matrices. The plant is
-%  already derived in chapter 2 in the form the brief prescribes (D14), so the
-%  chapter no longer duplicates it. The displacement-form model itself is kept
-%  in plant/quarter_car_displacement.m as the validation cross-check, and the
-%  numerical parameter set it quoted is still tracked by open point O8 in
-%  docs/DECISIONS.md.
+%  Chapter 3 -- Control strategy design and reproduced nominal PID evidence
 % ---------------------------------------------------------------------------
 \section{Design and development of three different control strategies}
 \label{sec:control-strategies}
 
-\subsection{Strategy 1: Proportional-Integral-Derivative (PID) Controller}
+\subsection{Strategy 1: Proportional--Integral--Derivative (PID) Controller}
 \label{sec:pid}
 
-\subsubsection{Proportional-Integral-Derivative (PID) Controller's Transfer Function}
-\label{sec:pid-transfer-function}
-
-The following explanation about the working principle and equations of a
-Proportional--Integral--Derivative (PID) controller is drawn on
-\citet{ctmspid}.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.62\textwidth]{fig_pid_feedback_loop.png}
-  \caption{General unity negative-feedback control structure \citep{ctmspid}.}
-  \label{fig:unity-feedback}
-\end{figure}
-
-The block diagram in Figure~\ref{fig:unity-feedback} shows a negative-feedback
-controller. The PID input is the error $e(t)$ and it can be expressed as
-
-\begin{equation*}
-  e(t) = r(t) - y(t),
-\end{equation*}
-
-where
-
-\begin{itemize}[leftmargin=2em, itemsep=2pt]
-  \item $r(t)$ is the desired suspension-travel deviation;
-  \item $y(t) = z_s(t) - z_u(t) = x_1(t)$ is the measured suspension travel.
-\end{itemize}
-
-The output of the PID is the control signal $u(t)$, and $u(t) = F_a(t)$ is the
-commanded actuator force.
-
-For regulation about static equilibrium, $r(t) = 0$. Therefore,
-$e(t) = -x_1(t) = -(z_s - z_u)$.
-
-The PID controller combines three parallel branches:
-
-\begin{itemize}[leftmargin=2em, itemsep=3pt]
-  \item A gain block representing the proportional contribution, with gain
-        $K_p$.
-  \item A gain block with gain $K_i$ in series with an integrator block.
-  \item A gain block with gain $K_d$ in series with a derivative block.
-\end{itemize}
-
-In particular, each gain determines the magnitude of one contribution to the
-PID-controller output.
-
-The proportional branch responds to the instantaneous error:
-
-\begin{equation*}
-  u_p(t) = K_p\, e(t).
-\end{equation*}
-
-For a fixed error, increasing the magnitude of $K_p$ increases the proportional
-force contribution; setting $K_p = 0$ disables this branch. Since the error is a
-displacement and the output is a force, $K_p$ has units \si{\newton\per\metre}.
-A numerical gain of one therefore does not mean that the two physical signals
-are identical.
-
-The integral branch accumulates the error over time:
-
-\begin{equation*}
-  u_i(t) = K_i \int_0^t e(\tau)\,d\tau .
-\end{equation*}
-
-If $K_i = 0$, the integral contribution is disabled. For non-zero $K_i$,
-persistent error causes this contribution to build up. Integral action can
-remove a persistent offset when the closed loop is stable and sufficient
-actuator authority is available. $K_i$ has units
-\si{\newton\per\metre\per\second}.
-
-The derivative branch responds to the rate of change of the error:
-
-\begin{equation*}
-  u_d(t) = K_d \frac{de}{dt}.
-\end{equation*}
-
-If $K_d = 0$, the derivative contribution is disabled. $K_d$ has units
-\si{\newton\second\per\metre}.
-
-For regulation about static equilibrium (i.e.\ $r(t) = 0$):
-
-\begin{equation*}
-  \frac{de}{dt} = -\frac{dx_1}{dt} = -(\dot z_s - \dot z_u).
-\end{equation*}
-
-Therefore, positive derivative gain provides a force opposing relative
-suspension velocity in the ideal unfiltered case.
-
-Adding the three contributions gives the ideal continuous-time PID control law:
-
-\begin{equation*}
-  u(t) = u_p(t) + u_i(t) + u_d(t)
-       = K_p\,e(t) + K_i \int e(\tau)\,d\tau + K_d \frac{de}{dt}.
-\end{equation*}
-
-Taking the Laplace transform with zero initial conditions and zero initial
-integrator state gives
-
-\begin{equation*}
-  U(s) = U_p(s) + U_i(s) + U_d(s)
-       = K_p E(s) + \frac{K_i}{s}E(s) + K_d \cdot s\,E(s)
-       = \left(K_p + \frac{K_i}{s} + K_d s\right) E(s),
-\end{equation*}
-
-yielding the PID controller transfer function:
-
-\begin{equation*}
-  C(s) = \frac{U(s)}{E(s)} = K_p + \frac{K_i}{s} + K_d s .
-\end{equation*}
-
-\subsubsection{Application to quarter-car suspension control}
+\subsubsection{Feedback structure and road-disturbance response}
 \label{sec:pid-application}
 
-The suspension-feedback arrangement proposed in this section follows the CTMS
-tutorial \citep{ctms}. In particular, the explanation presented by CTMS was
-adapted to our purpose by replacing the tutorial's bus and tyre parameters with
-our project's parameters and assuming the tyre damping negligible (i.e.\
-$b_t = 0$).
-
-A quarter-car active suspension can be depicted according to the general
-feedback-control structure of Figure~\ref{fig:unity-feedback}, in which:
-
-\begin{enumerate}[label=(\arabic*), leftmargin=2.4em, itemsep=4pt]
-  \item The input signals are:
-        \begin{enumerate}[label=(\alph*), leftmargin=1.8em, itemsep=2pt]
-          \item $R(s) = 0$, which is the reference signal and specifies zero
-                suspension-travel deviation from static equilibrium;
-          \item $Z_r(s)$, which is the disturbance input and represents the
-                vertical road displacement that excites the suspension.
-        \end{enumerate}
-  \item The output signal is $Y(s) = Z_s(s) - Z_u(s)$, and represents the
-        measured suspension travel, defined as the relative vertical
-        displacement between the sprung and unsprung masses.
-  \item $F_a(s)$ is the actuator force generated by the controller in response
-        to the error $E(s) = R(s) - Y(s) = -Y(s)$.
-  \item $F(s) = \dfrac{G_2(s)}{G_1(s)}$ is the disturbance feedforward path seen
-        in Figure~\ref{fig:quarter-car-feedback}.
-  \item $C(s)$ is a controller whose type has not yet been specified.
-\end{enumerate}
+The PID uses suspension travel as its only measured feedback signal. For
+regulation about static equilibrium, the desired travel is zero and the error
+is therefore
+\begin{equation}
+  e(t)=r(t)-y(t)=-x_1(t)=-(z_s-z_u), \qquad r(t)=0.
+  \label{eq:pid-error}
+\end{equation}
+The controller output is the actuator-force request $u_r(t)$. With the sign
+convention of Equations~\eqref{eq:eom-sprung}--\eqref{eq:eom-unsprung}, a
+positive proportional gain produces a force opposing suspension deflection,
+while positive derivative gain opposes relative suspension velocity. The
+proportional, integral and derivative gains have units of
+\si{\newton\per\metre}, \si{\newton\per\metre\per\second} and
+\si{\newton\second\per\metre}, respectively \citep{ctmspid}.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.88\textwidth]{fig_quarter_car_feedback_structure.png}
-  \caption{General feedback-control structure for the quarter-car active
-  suspension. Adapted from \citet{ctms}.}
+  \includegraphics[width=0.82\textwidth]{fig_quarter_car_feedback_structure.png}
+  \caption{Quarter-car feedback structure, adapted from \citet{ctms}. The road
+  is an external disturbance and the travel reference is zero.}
   \label{fig:quarter-car-feedback}
 \end{figure}
 
-Therefore, considering that, according to Equation
-\eqref{eq:superposition}, the suspension output can be expressed as
-$Y(s) = G_1(s)U(s) + G_2(s)Z_r(s)$, and substituting $E(s) = R(s) - Y(s)$ and
-$U(s) = C(s)E(s)$, one obtains:
-
+From Equation~\eqref{eq:superposition}, the unsaturated travel response is
+$Y(s)=G_1(s)U(s)+G_2(s)Z_r(s)$. Substituting $U(s)=C(s)[R(s)-Y(s)]$ gives
 \begin{equation}
-  \left[1 + G_1(s)C(s)\right] Y(s) = G_1(s)C(s)R(s) + G_2(s)Z_r(s).
+  \left[1+G_1(s)C(s)\right]Y(s)
+  =G_1(s)C(s)R(s)+G_2(s)Z_r(s).
   \label{eq:closed-loop}
 \end{equation}
-
-For regulation about static equilibrium, the reference is set to $R(s) = 0$,
-and the road-to-travel closed-loop transfer function is:
-
+Since $R(s)=0$, the road-to-travel transfer function is
 \begin{equation}
-  T_{c1} = \frac{Y(s)}{Z_r(s)} = \frac{G_2(s)}{1 + G_1(s)\,C(s)}.
+  T_{c1}(s)=\frac{Y(s)}{Z_r(s)}
+  =\frac{G_2(s)}{1+G_1(s)C(s)}.
   \label{eq:Tc1}
 \end{equation}
+This expression isolates disturbance attenuation; it does not by itself show
+the effect of the controller on body acceleration, tyre load or actuator
+effort. Those outputs must be evaluated separately.
 
-This transfer function is essential in our discussion as it expresses how well
-the controller reduces the effect of a road disturbance, such as a bump, on the
-suspension.
+\subsubsection{Implementable filtered PID and anti-windup}
+\label{sec:pid-transfer-function}
 
-In MATLAB, the same interconnection can be formed as
-\texttt{Tcl = G2*feedback(1,G1*C)}. Assuming that the controller $C$ is now a
-PID controller:
+An ideal derivative $K_ds$ is improper and amplifies high-frequency
+measurement noise. The implemented controller therefore uses a first-order
+derivative filter:
+\begin{equation}
+  C(s)=\frac{U_r(s)}{E(s)}
+  =K_p+\frac{K_i}{s}+\frac{K_d s}{T_fs+1},
+  \label{eq:filtered-pid}
+\end{equation}
+where $T_f=\SI{0.01}{\second}$. This is the transfer function used for both
+the numerical design and the frequency response; the ideal expression
+$K_p+K_i/s+K_ds$ is retained only as the $T_f\rightarrow0$ limiting case.
 
-\begin{equation*}
-  C(s) = \frac{U(s)}{E(s)} = K_p + \frac{K_i}{s} + K_d s .
-\end{equation*}
+For time-domain simulation, $I(t)$ denotes the integral-force contribution
+and $q(t)$ is the filtered error state. The controller equations are
+\begin{align}
+  \dot q &= \frac{e-q}{T_f}, \\
+  u_r &= K_pe+I+\frac{K_d}{T_f}(e-q), \\
+  u &= \operatorname{sat}(u_r)
+       =\max\!\left(-F_{\max},\min(F_{\max},u_r)\right), \\
+  \dot I &= K_ie+\frac{u-u_r}{T_{aw}}.
+  \label{eq:back-calculation}
+\end{align}
+The last term in Equation~\eqref{eq:back-calculation} is back-calculation
+anti-windup with tracking time $T_{aw}=\SI{0.05}{\second}$. When the actuator
+is not saturated, $u=u_r$ and ordinary integration is recovered. When it is
+saturated, the mismatch drives the integral state toward a value compatible
+with the applied force. Saturation makes the implementation nonlinear;
+linear poles and margins therefore apply only to the unsaturated loop.
+
+\subsubsection{Numerical tuning method}
+\label{sec:pid-tuning}
+
+The gains are tuned in \texttt{controllers/pid\_design.m} by a local
+\texttt{fminsearch} over $\log[K_p,K_i,K_d]$, with positive gain bounds and a
+fixed derivative-filter constant. For each candidate, the unsaturated
+sixth-order closed loop is formed from the four plant states plus $I$ and $q$.
+A candidate is rejected if any closed-loop pole is non-negative in its real
+part. Stable candidates are propagated exactly over the linearly interpolated
+road samples using a matrix exponential.
+
+The scalar objective is the weighted sum of time-averaged normalized square
+signals:
+\begin{equation}
+  J=\sum_{j=1}^{4}w_j\left[\frac{1}{T}\int_0^T
+  \left(\frac{v_j(t)}{v_{j,\mathrm{scale}}}\right)^2\,dt\right]
+  +J_{\mathrm{constraint}}.
+  \label{eq:pid-objective}
+\end{equation}
+The four signals are suspension travel, body acceleration, dynamic tyre load
+and actuator force. Their scales are \SI{0.005}{\metre},
+\SI{1}{\metre\per\second\squared}, $0.15(m_s+m_u)g$ and $F_{\max}$;
+the corresponding weights are $0.20$, $0.60$, $0.10$ and $0.10$.
+$J_{\mathrm{constraint}}$ penalizes travel beyond $\pm\SI{0.08}{\metre}$,
+force beyond $\pm\SI{2000}{\newton}$ and non-positive total tyre load. The
+weighting emphasizes ride comfort while retaining the other three objectives.
+It is a design choice, not a universal optimality criterion, and the local
+search does not prove a global optimum.
+
+\subsubsection{Selected gains and linear stability}
+\label{sec:pid-design-results}
+
+The converged search evaluated 150 in-bound candidates and returned the values
+in Table~\ref{tab:pid-gains}. The proportional and integral gains lie close to
+their lower search bounds, whereas derivative action is substantial. Thus the
+numerical optimum of this travel-feedback PID architecture is
+\emph{derivative-dominant}. This outcome is reported rather than imposing
+artificially larger P and I gains: on this plant, additional active stiffness
+or integral action did not improve the selected normalized trade-off.
+
+\begin{table}[H]
+  \centering
+  \caption{Selected filtered-PID parameters reproduced by \texttt{pid\_design}.}
+  \label{tab:pid-gains}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Parameter & Value & Unit & Role \\
+    \midrule
+    $K_p$ & \num{1.00093} & \si{\newton\per\metre} & Proportional gain \\
+    $K_i$ & \num{1.00036} & \si{\newton\per\metre\per\second} & Integral gain \\
+    $K_d$ & \num{385.118} & \si{\newton\second\per\metre} & Derivative gain \\
+    $T_f$ & \num{0.01} & \si{\second} & Derivative-filter time constant \\
+    $T_{aw}$ & \num{0.05} & \si{\second} & Anti-windup tracking time \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:pid-poles} groups the six unsaturated closed-loop poles by
+their dominant interpretation. All real parts are negative. The pole at
+$-6.2519\times10^{-5}$~\si{\per\second} is particularly slow and results from
+the small integral gain; stability alone therefore does not imply rapid
+integral settling. The numerical loop-margin scan found no finite gain or
+phase crossover over $10^{-2}$--$10^{5}$~\si{\radian\per\second}, and returns
+unbounded margins on that searched interval. This result must not be
+interpreted as a robustness guarantee outside the scanned frequencies or
+under saturation and parameter uncertainty.
+
+\begin{table}[H]
+  \centering
+  \caption{Unsaturated augmented closed-loop poles (\si{\per\second}).}
+  \label{tab:pid-poles}
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Dominant state/mode & Real part & Imaginary part \\
+    \midrule
+    Derivative filter & \num{-92.5102} & \num{0} \\
+    Wheel-mode pair & \num{-11.7188} & $\pm\num{58.5692}$ \\
+    Body-mode pair & \num{-2.02610} & $\pm\num{6.86068}$ \\
+    Slow integral mode & \num{-6.25186e-5} & \num{0} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsubsection{Nominal bump response and engineering trade-off}
+\label{sec:pid-nominal-results}
+
+The nominal input is the shared raised-cosine bump from
+\texttt{roads/make\_bump.m}: height \SI{0.05}{\metre}, duration
+\SI{0.25}{\second}, start time \SI{1}{\second}, simulation window
+\SI{10}{\second} and sample interval \SI{1}{\milli\second}.
+Table~\ref{tab:pid-bump-metrics} compares the passive system, unlimited linear
+PID and force-limited PID with anti-windup. The maximum requested force is
+approximately \SI{325.5}{\newton}, only \SI{16.3}{\percent} of the available
+limit, so saturation is inactive and the linear and limited responses agree
+up to small numerical-integration differences. Peak travel remains below the
+\SI{0.08}{\metre} envelope and the minimum total tyre load remains positive.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Whole-window nominal bump metrics; values are generated by
+  \texttt{PID\_Group.m}.}
+  \label{tab:pid-bump-metrics}
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    Metric & Passive & Linear PID & Limited PID + AW \\
+    \midrule
+    RMS travel (\si{\metre}) & \num{0.0063982} & \num{0.0057466} & \num{0.0057465} \\
+    RMS body acceleration (\si{\metre\per\second\squared}) & \num{0.46770} & \num{0.52912} & \num{0.52912} \\
+    RMS dynamic tyre load (\si{\newton}) & \num{172.43} & \num{185.16} & \num{185.15} \\
+    RMS actuator force (\si{\newton}) & \num{0} & \num{34.349} & \num{34.348} \\
+    Peak actuator force (\si{\newton}) & \num{0} & \num{325.51} & \num{325.50} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Relative to the passive baseline, the limited PID reduces RMS suspension
+travel by \SI{10.19}{\percent}, but increases RMS body acceleration by
+\SI{13.13}{\percent} and RMS dynamic tyre-load variation by
+\SI{7.38}{\percent}. The controller therefore improves the rattle-space
+metric at a measurable comfort and road-holding cost; it is not uniformly
+superior. Figure~\ref{fig:pid-bump-comparison} shows the corresponding time
+histories, including the direct actuator-feedthrough contribution to body
+acceleration. Figure~\ref{fig:pid-frequency} shows that any frequency-domain
+statement about attenuation is output- and frequency-dependent.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth,height=0.80\textheight,keepaspectratio]{fig_pid_bump_comparison.pdf}
+  \caption{Nominal bump response of the passive and filtered-PID systems.
+  The force-limited case remains below the actuator limit throughout.}
+  \label{fig:pid-bump-comparison}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\textwidth]{fig_pid_road_to_travel.pdf}
+  \caption{Passive and unsaturated PID road-to-travel frequency response.
+  Force clipping and measurement noise are not represented.}
+  \label{fig:pid-frequency}
+\end{figure}
+
+A separate diagnostic reduces the force limit intentionally to activate
+saturation and compare integration with and without back-calculation. It is
+not mixed into the nominal results. Anti-windup changes the distribution of
+control effort and can improve one metric while worsening another; it is not
+a guarantee of better tracking or comfort.
+
+These results are \textbf{in-sample}: the same nominal bump was used for
+ tuning and evaluation. They do not establish performance on an independent
+road, robustness to mass variation, or global nonlinear stability. The model
+also retains an ideal actuator and linear tyre contact, and it flags rather
+than simulates bump-stop impacts or wheel lift-off. Independent-road tests and
+like-for-like LQR/MPC comparisons remain necessary before selecting a final
+controller.
