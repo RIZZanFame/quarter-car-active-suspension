@@ -204,9 +204,7 @@ term of the tyre is therefore dropped so that the plant used for the controller
 design is exactly the one of Chapter~\ref{sec:modelling}. The same equations are
 written here in the displacement notation of the reference example, with $x_b$
 for the sprung mass, $x_w$ for the unsprung mass, $r$ for the road profile and
-$f_s$ for the actuator force.
-
-With this notation the two equations of motion read:
+$f_s$ for the actuator force. This gives the two equations of motion
 
 \begin{equation}
   m_w \ddot x_w(t) + k_t\left(x_w(t) - r(t)\right)
@@ -217,18 +215,9 @@ With this notation the two equations of motion read:
 
 \begin{equation}
   m_b \ddot x_b(t) + k_s\left(x_b(t) - x_w(t)\right)
-  + b_s\left(\dot x_b(t) - \dot x_w(t)\right) - f_s(t) = 0
+  + b_s\left(\dot x_b(t) - \dot x_w(t)\right) - f_s(t) = 0.
   \label{eq:corrected-sprung}
 \end{equation}
-
-\noindent which, as a system, is
-
-\begin{equation*}
-  \begin{cases}
-    m_w \ddot x_w + k_t(x_w - r) - k_s(x_b - x_w) - b_s(\dot x_b - \dot x_w) + f_s = 0,\\[2pt]
-    m_b \ddot x_b + k_s(x_b - x_w) + b_s(\dot x_b - \dot x_w) - f_s = 0.
-  \end{cases}
-\end{equation*}
 
 The force terms are, from top to bottom of the quarter-car diagram,
 
