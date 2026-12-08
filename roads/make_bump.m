@@ -27,9 +27,61 @@ function road = make_bump(p, opts)
 %   The plant input is the road VELOCITY (see plant/build_plant.m); returning
 %   both signals keeps the test bench simple and lets it log the displacement.
 %
-%   Owner: Person 5. Status: TODO - week 1 deliverable (6 Dec gate).
+%   Owner: Person 5. Status: implemented (8 Dec 2026).
 %   Reference: docs/WORKPLAN.md section 6 (single bump).
 
-error('make_bump:TODO', ...
-    'Not implemented yet. Owner: Person 5. See docs/WORKPLAN.md section 6.');
+if nargin < 2 || isempty(opts)
+    opts = struct();
+end
+
+h  = opt_or(opts, 'height', p.bump.height);
+L  = opt_or(opts, 'length', p.bump.length);
+t0 = opt_or(opts, 'start',  p.bump.start);
+T  = opt_or(opts, 'T',      p.sim.bump.T);
+dt = p.sim.dt;
+
+if L <= 0
+    error('make_bump:BadLength', 'The bump duration must be positive (got %g).', L);
+end
+
+% --- time base: the same fixed step as every other simulation ------------
+n = round(T / dt);
+t = (0:n)' * dt;
+
+% --- raised cosine on [t0, t0+L], zero elsewhere -------------------------
+%   zr     = h/2 * (1 - cos(w*tau)),  tau = t - t0,  w = 2*pi/L
+%   zr_dot = h/2 * w * sin(w*tau)          (analytic derivative)
+%   Both are zero at tau = 0 and tau = L: the bump starts and ends smoothly,
+%   so it excites the body mode without the step of a rectangular profile.
+zr     = zeros(n + 1, 1);
+zr_dot = zeros(n + 1, 1);
+
+on  = t >= t0 & t <= t0 + L;
+tau = t(on) - t0;
+w   = 2 * pi / L;
+
+zr(on)     = h / 2 * (1 - cos(w * tau));
+zr_dot(on) = h / 2 * w * sin(w * tau);
+
+% --- pack the contract ----------------------------------------------------
+road.t      = t;
+road.zr     = zr;
+road.zr_dot = zr_dot;
+road.meta   = struct( ...
+    'type',   'bump_raised_cosine', ...
+    'height', h, ...
+    'length', L, ...
+    'start',  t0, ...
+    'T',      T, ...
+    'dt',     dt);
+end
+
+% -------------------------------------------------------------------------
+function v = opt_or(s, name, default)
+%OPT_OR Field of the override struct, or the default when absent or empty.
+if isfield(s, name) && ~isempty(s.(name))
+    v = s.(name);
+else
+    v = default;
+end
 end
