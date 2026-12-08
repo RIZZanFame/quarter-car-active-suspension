@@ -65,15 +65,19 @@ plantCheck = validate_plant();
 ctrl = pid_design(p);    % filtered PID, saturation and anti-windup
 pidCheck = validate_pid(ctrl);
 results = PID_Group(ctrl); % regenerate the nominal PID results and report artifacts
+open_system('plant/quarter_car.slx');
+simulinkCheck = validate_simulink_pid(); % nominal and reduced-limit Simulink regression
 ```
 
 > **Current state (8 December 2026).** The shared plant, displacement-form cross-check, raised-cosine
-> road and base-MATLAB PID workflow are implemented. `run_test.m`, `run_all.m`, LQR and MPC remain
-> deliberate `TODO` stubs, so a complete three-controller comparison cannot yet be reproduced.
-> The nominal PID bump is used for both tuning and evaluation and is therefore in-sample evidence.
+> road, base-MATLAB PID and generated Simulink PID workflows are implemented and cross-validated.
+> `run_test.m`, `run_all.m`, LQR and MPC remain deliberate `TODO` stubs, so a complete three-controller
+> comparison cannot yet be reproduced. The nominal PID bump is used for both tuning and evaluation
+> and is therefore in-sample evidence.
 
-* Base MATLAB is sufficient for the plant checks and PID workflow. MATLAB + Simulink + Control System
-  Toolbox remain the target environment for the complete comparison.
+* Base MATLAB is sufficient for the plant checks and script-based PID workflow. Simulink is required
+  only for `quarter_car.slx` and its regression test. MATLAB + Simulink + Control System Toolbox remain
+  the target environment for the complete comparison.
 * Model Predictive Control Toolbox is expected; if it is not licensed, the MPC is implemented
   by hand (`quadprog`) — see the fallback in [docs/WORKPLAN.md](docs/WORKPLAN.md#risks-and-fallbacks).
 * The exact MATLAB version and toolbox availability are recorded in
@@ -89,10 +93,10 @@ separate plug-ins, one test bench, generated results.**
 | Path | Contents | Owner |
 |---|---|---|
 | [`params.m`](params.m) | The **only** place where numbers are defined | Person 1 |
-| [`plant/`](plant/) | `build_plant.m` (A, B, L matrices in the brief's state representation), `quarter_car_displacement.m` (displacement-form cross-check), `validate_plant.m` (modal and equivalence checks), `model1.m` (compatibility wrapper), `quarter_car.slx` | Person 1 |
+| [`plant/`](plant/) | `build_plant.m` (brief's state representation), `quarter_car_displacement.m` (cross-check), `validate_plant.m`, `model1.m` (wrapper), `quarter_car.slx`, `build_simulink_model.m`, `quarter_car_pid_init.m` | Person 1 |
 | [`roads/`](roads/) | `make_bump.m`, `make_random_road.m` (fixed seeds), `bump_road.m` (compatibility wrapper) | Person 5 |
 | [`controllers/`](controllers/) | `pid_design.m`, `PID_Group.m` (nominal PID simulation/export), `lqr_design.m`, `mpc_design.m`, shared `weights.m` | Persons 4–5, 2, 3 |
-| [`tests/`](tests/) | `run_test.m` (controller + road + options → log struct), `run_all.m` | Person 5 |
+| [`tests/`](tests/) | `validate_pid.m`, `validate_simulink_pid.m`; `run_test.m` and `run_all.m` remain common-harness stubs | Person 5 |
 | [`metrics/`](metrics/) | `compute_metrics.m` — RMS/peak metrics and limits checks | Person 5 |
 | [`plots/`](plots/) | `make_figures.m` — every figure in the report, generated from saved results | Person 5 |
 | [`results/`](results/) | Generated `.mat`/`.csv` from `run_all` — **never edited by hand**, not committed | — |

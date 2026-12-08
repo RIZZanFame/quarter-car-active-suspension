@@ -40,8 +40,8 @@ the source still builds in a fresh clone. Do not commit a PDF built while `metad
 
 **Status (8 December 2026).** Chapters 1 and 2 and the PID design section are available. Chapter 2
 includes the adopted `params.m` values and numerical plant validation; section 3.1 documents the
-implemented filtered derivative, saturation, anti-windup, tuning objective and reproduced nominal
-bump evidence. Still to write: 3.2 LQR, 3.3 MPC and chapters 4–6. The nominal PID bump is an
+implemented filtered derivative, saturation, anti-windup, tuning objective, Simulink cross-validation
+and reproduced nominal bump evidence. Still to write: 3.2 LQR, 3.3 MPC and chapters 4–6. The nominal PID bump is an
 in-sample design test, not the independent-road comparison required for the final evaluation.
 
 ---

@@ -165,6 +165,28 @@ under saturation and parameter uncertainty.
   \end{tabular}
 \end{table}
 
+\subsubsection{Simulink implementation and cross-validation}
+\label{sec:pid-simulink}
+
+The controller is also implemented as \texttt{plant/quarter\_car.slx}, with
+separate plant and PID subsystems. The state-dynamics block outputs all four
+states using $C=I_4$ and $D=0$. Suspension travel is computed directly from
+those states, while body acceleration and dynamic tyre load are reconstructed
+through their explicit actuator/road feedthrough terms. This avoids an
+algebraic loop in the travel-feedback path without inserting an artificial
+delay. The PID subsystem contains the same filtered derivative, saturation
+and back-calculation blocks as the MATLAB equations above.
+
+The test \texttt{tests/validate\_simulink\_pid.m} compares both implementations
+on the nominal bump and at a deliberately reduced force limit of
+\SI{81.38}{\newton}. The maximum absolute travel discrepancies are
+$1.33\times10^{-6}$~\si{\metre} and $2.35\times10^{-6}$~\si{\metre},
+respectively. Maximum requested-force discrepancies are below
+\SI{0.036}{\newton}. No algebraic loops are detected, and the reduced-limit
+run actively exercises saturation and anti-windup. The small residuals are
+consistent with solver time-grid and output-interpolation differences, not a
+different plant or controller definition.
+
 \subsubsection{Nominal bump response and engineering trade-off}
 \label{sec:pid-nominal-results}
 

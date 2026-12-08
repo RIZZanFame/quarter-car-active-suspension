@@ -71,3 +71,18 @@ equivalence, dimensions, zero initial conditions, finite saturated responses,
 force limits, repeatability, and the reduced-limit anti-windup diagnostic.
 Run plant validation with validate_plant() as well. The common run_test and
 run_all comparison harness, LQR, and MPC remain separate work items.
+
+SIMULINK WORKFLOW
+
+The generated plant/quarter_car.slx model implements the same controller with
+standard Simulink blocks. From the repository root:
+
+    addpath(genpath(pwd));
+    open_system('plant/quarter_car.slx');
+    simulinkCheck = validate_simulink_pid();
+
+Use build_simulink_model() only when the model needs to be regenerated. The
+model initializes itself from params.m and pid_design, and includes plant and
+PID subsystems, scopes, and logged outputs. The regression checks for zero
+algebraic loops and compares nominal and reduced-limit responses against the
+MATLAB simulation, actively exercising saturation and anti-windup.
