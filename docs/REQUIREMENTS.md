@@ -24,10 +24,10 @@ The brief organises the study in five points. The report chapters and the work p
 
 | # | Official requirement | Addressed by | Owner |
 |---|---|---|---|
-| 1 | Mechanical system modelling and dynamic analysis | report ch. 2; `plant/`, `params.m` | P1 |
-| 2 | Design and development of three control strategies (PID, LQR, MPC) | report ch. 3; `controllers/` | P4–P5, P2, P3 |
-| 3 | Numerical implementation and simulation in a common MATLAB/Simulink framework | report ch. 4; `tests/`, `plots/` | P5 + P1 |
-| 4 | Comparative performance and robustness analysis (ride comfort, road holding, suspension travel, actuator effort; parametric uncertainties and physical constraints) | report ch. 5; `metrics/` | P5 + all |
+| 1 | Mechanical system modelling and dynamic analysis | report ch. 2; `matlab/plant/`, `params.m` | P1 |
+| 2 | Design and development of three control strategies (PID, LQR, MPC) | report ch. 3; `matlab/controllers/` | P4–P5, P2, P3 |
+| 3 | Numerical implementation and simulation in a common MATLAB/Simulink framework | report ch. 4; `tests/`, `matlab/plots/` | P5 + P1 |
+| 4 | Comparative performance and robustness analysis (ride comfort, road holding, suspension travel, actuator effort; parametric uncertainties and physical constraints) | report ch. 5; `matlab/metrics/` | P5 + all |
 | 5 | Conclusions and engineering implications | report ch. 6 | all |
 
 Report chapter table: [`report/README.md`](../report/README.md).
@@ -52,7 +52,7 @@ m_u\ddot z_u - b_s(\dot z_s - \dot z_u) - k_s(z_s - z_u) + k_t(z_u - z_r) &= -F_
 $$
 
 Matrices, parameters and validation targets: [`docs/WORKPLAN.md`](WORKPLAN.md) §2 and
-[`plant/README.md`](../plant/README.md). The repository uses $u \equiv F_a$ as the control-input
+[`matlab/plant/README.md`](../matlab/plant/README.md). The repository uses $u \equiv F_a$ as the control-input
 symbol and $b_s$ as the damping symbol.
 
 **Assumptions from the brief**, to be repeated in the report: rigid bodies with vertical motion only;
@@ -91,7 +91,7 @@ brief's notation:
 | $k_s$ | `ks` | 16 000 N/m |
 | $k_t$ | `kt` | 190 000 N/m |
 
-Single source of truth: [`params.m`](../params.m). Force limit ±2 000 N and travel envelope ±0.08 m
+Single source of truth: [`params.m`](../matlab/params.m). Force limit ±2 000 N and travel envelope ±0.08 m
 remain **illustrative**, to be confirmed with the lecturer (open point O3).
 
 ## 6. Deviations and confirmations

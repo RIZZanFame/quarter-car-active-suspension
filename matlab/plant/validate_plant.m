@@ -1,11 +1,11 @@
 function res = validate_plant(p, tol)
-%VALIDATE_PLANT Check the quarter-car plant against the targets in plant/README.md.
+%VALIDATE_PLANT Check the quarter-car plant against the targets in matlab/plant/README.md.
 %
 %   res = validate_plant()          uses params() and a 2 % tolerance
 %   res = validate_plant(p)         different parameter struct
 %   res = validate_plant(p, tol)    different relative tolerance (default 0.02)
 %
-%   The script implements the validation table of plant/README.md:
+%   The script implements the validation table of matlab/plant/README.md:
 %
 %       body mode (body bounce)   ~1.12 Hz, damping ratio ~0.20
 %       wheel mode (wheel hop)    ~9.26 Hz, damping ratio ~0.15
@@ -29,7 +29,7 @@ function res = validate_plant(p, tol)
 %   Record the measured values in docs/MEETINGS.md at the 6 December gate and
 %   quote them in report section 2.3.
 %
-%   Owner: Person 1. Reference: plant/README.md; docs/DECISIONS.md D14, D20.
+%   Owner: Person 1. Reference: matlab/plant/README.md; docs/DECISIONS.md D14, D20.
 
 if nargin < 1 || isempty(p)
     p = params();

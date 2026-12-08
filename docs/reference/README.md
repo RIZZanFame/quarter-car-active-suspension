@@ -28,7 +28,7 @@ in the group chat) is transcribed, with all tables and dates, into
 * MathWorks, *Active Suspension Control Design* — the reference example named in the official brief:
   <https://www.mathworks.com/help/robust/gs/active-suspension-control-design.html>. Physical
   parameters: `mb` = 300 kg, `mw` = 60 kg, `bs` = 1 000 N·s/m, `ks` = 16 000 N/m,
-  `kt` = 190 000 N/m — the same numbers used in [`params.m`](../../params.m). The example formulates
+  `kt` = 190 000 N/m — the same numbers used in [`params.m`](../../matlab/params.m). The example formulates
   the plant with body/wheel displacements; the repository uses the brief's Rajamani state vector
   instead and keeps the displacement form as a cross-check
   ([`docs/REQUIREMENTS.md`](../REQUIREMENTS.md) §4).

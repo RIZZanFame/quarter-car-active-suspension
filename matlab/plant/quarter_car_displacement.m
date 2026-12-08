@@ -12,11 +12,11 @@ function out = quarter_car_displacement(p)
 %
 %   This is NOT the primary model of the repository. The official brief
 %   prescribes Rajamani's relative-state form with the road VELOCITY as the
-%   disturbance, and that is what plant/build_plant.m returns (DECISIONS.md
+%   disturbance, and that is what matlab/plant/build_plant.m returns (DECISIONS.md
 %   D14). This function exists only as the validation cross-check required by
-%   plant/README.md: the two formulations describe the same plant and must
+%   matlab/plant/README.md: the two formulations describe the same plant and must
 %   agree on the poles and on the force-to-travel transfer function. Use
-%   plant/validate_plant.m to run the comparison.
+%   matlab/plant/validate_plant.m to run the comparison.
 %
 %   RETURNED STRUCT
 %       out.A            4x4  state matrix
@@ -42,7 +42,7 @@ function out = quarter_car_displacement(p)
 %   the report derives in the displacement notation (report section 3.1.3,
 %   equations (18)-(21)).
 %
-%   Owner: Person 1. Reference: plant/README.md ("Equivalence with the
+%   Owner: Person 1. Reference: matlab/plant/README.md ("Equivalence with the
 %   displacement formulation"); docs/DECISIONS.md D14.
 
 % --- parameters -----------------------------------------------------------

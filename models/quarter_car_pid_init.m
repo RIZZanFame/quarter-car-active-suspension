@@ -2,9 +2,9 @@ function [p, ctrl, road] = quarter_car_pid_init()
 %QUARTER_CAR_PID_INIT Prepare the shared data used by quarter_car.slx.
 
 modelDirectory = fileparts(mfilename('fullpath'));
-projectRoot = fileparts(modelDirectory);
-addpath(projectRoot, modelDirectory, fullfile(projectRoot, 'controllers'), ...
-    fullfile(projectRoot, 'roads'));
+sourceRoot = fullfile(fileparts(modelDirectory), 'matlab');
+addpath(modelDirectory, sourceRoot, fullfile(sourceRoot, 'plant'), ...
+    fullfile(sourceRoot, 'controllers'), fullfile(sourceRoot, 'roads'));
 
 p = params();
 versionIsCurrent = evalin('base', ...

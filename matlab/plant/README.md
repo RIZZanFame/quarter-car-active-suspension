@@ -7,14 +7,13 @@ One plant, shared by every controller. This folder is owned by **Person 1**.
 | `build_plant.m` | Returns `A`, `B`, `L` and the output matrices for the 4-state quarter car in the brief's representation. Interface documented in the file header — do not change it without announcing it (every controller and every log depends on it). |
 | `quarter_car_displacement.m` | The same plant in the absolute-displacement form (`x = [zs; zs_dot; zu; zu_dot]`, road *displacement* as input). It is the D14 cross-check and the convenient native form for the standalone MATLAB/Simulink PID; the common harness retains the Rajamani form as primary. |
 | `validate_plant.m` | Runs the validation table below and prints one line per check; `res.pass` is false if any check fails. Base MATLAB only. |
-| `quarter_car.slx` | Generated Simulink model with plant/PID subsystems, filtered derivative, saturation, back-calculation anti-windup, a plant-output scope, logged outputs and explicitly routed horizontal/vertical signals. |
-| `build_simulink_model.m` | Rebuilds `quarter_car.slx` programmatically from the shared matrices and parameters. |
-| `quarter_car_pid_init.m` | Initializes the shared plant, tuned controller and raised-cosine road for Simulink. |
+
+The [Simulink model and its builder](../../models/) use the displacement form for the PID loop.
 
 ## State, input and disturbance
 
 The official brief prescribes Rajamani's state representation
-([`docs/REQUIREMENTS.md`](../docs/REQUIREMENTS.md) §3):
+([`docs/REQUIREMENTS.md`](../../docs/REQUIREMENTS.md) §3):
 
 | Variable | Meaning |
 |---|---|
@@ -39,7 +38,7 @@ L = [0; 0; -1; 0];
 ```
 
 Because the disturbance is the road **velocity**, the road displacement `zr(t)` is integrated once
-before it drives the plant (`roads/` returns both signals). The states also give the outputs
+before it drives the plant (`matlab/roads/` returns both signals). The states also give the outputs
 directly: travel = `x1`, dynamic tyre load = `kt * x3`, body acceleration = `Ca*x + Da*u` with
 `Ca = [-ks/ms, -bs/ms, 0, bs/ms]` and `Da = 1/ms`.
 
@@ -47,7 +46,7 @@ directly: travel = `x1`, dynamic tyre load = `kt * x3`, body acceleration = `Ca*
 
 The MathWorks *Active Suspension Control Design* example and the earlier draft used
 `x_MW = [zs; zs_dot; zu; zu_dot]` with `zr` as disturbance. Both models describe the same plant and
-have the same eigenvalues and transfer functions; [`docs/REQUIREMENTS.md`](../docs/REQUIREMENTS.md) §4
+have the same eigenvalues and transfer functions; [`docs/REQUIREMENTS.md`](../../docs/REQUIREMENTS.md) §4
 gives the transformation. Implement the Rajamani form as primary and keep the displacement form only
 as a validation cross-check: the two must agree on poles and on every validation signal at the
 6 December gate.

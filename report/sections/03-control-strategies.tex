@@ -85,8 +85,8 @@ linear poles and margins therefore apply only to the unsaturated loop.
 \subsubsection{Numerical tuning method}
 \label{sec:pid-tuning}
 
-The gains are tuned in \texttt{controllers/pid\_design.m} by a local
-\texttt{fminsearch} over $\log[K_p,K_i,K_d]$, with positive gain bounds and a
+The function \path{matlab/controllers/pid_design.m} tunes the gains using
+a local \texttt{fminsearch} over $\log[K_p,K_i,K_d]$, with positive gain bounds and a
 fixed derivative-filter constant. For each candidate, the unsaturated
 sixth-order closed loop is formed from the four plant states plus $I$ and $q$.
 A candidate is rejected if any closed-loop pole is non-negative in its real
@@ -168,7 +168,7 @@ under saturation and parameter uncertainty.
 \subsubsection{Simulink implementation and cross-validation}
 \label{sec:pid-simulink}
 
-The controller is also implemented as \texttt{plant/quarter\_car.slx}, with
+The controller is also implemented as \texttt{models/quarter\_car.slx}, with
 separate plant and PID subsystems. The state-dynamics block outputs all four
 states using $C=I_4$ and $D=0$. Suspension travel is computed directly from
 those states, while body acceleration and dynamic tyre load are reconstructed
@@ -180,7 +180,7 @@ and back-calculation blocks as the MATLAB equations above.
 The test \texttt{tests/validate\_simulink\_pid.m} compares both implementations
 on the nominal bump and at a deliberately reduced force limit of
 \SI{81.38}{\newton}. The maximum absolute travel discrepancies are
-$1.33\times10^{-6}$~\si{\metre} and $2.35\times10^{-6}$~\si{\metre},
+$1.98\times10^{-6}$~\si{\metre} and $1.76\times10^{-6}$~\si{\metre},
 respectively. Maximum requested-force discrepancies are below
 \SI{0.036}{\newton}. No algebraic loops are detected, and the reduced-limit
 run actively exercises saturation and anti-windup. The small residuals are
@@ -191,7 +191,7 @@ different plant or controller definition.
 \label{sec:pid-nominal-results}
 
 The nominal input is the shared raised-cosine bump from
-\texttt{roads/make\_bump.m}: height \SI{0.05}{\metre}, duration
+\texttt{matlab/roads/make\_bump.m}: height \SI{0.05}{\metre}, duration
 \SI{0.25}{\second}, start time \SI{1}{\second}, simulation window
 \SI{10}{\second} and sample interval \SI{1}{\milli\second}.
 Table~\ref{tab:pid-bump-metrics} compares the passive system, unlimited linear

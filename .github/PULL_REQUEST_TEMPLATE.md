@@ -11,11 +11,12 @@ Closes #
 
 ## Area
 
-- [ ] `params.m` / `plant/` (P1)
-- [ ] `controllers/lqr_design.m` / `weights.m` (P2)
-- [ ] `controllers/mpc_design.m` (P3)
-- [ ] `controllers/pid_design.m` (P4–P5)
-- [ ] `roads/` / `tests/` / `metrics/` / `plots/` (P5)
+- [ ] `matlab/params.m` / `matlab/plant/` (P1)
+- [ ] `matlab/controllers/lqr_design.m` / `weights.m` (P2)
+- [ ] `matlab/controllers/mpc_design.m` (P3)
+- [ ] `matlab/controllers/pid_design.m` (P4–P5)
+- [ ] `matlab/roads/` / `tests/` / `matlab/metrics/` / `matlab/plots/` (P5)
+- [ ] `models/` (Simulink model and builder)
 - [ ] `report/` / `slides/`
 - [ ] `docs/` / repository organisation
 

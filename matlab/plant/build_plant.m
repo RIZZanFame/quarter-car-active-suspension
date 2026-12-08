@@ -47,7 +47,7 @@ function plant = build_plant(p)
 %       body mode  ~1.12 Hz, zeta ~0.20   (uncoupled estimate 1.16 Hz)
 %       wheel mode ~9.26 Hz, zeta ~0.15   (uncoupled estimate 9.33 Hz)
 %       force-to-travel zeros at ~3.7 Hz
-%   See plant/README.md.
+%   See matlab/plant/README.md.
 %
 %   Owner: Person 1. Status: implemented (Rajamani form, 8 Dec 2026).
 %   Reference: docs/WORKPLAN.md sections 2.2-2.5; docs/REQUIREMENTS.md.

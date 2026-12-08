@@ -61,7 +61,7 @@ only (fixes, no new scope).
 2. Confirm with the lecturer (P1): force/travel limits, metrics, report length, submission deadline,
    report format, toolbox availability (open points O2–O5, O7).
 3. P3: MATLAB and toolbox availability, MPC Toolbox.
-4. Walk through the repository: `params.m`, `plant/`, test bench, branch/PR workflow.
+4. Walk through the repository: `params.m`, `matlab/plant/`, test bench, branch/PR workflow.
 5. Freeze the week-1 split (P1–P5 tasks from the work plan) and the 6 Dec gate.
 
 **Show and tell**

@@ -7,9 +7,10 @@ function runResults = PID_Group(ctrl)
 clc;
 close all;
 scriptDirectory = fileparts(mfilename('fullpath'));
-projectRoot = fileparts(scriptDirectory);
-addpath(projectRoot, fullfile(projectRoot, 'plant'), ...
-    fullfile(projectRoot, 'roads'), fullfile(projectRoot, 'controllers'));
+sourceRoot = fileparts(scriptDirectory);
+projectRoot = fileparts(sourceRoot);
+addpath(sourceRoot, fullfile(sourceRoot, 'plant'), ...
+    fullfile(sourceRoot, 'roads'), fullfile(sourceRoot, 'controllers'));
 
 if nargin < 1 || isempty(ctrl)
     p = params();

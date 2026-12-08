@@ -21,7 +21,7 @@ everyone to reproduce the other team's results, so cross-review starts on day on
 
 ### Person 1 — Model owner, MPC support, report editor
 
-- **Owns:** `params.m`, `plant/`, report assembly and consistency (`report/`), `docs/`.
+- **Owns:** `params.m`, `matlab/plant/`, report assembly and consistency (`report/`), `docs/`.
 - **Delivers:** validated passive model (modes ≈ 1.12 / 9.26 Hz) by 6 Dec; report draft by 23 Dec.
 - **Also:** converts the MathWorks example units (kN → N) once, in `params.m`; from week 2 supports
   P3 on MPC discretisation, constraints and QP formulation; leads the joint discussion (report §8)
@@ -30,21 +30,21 @@ everyone to reproduce the other team's results, so cross-review starts on day on
 
 ### Person 2 — LQR lead
 
-- **Owns:** `controllers/lqr_design.m`, the LQR cost and normalisation.
+- **Owns:** `matlab/controllers/lqr_design.m`, the LQR cost and normalisation.
 - **Delivers:** draft cost + `weights.m` v0 by 6 Dec; **final Q and R frozen on 13 Dec** — these are
   shared with MPC; LQR metric tables by 17 Dec; report §4 and LQR slides by 23 Dec.
 - **Decision rights:** the Q/R choice and the normalisation used by both LQR and MPC.
 
 ### Person 3 — MPC lead
 
-- **Owns:** `controllers/mpc_design.m`, MPC constraints, horizons and the MPC test set.
+- **Owns:** `matlab/controllers/mpc_design.m`, MPC constraints, horizons and the MPC test set.
 - **Delivers:** first unconstrained MPC by 6 Dec; constrained MPC + LQR-equivalence check by 13 Dec;
   MPC metric tables (including the saturation test) by 17 Dec; report §5 and MPC slides by 23 Dec.
 - **Decision rights:** sampling time, horizons and constraint handling of the MPC.
 
 ### Person 4 — PID design lead
 
-- **Owns:** `controllers/pid_design.m` (design), the force→travel transfer function, frequency-response
+- **Owns:** `matlab/controllers/pid_design.m` (design), the force→travel transfer function, frequency-response
   evidence for all controllers.
 - **Delivers:** cross-checked $G_y(s)$ by 6 Dec; final PID gains with stability evidence by 13 Dec;
   PID tables + Bode comparison by 17 Dec; report §3 and PID slides by 23 Dec.
@@ -52,7 +52,7 @@ everyone to reproduce the other team's results, so cross-review starts on day on
 
 ### Person 5 — PID implementation, test-bench owner
 
-- **Owns:** `roads/`, `tests/`, `metrics/`, `plots/`, `report/tables/` and the code appendix/README.
+- **Owns:** `matlab/roads/`, `tests/`, `matlab/metrics/`, `matlab/plots/`, `report/tables/` and the code appendix/README.
 - **Delivers:** test bench + log structure + passive metrics by 6 Dec; PID with derivative filter and
   anti-windup wired into the bench by 13 Dec; merged comparison tables and figures by 17 Dec;
   report §6–§7 and the README by 23 Dec.

@@ -3,9 +3,9 @@ function res = validate_simulink_pid()
 
 projectRoot = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(projectRoot));
-modelFile = fullfile(projectRoot, 'plant', 'quarter_car.slx');
+modelFile = fullfile(projectRoot, 'models', 'quarter_car.slx');
 assert(isfile(modelFile), 'validate_simulink_pid:ModelMissing', ...
-    'Expected the Simulink model at plant/quarter_car.slx.');
+    'Expected the Simulink model at models/quarter_car.slx.');
 
 [p, ctrl, road] = quarter_car_pid_init();
 [~, modelName] = fileparts(modelFile);

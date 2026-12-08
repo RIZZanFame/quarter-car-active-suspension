@@ -66,14 +66,15 @@ work gets lost.
 
 | Path | Owner | Rule |
 |---|---|---|
-| `params.m` | Person 1 | The only place numbers are defined. Changes need a PR and a note in `docs/DECISIONS.md`. |
-| `plant/` | Person 1 | Interface frozen by **6 Dec** (gate). After that, signature changes need all users' agreement. |
-| `roads/` | Person 5 | Fixed seeds; a road used for tuning must never be silently changed — add a new road instead. |
-| `controllers/pid_design.m` | Persons 4–5 | PID team. |
-| `controllers/weights.m` | Person 2 | Shared cost (Q, R, N) for LQR **and** MPC; frozen on **13 Dec**. |
-| `controllers/lqr_design.m` | Person 2 | LQR lead freezes Q and R on **13 Dec**; they are shared with MPC. |
-| `controllers/mpc_design.m` | Person 3 | Uses the same Q/R as LQR. |
-| `tests/`, `metrics/`, `plots/` | Person 5 | The shared interface: change it → announce it, everyone re-runs. |
+| `matlab/params.m` | Person 1 | The only place numbers are defined. Changes need a PR and a note in `docs/DECISIONS.md`. |
+| `models/` | Plant and PID teams | Regenerate the Simulink diagram with `build_simulink_model` and run `validate_simulink_pid`. |
+| `matlab/plant/` | Person 1 | Interface frozen by **6 Dec** (gate). After that, signature changes need all users' agreement. |
+| `matlab/roads/` | Person 5 | Fixed seeds; a road used for tuning must never be silently changed — add a new road instead. |
+| `matlab/controllers/pid_design.m` | Persons 4–5 | PID team. |
+| `matlab/controllers/weights.m` | Person 2 | Shared cost (Q, R, N) for LQR **and** MPC; frozen on **13 Dec**. |
+| `matlab/controllers/lqr_design.m` | Person 2 | LQR lead freezes Q and R on **13 Dec**; they are shared with MPC. |
+| `matlab/controllers/mpc_design.m` | Person 3 | Uses the same Q/R as LQR. |
+| `tests/`, `matlab/metrics/`, `matlab/plots/` | Person 5 | The shared interface: change it → announce it, everyone re-runs. |
 | `report/` | Person 1 (editor) | Section authors submit PRs; editor owns consistency of notation and figures. |
 | `report/figures/`, `report/tables/` | generated | Produced by scripts; never edited in place. |
 | `slides/` | Persons 2–4 | One figure per claim. |

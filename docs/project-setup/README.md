@@ -2,7 +2,7 @@
 
 Status report for the initial phase of the project: agreed scope and plant, repository
 architecture, interface contracts, collaboration rules, verification evidence and the points
-still open at the 3 December meeting. It is the document to read before starting week-1 work.
+still open at the 3 December meeting. The directory names in this dated report describe the initial checkout. The [project map](../../README.md#project-map) gives the current paths.
 
 | Item | Value |
 |---|---|

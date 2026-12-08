@@ -24,7 +24,7 @@ function road = make_bump(p, opts)
 %       zr_dot = h/2 * (2*pi/L) * sin(2*pi*(t-t0)/L) on the same window.
 %   Smooth start and end, so it excites the body mode without a step.
 %
-%   The plant input is the road VELOCITY (see plant/build_plant.m); returning
+%   The plant input is the road VELOCITY (see matlab/plant/build_plant.m); returning
 %   both signals keeps the test bench simple and lets it log the displacement.
 %
 %   Owner: Person 5. Status: implemented (8 Dec 2026).

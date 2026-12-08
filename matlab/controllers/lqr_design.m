@@ -2,7 +2,7 @@ function ctrl = lqr_design(p)
 %LQR_DESIGN Full-state LQR for the quarter car.
 %
 %   ctrl = lqr_design(p) designs the LQR from the validated plant
-%   (plant/build_plant.m) and the shared cost (controllers/weights.m):
+%   (matlab/plant/build_plant.m) and the shared cost (matlab/controllers/weights.m):
 %
 %       u = -K*x,   x = [zs-zu; zs_dot; zu-zr; zu_dot]
 %
