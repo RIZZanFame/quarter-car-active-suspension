@@ -3,12 +3,17 @@
 %  Source: 29 October 2026 draft, pp. 8-15.
 %
 %  Owner: P4-P5 (PID), P2 (LQR), P3 (MPC).
-%  Status: section 3.1 (PID) drafted; 3.1.3 is the corrected plant model and
-%  the state-space form that the controller design in 3.2 and 3.3 will use.
-%  Sections 3.2 (LQR) and 3.3 (MPC) are still to be written.
+%  Status: section 3.1 (PID) drafted. Sections 3.2 (LQR) and 3.3 (MPC) are
+%  still to be written.
 %
-%  Numbering: the draft labels its corrected equations (2.1) and (2.2); they are
-%  numbered continuously here (18), (19) so that \eqref{} stays monotonic.
+%  REMOVED 8 December 2026: the former section 3.1.3 ("Corrected plant model
+%  and state-space representation"), which restated the equations of motion in
+%  displacement notation and derived the F, G, H, J matrices. The plant is
+%  already derived in chapter 2 in the form the brief prescribes (D14), so the
+%  chapter no longer duplicates it. The displacement-form model itself is kept
+%  in plant/quarter_car_displacement.m as the validation cross-check, and the
+%  numerical parameter set it quoted is still tracked by open point O8 in
+%  docs/DECISIONS.md.
 % ---------------------------------------------------------------------------
 \section{Design and development of three different control strategies}
 \label{sec:control-strategies}
@@ -193,163 +198,3 @@ PID controller:
 \begin{equation*}
   C(s) = \frac{U(s)}{E(s)} = K_p + \frac{K_i}{s} + K_d s .
 \end{equation*}
-
-\subsubsection{Corrected plant model and state-space representation}
-\label{sec:corrected-model}
-
-One correction is required. The CTMS plant used in
-Section~\ref{sec:pid-application} carries the damping of the tyre, whereas the
-assumptions of Section~\ref{sec:assumptions} neglect it ($b_t = 0$): the damping
-term of the tyre is therefore dropped so that the plant used for the controller
-design is exactly the one of Chapter~\ref{sec:modelling}. The same equations are
-written here in the displacement notation of the reference example, with $x_b$
-for the sprung mass, $x_w$ for the unsprung mass, $r$ for the road profile and
-$f_s$ for the actuator force. This gives the two equations of motion
-
-\begin{equation}
-  m_w \ddot x_w(t) + k_t\left(x_w(t) - r(t)\right)
-  - k_s\left(x_b(t) - x_w(t)\right) - b_s\left(\dot x_b(t) - \dot x_w(t)\right)
-  + f_s(t) = 0
-  \label{eq:corrected-unsprung}
-\end{equation}
-
-\begin{equation}
-  m_b \ddot x_b(t) + k_s\left(x_b(t) - x_w(t)\right)
-  + b_s\left(\dot x_b(t) - \dot x_w(t)\right) - f_s(t) = 0.
-  \label{eq:corrected-sprung}
-\end{equation}
-
-The force terms are, from top to bottom of the quarter-car diagram,
-
-\begin{equation*}
-  \underbrace{k_t(x_w - r)}_{\text{tyre force}}, \qquad
-  \underbrace{k_s(x_b - x_w)}_{\text{spring force}}, \qquad
-  \underbrace{b_s(\dot x_b - \dot x_w)}_{\text{damper force}}, \qquad
-  \underbrace{f_s}_{\text{actuator force}} .
-\end{equation*}
-
-\begin{table}[H]
-  \centering
-  \caption{Symbols used in the displacement-form model.}
-  \label{tab:symbols}
-  \begin{tabular}{@{}ll@{}}
-    \toprule
-    Symbol & Meaning\\
-    \midrule
-    $x_b(t)$          & vertical displacement of the sprung mass from static equilibrium\\
-    $x_w(t)$          & vertical displacement of the unsprung mass from static equilibrium\\
-    $r(t)$            & road profile (disturbance)\\
-    $x_w - r$         & tyre deflection\\
-    $x_b - x_w$       & suspension deflection\\
-    $\dot x_b - \dot x_w$ & suspension deflection rate\\
-    $f_s(t)$          & active actuator force (control input)\\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-The parameter values used to obtain the numerical matrices below are those of
-the reference example:
-
-\begin{table}[H]
-  \centering
-  \caption{Parameter values used for the numerical model of this section.}
-  \label{tab:params-draft}
-  \begin{tabular}{@{}lll@{}}
-    \toprule
-    Symbol & Value & Description\\
-    \midrule
-    $m_b$ & \SI{400}{\kilogram}          & sprung mass (vehicle body quarter)\\
-    $m_w$ & \SI{50}{\kilogram}           & unsprung mass (wheel and suspension)\\
-    $k_t$ & \SI{2.5e5}{\newton\per\metre} & tyre vertical stiffness\\
-    $k_s$ & \SI{2.0e4}{\newton\per\metre} & suspension spring stiffness\\
-    $b_s$ & \SI{2.0e3}{\newton\second\per\metre} & suspension damping coefficient\\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-For a thorough analysis of the system, it is appropriate to move from Newton's
-equations to a matrix representation, first defining the state vector $x$, the
-input vector $u$, and the output $y$:
-
-\begin{equation*}
-  x = \begin{bmatrix} x_b \\ \dot x_b \\ x_w \\ \dot x_w \end{bmatrix},
-  \qquad
-  u = \begin{bmatrix} f_s \\ r \end{bmatrix},
-  \qquad
-  y = \begin{bmatrix} x_b - x_w \end{bmatrix}.
-\end{equation*}
-
-Rearranging Equations \eqref{eq:corrected-unsprung} and
-\eqref{eq:corrected-sprung} for the accelerations gives
-
-\begin{align}
-  \ddot x_w &= -\frac{k_t}{m_w}x_w + \frac{k_s}{m_w}x_b - \frac{k_s}{m_w}x_w
-             + \frac{b_s}{m_w}\dot x_b - \frac{b_s}{m_w}\dot x_w
-             + \frac{k_t}{m_w}r - \frac{1}{m_w}f_s, \label{eq:xw-ddot}\\[2pt]
-  \ddot x_b &= -\frac{k_s}{m_b}x_b + \frac{k_s}{m_b}x_w
-             - \frac{b_s}{m_b}\dot x_b + \frac{b_s}{m_b}\dot x_w
-             + \frac{1}{m_b}f_s. \label{eq:xb-ddot}
-\end{align}
-
-Substituting the state variables $x_1 = x_b$, $x_2 = \dot x_b$, $x_3 = x_w$,
-$x_4 = \dot x_w$ and the inputs $u_1 = f_s$, $u_2 = r$:
-
-\begin{equation*}
-  \begin{cases}
-    \dot x_1 = x_2\\[2pt]
-    \dot x_2 = -\dfrac{k_s}{m_b}x_1 - \dfrac{b_s}{m_b}x_2
-               + \dfrac{k_s}{m_b}x_3 + \dfrac{b_s}{m_b}x_4
-               + \dfrac{1}{m_b}u_1\\[8pt]
-    \dot x_3 = x_4\\[2pt]
-    \dot x_4 = \dfrac{k_s}{m_w}x_1 + \dfrac{b_s}{m_w}x_2
-               - \dfrac{k_s + k_t}{m_w}x_3 - \dfrac{b_s}{m_w}x_4
-               - \dfrac{1}{m_w}u_1 + \dfrac{k_t}{m_w}u_2
-  \end{cases}
-\end{equation*}
-
-This system can be written in the compact state-space form
-$\dot x = Fx + Gu$, $y = Hx + Ju$, with
-
-\begin{equation*}
-  F =
-  \begin{bmatrix}
-    0 & 1 & 0 & 0\\[2pt]
-    -\dfrac{k_s}{m_b} & -\dfrac{b_s}{m_b} & \dfrac{k_s}{m_b} & \dfrac{b_s}{m_b}\\[8pt]
-    0 & 0 & 0 & 1\\[2pt]
-    \dfrac{k_s}{m_w} & \dfrac{b_s}{m_w} & -\dfrac{k_s + k_t}{m_w} & -\dfrac{b_s}{m_w}
-  \end{bmatrix},
-  \qquad
-  G =
-  \begin{bmatrix}
-    0 & 0\\[2pt] \dfrac{1}{m_b} & 0\\[8pt] 0 & 0\\[2pt] -\dfrac{1}{m_w} & \dfrac{k_t}{m_w}
-  \end{bmatrix},
-\end{equation*}
-
-\begin{equation*}
-  H = \begin{bmatrix} 1 & 0 & -1 & 0 \end{bmatrix},
-  \qquad
-  J = \begin{bmatrix} 0 & 0 \end{bmatrix}.
-\end{equation*}
-
-With the numerical values of Table~\ref{tab:params-draft}, the matrices become
-
-\begin{equation*}
-  F =
-  \begin{bmatrix}
-    0   & 1  & 0     & 0\\
-    -50 & -5 & 50    & 5\\
-    0   & 0  & 0     & 1\\
-    400 & 40 & -5400 & -40
-  \end{bmatrix},
-  \qquad
-  G =
-  \begin{bmatrix}
-    0      & 0\\
-    0.0025 & 0\\
-    0      & 0\\
-    -0.02  & 5000
-  \end{bmatrix}.
-\end{equation*}
-
-Having represented the system in state space, the next chapter studies the
-stability of the system and introduces its transfer functions.

@@ -43,7 +43,7 @@ was decided. Do not rewrite history — supersede an entry with a new one and se
 | O5 | Report source format and lecturer template. | P1 | 3 Dec meeting | — |
 | O6 | Names ↔ GitHub handles mapping (consent needed; repository is public). | Owner | 6 Dec | — |
 | O7 | Confirm that the Rajamani state representation and the MathWorks *Active Suspension Control Design* example are the expected basis. | P1 | 3 Dec meeting | — |
-| O8 | The parameter set quoted by the 29 October draft ($m_b$ = 400 kg, $m_w$ = 50 kg, $k_t$ = 2.5·10⁵, $k_s$ = 2·10⁴, $b_s$ = 2·10³ N/m) differs from D02 (300 kg / 60 kg / 19·10⁴ / 16·10³ / 1·10³ N·s/m). `report/sections/03-control-strategies.tex` still quotes the draft values and derives its numerical $F$ and $G$ matrices from them, so the report and `params.m` do not agree yet. | P1 | before the full report draft, 23 Dec | — |
+| O8 | The parameter set quoted by the 29 October draft ($m_b$ = 400 kg, $m_w$ = 50 kg, $k_t$ = 2.5·10⁵, $k_s$ = 2·10⁴, $b_s$ = 2·10³ N/m) differs from D02 (300 kg / 60 kg / 19·10⁴ / 16·10³ / 1·10³ N·s/m). The draft values were dropped from the report on 8 December with the removal of the former section 3.1.3, so `params.m` is now the only set in the repository; the report still needs a parameter table taken from it. | P1 | before the full report draft, 23 Dec | — |
 
 When an open point is answered, update the row, update the affected decision above, and note it in
 [`MEETINGS.md`](MEETINGS.md).

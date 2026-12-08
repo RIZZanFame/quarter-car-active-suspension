@@ -25,7 +25,7 @@ The report is a LaTeX project in this folder (D18):
 | `main.tex` | Preamble, title page, table of contents, bibliography; `\input`s the chapters |
 | `sections/01-objective.tex` | Ch. 1 — objective and structure of the study |
 | `sections/02-modelling.tex` | Ch. 2 — system description, assumptions, equations (1)–(17) |
-| `sections/03-control-strategies.tex` | Ch. 3 — PID (3.1) and the corrected state-space model (3.1.3); LQR (3.2) and MPC (3.3) still missing |
+| `sections/03-control-strategies.tex` | Ch. 3 — PID (3.1); LQR (3.2) and MPC (3.3) still missing |
 | `figures/` | Figures ported from the 29 October draft; raster PNG, to be redrawn as vector PDF before submission |
 
 ```sh
@@ -39,10 +39,11 @@ e-mail addresses of the title page (D09, D17). Without it the title page prints 
 the source still builds in a fresh clone. Do not commit a PDF built while `metadata.tex` exists.
 
 **Status (8 December 2026).** Chapters 1 and 2 and section 3.1 are transcribed from the 29 October
-draft. Still to write: 3.2 LQR, 3.3 MPC and chapters 4–6. The parameter table of section 3.1.3 still
-quotes the draft values (400 kg / 50 kg / 2·10⁴ / 2·10³ / 2.5·10⁵) while `params.m` uses the D02
-set — open point O8 in [`docs/DECISIONS.md`](../docs/DECISIONS.md) tracks the reconciliation, and
-the numerical $F$ and $G$ matrices of section 3.1.3 must be regenerated once it is closed.
+draft. Still to write: 3.2 LQR, 3.3 MPC and chapters 4–6. The former section 3.1.3 (displacement
+form and the $F$, $G$, $H$, $J$ matrices) was removed: chapter 2 already derives the plant in the
+form the brief prescribes. The report therefore quotes no numerical parameter set yet — the one it
+gets must come from `params.m` (D02), and open point O8 in
+[`docs/DECISIONS.md`](../docs/DECISIONS.md) tracks that reconciliation.
 
 ---
 
