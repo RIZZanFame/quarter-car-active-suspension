@@ -11,7 +11,9 @@ addpath(genpath(pwd))
 open_system('models/quarter_car.slx')
 ```
 
-Press **Run**. Follow the applied force from **Filtered PID** into **Quarter-Car Plant**. Suspension travel returns along the upper feedback line. Open **Measurements** to view the three plant outputs on the scope. The controller records both requested and applied force so you can see when the actuator saturates.
+Press **Run**, then double-click **Suspension Response Scope** on the right of the main diagram. Its three plots show suspension travel (m), body acceleration (m/s²), and dynamic tyre load (N) over the simulation.
+
+Follow the applied force from **Filtered PID** into **Quarter-Car Plant**. Suspension travel returns along the upper feedback line. The controller records both requested and applied force so you can see when the actuator saturates.
 
 ![Simulink diagram showing the travel feedback loop, road input and plant measurements](docs/guides/quarter-car-overview.png)
 

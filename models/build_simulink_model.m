@@ -31,13 +31,10 @@ set_param(modelName, 'InitFcn', initCallback, ...
 % Keep the upper lane clear for measured travel returning to the controller.
 pid = [modelName, '/Filtered PID'];
 plant = [modelName, '/Quarter-Car Plant'];
-monitor = [modelName, '/Measurements'];
 add_subsystem(pid, [155 125 340 200]);
 add_subsystem(plant, [435 130 635 265]);
-add_subsystem(monitor, [820 130 980 265]);
 build_pid_subsystem(pid);
 build_plant_subsystem(plant);
-build_monitor(monitor);
 set_param(pid, 'BackgroundColor', '[0.82 0.90 0.98]');
 set_param(plant, 'BackgroundColor', '[0.84 0.93 0.86]');
 add_block('simulink/Sources/From Workspace', [modelName, '/Road Profile'], ...
@@ -48,11 +45,9 @@ add_logger(modelName, 'Road Log', 'sim_road', [435 310 560 340]);
 connect(modelName, 'Filtered PID', 1, 'Quarter-Car Plant', 1);
 connect(modelName, 'Road Profile', 1, 'Quarter-Car Plant', 2, 385);
 tap(modelName, 'Road Profile', 1, 365, 'Road Log', 1);
-for k = 1:3
-    connect(modelName, 'Quarter-Car Plant', k, 'Measurements', k);
-end
+add_output_scope(modelName);
 connectBack(modelName, 'Quarter-Car Plant', 1, 'Filtered PID', 1, 70);
-for subsystem = {pid, plant, monitor}
+for subsystem = {pid, plant}
     set_param(subsystem{1}, 'ContentPreviewEnabled', 'off');
 end
 set_param(modelName, 'ZoomFactor', 'FitSystem');
@@ -68,24 +63,29 @@ delete_block([path, '/In1']);
 delete_block([path, '/Out1']);
 end
 
-function build_monitor(system)
-ports = {'Travel (m)', 'Acceleration (m·s⁻²)', 'Tyre load (N)'};
-variables = {'sim_travel', 'sim_acceleration', 'sim_tyre_load'};
-scope = [system, '/Plant Output Scope'];
+function add_output_scope(modelName)
+scopeName = 'Suspension Response Scope';
+scope = [modelName, '/', scopeName];
 add_block('simulink/Sinks/Scope', scope, 'NumInputPorts', '3', ...
-    'Position', [490 90 570 330]);
+    'Position', [965 130 1045 265]);
 config = get_param(scope, 'ScopeConfiguration');
 config.LayoutDimensions = [3 1];
+config.AxesScaling = 'Auto';
+config.DataLoggingLimitDataPoints = false;
+titles = {'Suspension travel (m)', 'Body acceleration (m/s²)', 'Dynamic tyre load (N)'};
+variables = {'sim_travel', 'sim_acceleration', 'sim_tyre_load'};
+ports = get_param([modelName, '/Quarter-Car Plant'], 'PortHandles');
 for k = 1:3
-    y = 130 + 80*(k-1);
-    add_block('simulink/Sources/In1', [system, '/', ports{k}], ...
-        'Position', [45 y-10 75 y+10], 'Port', num2str(k));
-    logName = [ports{k}, ' log'];
-    add_logger(system, logName, variables{k}, [230 y-55 375 y-30]);
-    set_param([system, '/', logName], 'ShowName', 'off');
-    connect(system, ports{k}, 1, 'Plant Output Scope', k, 425);
-    tap(system, ports{k}, 1, 180, logName, 1);
+    config.ActiveDisplay = k;
+    config.Title = titles{k};
+    connect(modelName, 'Quarter-Car Plant', k, scopeName, k);
+    position = get_param(ports.Outport(k), 'Position');
+    y = position(2);
+    add_logger(modelName, variables{k}, variables{k}, [770 y-36 920 y-12]);
+    set_param([modelName, '/', variables{k}], 'ShowName', 'off');
+    tap(modelName, 'Quarter-Car Plant', k, 740, variables{k}, 1);
 end
+config.ActiveDisplay = 1;
 end
 
 function build_plant_subsystem(subsystem)
