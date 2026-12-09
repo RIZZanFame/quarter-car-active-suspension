@@ -11,10 +11,10 @@
 An automotive suspension supports the vehicle body on the axles. A ``full car''
 model of a suspension with 7 rigid body degrees of freedom is shown in
 Figure~\ref{fig:full-car}. The vehicle body is represented by the ``sprung mass''
-$m$ while the mass due to the axles and tires are represented by the
+$m$ while the mass due to the axles and tyres is represented by the
 ``unsprung'' masses $m_{u1}$, $m_{u2}$, $m_{u3}$, and $m_{u4}$. The springs and
-dampers between the sprung and unsprung mass represent the vehicle suspension.
-The vertical stiffness of each of the 4 tires are represented by the springs
+dampers between the sprung and unsprung masses represent the vehicle suspension.
+The vertical stiffnesses of the four tyres are represented by the springs
 $k_{t1}$, $k_{t2}$, $k_{t3}$, and $k_{t4}$. The seven degrees of freedom of the
 full car model are the heave $z$, pitch $\theta$ and roll $\phi$ of the vehicle
 body and the vertical motions of each of the four unsprung masses. The variables
@@ -33,11 +33,11 @@ dynamic characteristics relevant to suspension control, the present study adopts
 a two-degree-of-freedom ``quarter-car'' automotive suspension system, shown in
 Figure~\ref{fig:quarter-car}. It represents the automotive system at each wheel,
 i.e.\ the motion of the axle and of the vehicle body at any one of the four
-wheels of the vehicle. The suspension itself is shown to consist of a spring
-$k_s$, a damper $b_s$ and an active force actuator $F_a$. The sprung mass $m_s$
+wheels of the vehicle. The suspension itself consists of a spring $k_s$, a
+damper $b_s$ and an active force actuator $F_a$. The sprung mass $m_s$
 represents the quarter-car equivalent of the vehicle body mass. The unsprung
-mass $m_u$ represents the equivalent mass due to the axle and tire. The vertical
-stiffness of the tire is represented by the spring $k_t$. The variables $z_s$,
+mass $m_u$ represents the equivalent mass due to the axle and tyre. The vertical
+stiffness of the tyre is represented by the spring $k_t$. The variables $z_s$,
 $z_u$, and $z_r$ represent the vertical displacements from static equilibrium of
 the sprung mass, unsprung mass and the road respectively
 \citep[p.~268]{rajamani2011}.
@@ -77,8 +77,9 @@ model, with two independent mechanical degrees of freedom.
 \label{sec:derivation}
 
 In this section the equations of motion of the two-degree-of-freedom quarter-car
-suspension are presented both in time domain and in Laplace domain. The sources
-for these equations are \citet{rajamani2011} and \citet{ctms}, respectively.
+suspension are presented both in the time domain and in the Laplace domain. The
+sources for these equations are \citet{rajamani2011} and \citet{ctms},
+respectively.
 
 \subsubsection{Equations in Time Domain}
 \label{sec:time-domain}
@@ -99,8 +100,8 @@ suspension, shown in Figure~\ref{fig:quarter-car}, are:
 where
 
 \begin{itemize}[leftmargin=2em, itemsep=3pt]
-  \item $k_t(z_u - z_r)$ is the elastic force of the tyre, modelled as a spring
-        of stiffness $k_t$;
+  \item $k_t(z_u - z_r)$ is the dynamic elastic force variation of the tyre,
+        modelled as a spring of stiffness $k_t$;
   \item $k_s(z_s - z_u)$ is the elastic force of the suspension spring of
         stiffness $k_s$;
   \item $b_s(\dot z_s - \dot z_u)$ is the force exerted by the hydraulic damper
@@ -109,13 +110,12 @@ where
 
 It should be noted that the weight forces of the two masses have been omitted.
 Since they are constant and independent of time, they do not affect the dynamic
-analysis of the system. The coordinates can therefore be taken not as absolute
-positions, but as displacements from the static equilibrium positions that the
-two masses reach under their own weight.
+analysis of the system. The coordinates are therefore measured as deviations
+from the static equilibrium positions that the two masses reach under gravity.
 
-An alternative description of a two-degree-of-freedom quarter-car suspension is
-by means of the state space model approach. According to it, Equations
-\eqref{eq:eom-sprung} and \eqref{eq:eom-unsprung} may be expressed as:
+In state-space form, Equations \eqref{eq:eom-sprung} and \eqref{eq:eom-unsprung}
+are expressed using Rajamani's relative-displacement and absolute-velocity state
+vector as:
 
 \begin{equation}
   \dot x = A x + B F_a + L \dot z_r,
@@ -127,14 +127,13 @@ where:
 
 \begin{itemize}[leftmargin=2em, itemsep=4pt]
   \item $x_1 = z_s - z_u$ is suspension deflection (rattle space);
-  \item $x_2 = \dot z_s$ is the absolute velocity of sprung mass;
+  \item $x_2 = \dot z_s$ is the absolute velocity of the sprung mass;
   \item $x_3 = z_u - z_r$ is tyre deflection;
-  \item $x_4 = \dot z_u$ is the absolute velocity of unsprung mass.
+  \item $x_4 = \dot z_u$ is the absolute velocity of the unsprung mass.
 \end{itemize}
 
-The matrices follow from Equations \eqref{eq:eom-sprung} and
-\eqref{eq:eom-unsprung} after substituting the state definitions above. Writing
-the result in the form of Equation \eqref{eq:state-space}:
+Substituting the state definitions into Equations \eqref{eq:eom-sprung} and
+\eqref{eq:eom-unsprung} yields the system matrices:
 
 \begin{equation*}
   A =
@@ -149,9 +148,7 @@ the result in the form of Equation \eqref{eq:state-space}:
   \begin{bmatrix}
     0 \\[2pt] \dfrac{1}{m_s} \\[8pt] 0 \\[2pt] -\dfrac{1}{m_u}
   \end{bmatrix},
-\end{equation*}
-
-\begin{equation*}
+  \quad
   L =
   \begin{bmatrix}
     0 \\ 0 \\ -1 \\ 0
@@ -159,60 +156,30 @@ the result in the form of Equation \eqref{eq:state-space}:
 \end{equation*}
 
 \noindent where the third row of $A$ and the corresponding entry of $L$ carry
-the road velocity: $\dot x_3 = \dot z_u - \dot z_r = x_4 - \dot z_r$
+the road velocity disturbance: $\dot x_3 = \dot z_u - \dot z_r = x_4 - \dot z_r$
 \citep[p.~303]{rajamani2011}.
 
-\subsection{Numerical Parameters and Open-Loop Validation}
-\label{sec:parameters-validation}
+The three performance outputs monitored in both MATLAB and Simulink follow
+directly from the state equations without numerical differentiation:
+\begin{equation}
+  \begin{aligned}
+    y(t) &= z_s - z_u = C_{\mathrm{travel}}\,x, &
+      C_{\mathrm{travel}} &= \begin{bmatrix} 1 & 0 & 0 & 0 \end{bmatrix}, \\
+    \ddot z_s(t) &= C_a\,x + D_a\,F_a, &
+      C_a &= \begin{bmatrix} -\dfrac{k_s}{m_s} & -\dfrac{b_s}{m_s} & 0 & \dfrac{b_s}{m_s} \end{bmatrix},
+      \quad D_a = \dfrac{1}{m_s}, \\
+    \Delta F_t(t) &= k_t(z_u - z_r) = C_{\mathrm{tyre}}\,x, &
+      C_{\mathrm{tyre}} &= \begin{bmatrix} 0 & 0 & k_t & 0 \end{bmatrix},
+  \end{aligned}
+  \label{eq:plant-outputs}
+\end{equation}
+with total vertical tyre contact force $F_t(t) = (m_s + m_u)g + \Delta F_t(t)$.
+Because $x_1$ and $x_3$ are explicit states in the Rajamani representation,
+neither suspension travel nor dynamic tyre load has direct feedthrough from
+$F_a$ or $\dot z_r$, whereas body acceleration carries the explicit actuator
+feedthrough $D_a F_a = F_a / m_s$.
 
-Table~\ref{tab:plant-parameters} lists the single parameter set used by the
-plant, controller and simulations. It follows the MathWorks example specified
-by the project brief \citep{mathworksactive}; no values from the earlier draft
-model are mixed into this study.
-
-\begin{table}[H]
-  \centering
-  \caption{Adopted quarter-car parameters from \texttt{params.m}.}
-  \label{tab:plant-parameters}
-  \begin{tabular}{@{}llll@{}}
-    \toprule
-    Symbol & Meaning & Value & Unit \\
-    \midrule
-    $m_s$ & Sprung mass & \num{300} & \si{\kilogram} \\
-    $m_u$ & Unsprung mass & \num{60} & \si{\kilogram} \\
-    $k_s$ & Suspension stiffness & \num{16000} & \si{\newton\per\metre} \\
-    $b_s$ & Suspension damping & \num{1000} & \si{\newton\second\per\metre} \\
-    $k_t$ & Tyre vertical stiffness & \num{190000} & \si{\newton\per\metre} \\
-    $F_{\max}$ & Actuator force magnitude limit & \num{2000} & \si{\newton} \\
-    $x_{1,\max}$ & Suspension-travel envelope & \num{0.08} & \si{\metre} \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-The passive eigenvalues identify a body mode and a wheel-hop mode. Numerical
-validation with \texttt{matlab/plant/validate\_plant.m} gives the results in
-Table~\ref{tab:modal-validation}; damping ratio is defined by
-$\zeta_i=-\operatorname{Re}(\lambda_i)/|\lambda_i|$. The lowest-magnitude
-force-to-travel transmission zero is \SI{3.6563}{\hertz}. Both frequency
-responses and poles were also compared with the displacement-form model. The
-largest relative response discrepancy was $2.75\times10^{-15}$, which is
-numerical round-off rather than a modelling difference.
-
-\begin{table}[H]
-  \centering
-  \caption{Passive modal validation using the adopted parameters.}
-  \label{tab:modal-validation}
-  \begin{tabular}{@{}lccc@{}}
-    \toprule
-    Mode & Natural frequency (\si{\hertz}) & Damping ratio & Reference frequency (\si{\hertz}) \\
-    \midrule
-    Body bounce & \num{1.1237} & \num{0.2028} & \num{1.12} \\
-    Wheel hop & \num{9.2635} & \num{0.1472} & \num{9.26} \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\subsubsection{Equations in Laplace Domain and relative Transfer Function}
+\subsubsection{Equations in the Laplace Domain and Transfer Functions}
 \label{sec:laplace-domain}
 
 The transfer functions are derived from both governing equations of motion,
@@ -295,7 +262,7 @@ The resulting sprung- and unsprung-mass displacements are:
 \end{equation}
 
 The measured output is suspension travel, $y(t) = z_s(t) - z_u(t) = x_1(t)$, and
-it can be expressed in frequency domain as $Y(s) = Z_s(s) - Z_u(s)$ by
+it can be expressed in the frequency domain as $Y(s) = Z_s(s) - Z_u(s)$ by
 subtracting Equation \eqref{eq:Zu} from Equation \eqref{eq:Zs}:
 
 \begin{equation}
@@ -327,15 +294,78 @@ By linear superposition, simultaneous actuator and road inputs yield:
 \end{equation}
 
 For a two-degree-of-freedom active quarter-car suspension, $U(s)$ is the
-actuator force $F_a(s)$ generated by the controller in response to the error.
-Thus:
+applied actuator force $F_a(s)$. Thus:
 
 \begin{itemize}[leftmargin=2em, itemsep=2pt]
-  \item $G_1(s)$ describes the mechanical response to the commanded actuator
-        force;
-  \item $G_2(s)$ describes the response to road displacement $Z_r(s)$.
+  \item $G_1(s)$ describes the mechanical travel response to the applied
+        actuator force;
+  \item $G_2(s)$ describes the passive travel response to road displacement
+        $Z_r(s)$.
 \end{itemize}
 
-They share the fourth-order denominator in Equation
-\eqref{eq:delta-expanded}, consistently with the two mechanical degrees of
-freedom.
+Both share the fourth-order characteristic polynomial $\Delta(s)$ in
+Equation~\eqref{eq:delta-expanded}, consistently with the two mechanical degrees
+of freedom. Notably, the numerator of $G_1(s)$ vanishes at the purely imaginary
+conjugate pair
+\begin{equation}
+  s = \pm j\omega_z, \qquad
+  \omega_z = \sqrt{\frac{k_t}{m_s + m_u}},
+  \label{eq:transmission-zeros}
+\end{equation}
+where the sprung and unsprung masses oscillate in phase on the tyre spring with
+zero relative suspension travel ($z_s = z_u$), rendering suspension travel
+locally uncontrollable from $F_a$ at frequency $f_z = \omega_z/(2\pi)$.
+
+\subsection{Numerical Parameters and Open-Loop Validation}
+\label{sec:parameters-validation}
+
+Table~\ref{tab:plant-parameters} lists the single parameter set used by the
+plant, controller and simulations. It follows the MathWorks example specified
+by the project brief \citep{mathworksactive}; no values from the earlier draft
+model are mixed into this study.
+
+\begin{table}[H]
+  \centering
+  \caption{Adopted quarter-car parameters from \texttt{params.m}.}
+  \label{tab:plant-parameters}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Symbol & Meaning & Value & Unit \\
+    \midrule
+    $m_s$ & Sprung mass & \num{300} & \si{\kilogram} \\
+    $m_u$ & Unsprung mass & \num{60} & \si{\kilogram} \\
+    $k_s$ & Suspension stiffness & \num{16000} & \si{\newton\per\metre} \\
+    $b_s$ & Suspension damping & \num{1000} & \si{\newton\second\per\metre} \\
+    $k_t$ & Tyre vertical stiffness & \num{190000} & \si{\newton\per\metre} \\
+    $F_{\max}$ & Actuator force magnitude limit & \num{2000} & \si{\newton} \\
+    $x_{1,\max}$ & Suspension-travel envelope & \num{0.08} & \si{\metre} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The passive eigenvalues of $A$ (roots of $\Delta(s)=0$) identify a low-frequency
+body-bounce mode and a high-frequency wheel-hop mode. Numerical validation with
+\texttt{matlab/plant/validate\_plant.m} gives the results in
+Table~\ref{tab:modal-validation}, where damping ratio is defined by
+$\zeta_i=-\operatorname{Re}(\lambda_i)/|\lambda_i|$. Evaluating
+Equation~\eqref{eq:transmission-zeros} yields the undamped force-to-travel
+transmission zero at $f_z = \SI{3.6563}{\hertz}$
+($\omega_z = \SI{22.973}{\radian\per\second}$). Both frequency responses and
+poles were also compared with the absolute-displacement cross-check model
+(\texttt{quarter\_car\_displacement.m}); the largest relative discrepancy was
+$2.75\times10^{-15}$, which is floating-point round-off rather than a modelling
+difference.
+
+\begin{table}[H]
+  \centering
+  \caption{Passive modal validation using the adopted parameters.}
+  \label{tab:modal-validation}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Mode & Natural frequency (\si{\hertz}) & Damping ratio & Reference frequency (\si{\hertz}) \\
+    \midrule
+    Body bounce & \num{1.1237} & \num{0.2028} & \num{1.12} \\
+    Wheel hop & \num{9.2635} & \num{0.1472} & \num{9.26} \\
+    \bottomrule
+  \end{tabular}
+\end{table}

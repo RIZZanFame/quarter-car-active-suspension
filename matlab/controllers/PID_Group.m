@@ -4,8 +4,9 @@ function runResults = PID_Group(ctrl)
 %   reuses an existing design. Raw output is written under results/; the
 %   figures and CSV tables used by the report are copied into report/.
 
-clc;
-close all;
+if nargout == 0
+    close all;
+end
 scriptDirectory = fileparts(mfilename('fullpath'));
 sourceRoot = fileparts(scriptDirectory);
 projectRoot = fileparts(sourceRoot);
@@ -60,13 +61,7 @@ w = ctrl.frequency.w;
 G1Response = ctrl.frequency.G1;
 G2Response = ctrl.frequency.G2;
 TroadResponse = ctrl.frequency.Troad;
-frequencyFigure = figure('Name', 'Shared model: road-to-travel frequency response');
-loglog(w, abs(G2Response), w, abs(TroadResponse), 'LineWidth', 1.2);
-grid on;
-xlabel('Frequency (rad/s)');
-ylabel('|Travel / road| (m/m)');
-legend('Passive reference', 'PID linear', 'Location', 'best');
-title('Unsaturated nominal model; force clipping is not represented');
+frequencyFigure = plotFrequencyTradeoff(p, ctrl);
 figures = [roadFigure, comparisonFigure, frequencyFigure];
 
 AntiWindupTable = table();
@@ -171,35 +166,102 @@ row = struct('Controller', string(d.name), 'RMSTravel_m', rmsTime(d.travel), ...
     'ContactLost', min(d.totalTyreLoad) <= 0);
 end
 
+function fig = plotFrequencyTradeoff(p, ctrl)
+fHz = logspace(log10(0.2), log10(25), 600)';
+s = 1i * 2 * pi * fHz;
+dModel = quarter_car_displacement(p);
+cl = ctrl.closed_loop;
+pasTravel = zeros(size(fHz));
+pasAccel = zeros(size(fHz));
+pidTravel = zeros(size(fHz));
+pidAccel = zeros(size(fHz));
+for k = 1:numel(fHz)
+    xPas = (s(k) * eye(4) - dModel.A) \ dModel.E;
+    yPas = dModel.C * xPas + dModel.D(:, 2);
+    pasTravel(k) = yPas(1);
+    pasAccel(k) = yPas(2);
+
+    xCl = (s(k) * eye(6) - cl.A) \ cl.B;
+    yCl = cl.C * xCl + cl.D;
+    pidTravel(k) = yCl(1);
+    pidAccel(k) = yCl(2);
+end
+
+fBody = 1.1237;
+fZero = sqrt(p.kt / (p.ms + p.mu)) / (2 * pi);
+fWheel = 9.2635;
+
+fig = figure('Name', 'Shared model: frequency-domain trade-off', ...
+    'Position', [120, 80, 920, 620]);
+tiledlayout(2, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
+
+ax1 = nexttile;
+loglog(fHz, abs(pasTravel), 'Color', [0, 0.4470, 0.7410], 'LineWidth', 1.35, ...
+    'DisplayName', 'Passive reference');
+hold on;
+loglog(fHz, abs(pidTravel), 'Color', [0.8500, 0.3250, 0.0980], 'LineWidth', 1.35, ...
+    'DisplayName', 'Filtered PID (unsaturated)');
+xline(fBody, ':k', '1.12 Hz body', 'LabelVerticalAlignment', 'bottom', ...
+    'LabelOrientation', 'horizontal', 'HandleVisibility', 'off');
+xline(fZero, '--', 'Color', [0.35 0.35 0.35], 'Label', '3.66 Hz zero', ...
+    'LabelVerticalAlignment', 'bottom', 'LabelOrientation', 'horizontal', ...
+    'HandleVisibility', 'off');
+xline(fWheel, ':k', '9.26 Hz wheel', 'LabelVerticalAlignment', 'bottom', ...
+    'LabelOrientation', 'horizontal', 'HandleVisibility', 'off');
+grid on;
+xlim([0.2, 25]);
+ylabel('|Travel / road| (m/m)');
+legend('Location', 'southwest');
+
+ax2 = nexttile;
+loglog(fHz, abs(pasAccel), 'Color', [0, 0.4470, 0.7410], 'LineWidth', 1.35, ...
+    'DisplayName', 'Passive reference');
+hold on;
+loglog(fHz, abs(pidAccel), 'Color', [0.8500, 0.3250, 0.0980], 'LineWidth', 1.35, ...
+    'DisplayName', 'Filtered PID (unsaturated)');
+xline(fBody, ':k', 'HandleVisibility', 'off');
+xline(fZero, '--', 'Color', [0.35 0.35 0.35], 'HandleVisibility', 'off');
+xline(fWheel, ':k', 'HandleVisibility', 'off');
+grid on;
+xlim([0.2, 25]);
+xlabel('Frequency (Hz)');
+ylabel('|Body accel. / road| ((m/s^2)/m)');
+linkaxes([ax1, ax2], 'x');
+end
+
 function fig = plotComparison(road, cases, p)
-fig = figure('Name', 'Shared-road PID comparison', 'Position', [100, 40, 1000, 1000]);
-tiledlayout(5, 1, 'TileSpacing', 'compact');
+fig = figure('Name', 'Shared-road PID comparison', 'Position', [100, 40, 960, 940]);
+tiledlayout(5, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
 ax = nexttile;
-plot(road.t, 1000 * road.zr, 'k', 'LineWidth', 1.2);
+plot(road.t, 1000 * road.zr, 'k', 'LineWidth', 1.25);
 ylabel('Road (mm)');
-title('Exact road and time vector from make\_bump.m');
 grid on;
 axesToLink = ax;
 fields = {'travel', 'accel', 'dFt', 'u'};
-colors = [0, 0.4470, 0.7410; 0.8500, 0.3250, 0.0980; 0, 0.45, 0.25];
+colors = [0, 0.4470, 0.7410; 0.8500, 0.3250, 0.0980; 0, 0.50, 0.25];
+styles = {'-', '-', '--'};
 scales = [1000, 1, 1, 1];
 labels = {'Travel (mm)', 'Body accel. (m/s^2)', ...
-    'Tyre load variation (N)', 'Force (N)'};
+    'Dynamic tyre load (N)', 'Actuator force (N)'};
 for j = 1:4
     ax = nexttile;
     hold on;
     for k = 1:numel(cases)
         d = cases{k};
-        plot(d.t, scales(j) * d.(fields{j}), 'Color', colors(k, :), ...
-            'LineWidth', 1.1, 'DisplayName', d.name);
+        styleNow = styles{min(k, numel(styles))};
+        plot(d.t, scales(j) * d.(fields{j}), styleNow, 'Color', colors(k, :), ...
+            'LineWidth', 1.25, 'DisplayName', d.name);
     end
     if j == 1
         yline(1000 * p.travel_max, ':k', 'HandleVisibility', 'off');
         yline(-1000 * p.travel_max, ':k', 'HandleVisibility', 'off');
-        legend('Location', 'best', 'Interpreter', 'none');
+        legend('Location', 'northeast', 'Interpreter', 'none');
     elseif j == 4
-        yline(p.force_max, ':k', 'HandleVisibility', 'off');
-        yline(-p.force_max, ':k', 'HandleVisibility', 'off');
+        maxForcePlot = max(cellfun(@(c) max(abs(c.u)), cases));
+        if p.force_max <= 2.5 * max(maxForcePlot, 1)
+            yline(p.force_max, ':k', 'HandleVisibility', 'off');
+            yline(-p.force_max, ':k', 'HandleVisibility', 'off');
+        end
     end
     ylabel(labels{j});
     grid on;
@@ -207,5 +269,6 @@ for j = 1:4
 end
 xlabel('Time (s)');
 linkaxes(axesToLink, 'x');
-xlim([road.t(1), road.t(end)]);
+tZoomEnd = min(road.t(end), max(4.0, p.bump.start + p.bump.length + 2.75));
+xlim([max(road.t(1), p.bump.start - 0.2), tZoomEnd]);
 end

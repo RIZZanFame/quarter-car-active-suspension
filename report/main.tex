@@ -31,6 +31,8 @@
 \usepackage{float}
 \usepackage{graphicx}
 \usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
 \usepackage{caption}
 \usepackage{fancyhdr}
 \usepackage[authoryear,round]{natbib}
@@ -121,7 +123,7 @@ Road Holding and Dynamic Performance}\\[1.8cm]
 \begin{tabular}{@{}rl@{}}
 Course: & Project for Fundamentals of Control Engineering\\
 Teacher: & \courseTeacher\\
-Date: & Draft revised 8 December 2026\\
+Date: & Draft revised 9 December 2026\\
 \end{tabular}
 
 \vspace{1cm}
@@ -130,14 +132,20 @@ Date: & Draft revised 8 December 2026\\
 
 \begin{abstract}
 This report develops a two-degree-of-freedom quarter-car model for active
-suspension control and verifies the adopted state-space representation against
-an equivalent displacement formulation. A suspension-travel PID controller is
-then designed with a proper derivative filter, actuator saturation and
-back-calculation anti-windup. Reproduced MATLAB simulations quantify the
-resulting trade-off among suspension travel, body acceleration, tyre-load
-variation and actuator effort on a raised-cosine bump. These nominal results
-are in-sample design evidence; independent-road tests and the LQR/MPC
-comparison remain outside the present draft.
+suspension control in the Rajamani relative-state formulation and verifies its
+modal and frequency-response equivalence against an absolute-displacement
+cross-check. A suspension-travel filtered PID controller with actuator
+saturation and back-calculation anti-windup is then synthesized in MATLAB and
+implemented in an algebraic-loop-free, four-mode Simulink architecture
+(\texttt{quarter\_car.slx}). Multi-mode Simulink simulations and frequency-domain
+analysis quantify the fundamental trade-off between rattle-space attenuation and
+body-acceleration amplification near the \SI{3.66}{\hertz} invariant
+transmission zero, expose internal integrator ``reverse windup'' under fast
+back-calculation when integral gain is small, and establish closed-loop
+robustness and physical constraint margins across $-\SI{20}{\percent}$ to
+$+\SI{30}{\percent}$ sprung-mass variations and increasing bump severities.
+Independent random-road tests and the like-for-like LQR and MPC comparisons
+remain subsequent work packages.
 \end{abstract}
 
 \tableofcontents
@@ -168,6 +176,11 @@ MathWorks (n.d.). \emph{Active Suspension Control Design}. Retrieved from
 \emph{Introduction: PID Controller Design}. Control Tutorials for MATLAB and
 Simulink, University of Michigan, n.d. Retrieved from
 \url{https://ctms.engin.umich.edu/CTMS/index.php?example=Introduction}.
+
+\bibitem[\AA str\"om and H\"agglund(2006)]{astrom2006}
+\AA str\"om, K.~J., \& H\"agglund, T. (2006). \emph{Advanced PID Control}.
+ISA --- The Instrumentation, Systems, and Automation Society, Research Triangle
+Park, NC.
 \end{thebibliography}
 
 \end{document}

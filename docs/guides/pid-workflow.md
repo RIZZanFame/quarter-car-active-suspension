@@ -74,16 +74,22 @@ run_all comparison harness, LQR, and MPC remain separate work items.
 
 ## Simulink workflow
 
-The generated models/quarter_car.slx model implements the same controller with
-standard Simulink blocks. From the repository root:
+The generated models/quarter_car.slx model implements the same controller on
+the primary Rajamani state-space plant (`build_plant.m`, driven by analytic road
+velocity `zr_dot`) with standard Simulink blocks. From the repository root:
 
     addpath(genpath(pwd));
     open_system('models/quarter_car.slx');
     simulinkCheck = validate_simulink_pid();
+    simulinkStudy = run_simulink_pid();
 
 Use build_simulink_model() only when the model needs to be regenerated. The
-model initializes itself from params.m and pid_design, and includes plant and
-PID subsystems, a plant-output scope, and logged outputs. Every signal segment is explicitly
-horizontal or vertical. The regression checks routing and zero algebraic loops,
-and compares nominal and reduced-limit responses against the MATLAB simulation,
-actively exercising saturation and anti-windup.
+model initializes itself from params.m and pid_design via quarter_car_pid_init,
+supports four operating modes through `ctrlMode` (0 = passive, 1 = unlimited PID,
+2 = force-limited PID with back-calculation anti-windup, 3 = force-limited PID
+without anti-windup) plus workspace `slOverrides` for saturation and parametric
+sweeps, and includes a four-channel response scope and logged internal plant and
+integrator states. Every signal segment is explicitly horizontal or vertical.
+The regression checks routing and zero algebraic loops, and compares all four
+modes plus reduced-limit saturation (with and without anti-windup) against the
+MATLAB simulation.

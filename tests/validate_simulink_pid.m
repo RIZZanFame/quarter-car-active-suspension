@@ -1,29 +1,25 @@
 function res = validate_simulink_pid()
-%VALIDATE_SIMULINK_PID Check that quarter_car.slx reproduces the PID_Group cases.
+%VALIDATE_SIMULINK_PID Check that quarter_car.slx reproduces all PID cases.
 %
-%   The MATLAB reference behind the report figures is
-%   matlab/controllers/PID_Group.m, which plots three closed-loop cases.
-%   quarter_car.slx reproduces all three through the base-workspace variable
-%   ctrlMode (see models/quarter_car_pid_init.m):
+%   Verifies that models/quarter_car.slx (built on the Rajamani state-space
+%   plant build_plant(p) driven by road velocity zr_dot) agrees numerically
+%   with the base-MATLAB reference simulations in matlab/controllers/pid_design.m
+%   across all four control modes:
 %
-%       ctrlMode 0  passive        <-> ctrl.simulate_passive(road)
-%       ctrlMode 1  PID unlimited  <-> ctrl.simulate_linear(road, ...)
-%       ctrlMode 2  PID limited    <-> ctrl.simulate_limited(road, true, ..., p)
+%       ctrlMode 0  passive             <-> ctrl.simulate_passive(road)
+%       ctrlMode 1  PID unlimited       <-> ctrl.simulate_linear(road, ...)
+%       ctrlMode 2  PID limited + AW    <-> ctrl.simulate_limited(road, true, ..., p)
+%       ctrlMode 3  PID limited, no AW  <-> ctrl.simulate_limited(road, false, ..., p)
 %
-%   A fourth pair of runs shrinks the force limit so that the anti-windup is
-%   actually exercised, and checks that the same limit is bypassed in
-%   ctrlMode 1. Tolerances are the ode15s integration tolerances of the two
-%   sides, not modelling allowances: a real plant or controller difference
-%   would be orders of magnitude larger.
+%   Additional checks verify:
+%     - zero algebraic loops and strictly orthogonal (horizontal/vertical) lines;
+%     - reduced-limit saturation (Fmax = 0.25 * max|u_lin|) in both ctrlMode 2
+%       (with back-calculation anti-windup) and ctrlMode 3 (without anti-windup)
+%       via workspace slOverrides without mutating block strings;
+%     - actuator limit bypass in ctrlMode 1 under the same reduced limit;
+%     - internal state logging (4 Rajamani states + integral force state).
 %
-%   RETURNED STRUCT
-%       res.pass       true when every assertion held
-%       res.errors     table, worst |Simulink - MATLAB| per signal and mode
-%       res.saturated  the reduced-limit anti-windup comparison
-%       res.model      the model file that was checked
-%
-%   Owner: PID team. Run after every build_simulink_model change
-%   (CONTRIBUTING.md section 2.1).
+%   Owner: PID team. Run after every build_simulink_model change.
 
 projectRoot = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(projectRoot));
@@ -31,13 +27,17 @@ modelFile = fullfile(projectRoot, 'models', 'quarter_car.slx');
 assert(isfile(modelFile), 'validate_simulink_pid:ModelMissing', ...
     'Expected the Simulink model at models/quarter_car.slx.');
 
+evalin('base', 'clear ctrlMode slOverrides');
+cleanupWorkspace = onCleanup(@() evalin('base', 'clear ctrlMode slOverrides')); %#ok<NASGU>
 [p, ctrl, road] = quarter_car_pid_init();
+
 [~, modelName] = fileparts(modelFile);
 load_system(modelFile);
-cleanup = onCleanup(@() close_system(modelName, 0)); %#ok<NASGU>
+cleanupModel = onCleanup(@() close_system(modelName, 0)); %#ok<NASGU>
 set_param(modelName, 'SimulationCommand', 'update');
 algebraicLoops = Simulink.BlockDiagram.getAlgebraicLoops(modelName);
 assert(isempty(algebraicLoops), 'The Simulink model contains an algebraic loop.');
+
 lineHandles = find_system(modelName, 'LookUnderMasks', 'all', ...
     'FindAll', 'on', 'Type', 'line');
 for k = 1:numel(lineHandles)
@@ -47,18 +47,22 @@ for k = 1:numel(lineHandles)
         'A Simulink signal segment is not horizontal or vertical.');
 end
 
-% --- the three cases PID_Group.m plots -----------------------------------
+% --- Nominal bump across all four modes (ctrlMode 0..3) ------------------
 reference = { ...
     ctrl.simulate_passive(road), ...
     ctrl.simulate_linear(road, 'MATLAB PID unlimited'), ...
-    ctrl.simulate_limited(road, true, 'MATLAB PID force-limited + AW', p)};
-modeNames = {'passive (ctrlMode 0)', 'PID unlimited (ctrlMode 1)', ...
-    'PID limited + AW (ctrlMode 2)'};
+    ctrl.simulate_limited(road, true, 'MATLAB PID force-limited + AW', p), ...
+    ctrl.simulate_limited(road, false, 'MATLAB PID force-limited, no AW', p)};
+modeNames = { ...
+    'passive (ctrlMode 0)', ...
+    'PID unlimited (ctrlMode 1)', ...
+    'PID limited + AW (ctrlMode 2)', ...
+    'PID limited, no AW (ctrlMode 3)'};
 tolerance = struct('travel_m', 1e-5, 'acceleration_m_s2', 1e-3, ...
     'tyre_load_N', 1, 'requested_force_N', 0.1, 'applied_force_N', 0.1);
 
 errors = table();
-for mode = 0:2
+for mode = 0:3
     assignin('base', 'ctrlMode', mode);
     simOut = sim(modelName, 'StopTime', num2str(p.sim.bump.T), ...
         'ReturnWorkspaceOutputs', 'on');
@@ -68,6 +72,13 @@ for mode = 0:2
     tyreLoad = sample(simOut.get('sim_tyre_load'), road.t);
     requested = sample(simOut.get('sim_force_requested'), road.t);
     applied = sample(simOut.get('sim_force_applied'), road.t);
+    states = sample_matrix(simOut.get('sim_states'), road.t);
+    integralForce = sample(simOut.get('sim_integral_force'), road.t);
+
+    assert(size(states, 2) == 4, 'Expected 4 logged Rajamani plant states.');
+    assert(max(abs(states(:, 1) - travel)) < 1e-12, ...
+        'State x1 does not match logged suspension travel.');
+    assert(all(isfinite(integralForce)), 'Logged integral force is not finite.');
 
     errors = [errors; table(string(modeNames{mode + 1}), ...
         max(abs(travel - referenceNow.travel)), ...
@@ -94,49 +105,66 @@ for mode = 0:2
     assert(all(isfinite([travel; acceleration; tyreLoad; requested; applied]), 'all'), ...
         '%s: a logged Simulink signal is not finite.', row.Case);
     if mode == 0
-        assert(max(abs([requested; applied])) == 0, ...
-            'ctrlMode 0 must leave the actuator at zero force.');
+        assert(max(abs([requested; applied; integralForce])) == 0, ...
+            'ctrlMode 0 must leave the controller and actuator identically at zero.');
     end
 end
 
-% --- force limit actually acts, and the anti-windup is really engaged -----
+% --- Reduced-limit saturation check (AW on in mode 2 vs AW off in mode 3) -
 saturationLimit = 0.25 * max(abs(reference{2}.u));
-actuatorBlock = find_system(modelName, 'LookUnderMasks', 'all', ...
-    'Name', 'Actuator Limit');
-assert(numel(actuatorBlock) == 1, 'Expected one actuator saturation block.');
-originalLimits = {get_param(actuatorBlock{1}, 'UpperLimit'), ...
-    get_param(actuatorBlock{1}, 'LowerLimit')};
-restoreLimits = onCleanup(@() restore_actuator_limit(modelName, originalLimits)); %#ok<NASGU>
-% Full precision: num2str would round the limit and let the block exceed it.
-set_param(actuatorBlock{1}, 'UpperLimit', sprintf('%.17g', saturationLimit), ...
-    'LowerLimit', sprintf('%.17g', -saturationLimit));
-
 pSaturated = p;
 pSaturated.force_max = saturationLimit;
-saturatedReference = ctrl.simulate_limited(road, true, ...
-    'MATLAB reduced-limit PID', pSaturated);
-assignin('base', 'ctrlMode', 2);
-saturatedOut = sim(modelName, 'StopTime', num2str(p.sim.bump.T), ...
-    'ReturnWorkspaceOutputs', 'on');
-saturatedTravel = sample(saturatedOut.get('sim_travel'), road.t);
-saturatedRequested = sample(saturatedOut.get('sim_force_requested'), road.t);
-saturatedApplied = sample(saturatedOut.get('sim_force_applied'), road.t);
-saturatedErrors = struct( ...
-    'travel_m', max(abs(saturatedTravel - saturatedReference.travel)), ...
-    'requested_force_N', max(abs(saturatedRequested - saturatedReference.uRequested)), ...
-    'applied_force_N', max(abs(saturatedApplied - saturatedReference.u)));
-assert(saturatedErrors.travel_m < tolerance.travel_m, ...
-    'Reduced-limit Simulink/MATLAB travel mismatch: %.6g m.', saturatedErrors.travel_m);
-assert(saturatedErrors.requested_force_N < tolerance.requested_force_N, ...
-    'Reduced-limit requested-force mismatch: %.6g N.', saturatedErrors.requested_force_N);
-assert(saturatedErrors.applied_force_N < tolerance.applied_force_N, ...
-    'Reduced-limit applied-force mismatch: %.6g N.', saturatedErrors.applied_force_N);
-assert(max(abs(saturatedApplied)) <= saturationLimit + 1e-9);
-assert(any(abs(saturatedApplied) >= saturationLimit - 1e-3), ...
-    'The reduced-limit test did not activate Simulink saturation.');
+assignin('base', 'slOverrides', struct('force_max', saturationLimit));
 
-% The same reduced limit must be bypassed in ctrlMode 1, otherwise the
-% "PID unlimited" curve of PID_Group.m cannot be reproduced.
+satRefWithAW = ctrl.simulate_limited(road, true, ...
+    'MATLAB reduced-limit PID + AW', pSaturated);
+satRefNoAW = ctrl.simulate_limited(road, false, ...
+    'MATLAB reduced-limit PID, no AW', pSaturated);
+
+assignin('base', 'ctrlMode', 2);
+satOutAW = sim(modelName, 'StopTime', num2str(p.sim.bump.T), ...
+    'ReturnWorkspaceOutputs', 'on');
+satTravelAW = sample(satOutAW.get('sim_travel'), road.t);
+satReqAW = sample(satOutAW.get('sim_force_requested'), road.t);
+satAppAW = sample(satOutAW.get('sim_force_applied'), road.t);
+satIntAW = sample(satOutAW.get('sim_integral_force'), road.t);
+
+assignin('base', 'ctrlMode', 3);
+satOutNoAW = sim(modelName, 'StopTime', num2str(p.sim.bump.T), ...
+    'ReturnWorkspaceOutputs', 'on');
+satTravelNoAW = sample(satOutNoAW.get('sim_travel'), road.t);
+satReqNoAW = sample(satOutNoAW.get('sim_force_requested'), road.t);
+satAppNoAW = sample(satOutNoAW.get('sim_force_applied'), road.t);
+satIntNoAW = sample(satOutNoAW.get('sim_integral_force'), road.t);
+
+saturatedErrors = struct( ...
+    'travel_m', max(abs(satTravelAW - satRefWithAW.travel)), ...
+    'requested_force_N', max(abs(satReqAW - satRefWithAW.uRequested)), ...
+    'applied_force_N', max(abs(satAppAW - satRefWithAW.u)), ...
+    'no_aw_travel_m', max(abs(satTravelNoAW - satRefNoAW.travel)), ...
+    'no_aw_requested_force_N', max(abs(satReqNoAW - satRefNoAW.uRequested)), ...
+    'no_aw_applied_force_N', max(abs(satAppNoAW - satRefNoAW.u)));
+
+assert(saturatedErrors.travel_m < tolerance.travel_m, ...
+    'Reduced-limit (AW) travel mismatch: %.6g m.', saturatedErrors.travel_m);
+assert(saturatedErrors.requested_force_N < tolerance.requested_force_N, ...
+    'Reduced-limit (AW) requested-force mismatch: %.6g N.', saturatedErrors.requested_force_N);
+assert(saturatedErrors.applied_force_N < tolerance.applied_force_N, ...
+    'Reduced-limit (AW) applied-force mismatch: %.6g N.', saturatedErrors.applied_force_N);
+assert(saturatedErrors.no_aw_travel_m < tolerance.travel_m, ...
+    'Reduced-limit (no AW) travel mismatch: %.6g m.', saturatedErrors.no_aw_travel_m);
+assert(saturatedErrors.no_aw_requested_force_N < tolerance.requested_force_N, ...
+    'Reduced-limit (no AW) requested-force mismatch: %.6g N.', saturatedErrors.no_aw_requested_force_N);
+assert(saturatedErrors.no_aw_applied_force_N < tolerance.applied_force_N, ...
+    'Reduced-limit (no AW) applied-force mismatch: %.6g N.', saturatedErrors.no_aw_applied_force_N);
+assert(max(abs(satAppAW)) <= saturationLimit + 1e-9 && ...
+    max(abs(satAppNoAW)) <= saturationLimit + 1e-9);
+assert(any(abs(satAppAW) >= saturationLimit - 1e-3), ...
+    'The reduced-limit test did not activate Simulink saturation.');
+assert(max(abs(satIntAW - satIntNoAW)) > 1, ...
+    'Back-calculation anti-windup did not alter the integral state under saturation.');
+
+% The same reduced limit must be bypassed in ctrlMode 1.
 assignin('base', 'ctrlMode', 1);
 bypassOut = sim(modelName, 'StopTime', num2str(p.sim.bump.T), ...
     'ReturnWorkspaceOutputs', 'on');
@@ -150,25 +178,34 @@ assert(max(abs(bypassApplied)) > saturationLimit + 1e-3, ...
 
 res = struct('pass', true, 'errors', errors, ...
     'saturated_errors', saturatedErrors, 'model', modelFile);
-fprintf('\nSimulink PID validation: PASS (ctrlMode 0, 1 and 2).\n');
+fprintf('\nSimulink PID validation: PASS (ctrlMode 0, 1, 2 and 3).\n');
 disp(errors);
-fprintf('Reduced-limit anti-windup: travel %.3g m, requested %.3g N, applied %.3g N.\n', ...
+fprintf(['Reduced-limit AW residuals: travel %.3g m, requested %.3g N, applied %.3g N.\n', ...
+    'Reduced-limit no-AW residuals: travel %.3g m, requested %.3g N, applied %.3g N.\n'], ...
     saturatedErrors.travel_m, saturatedErrors.requested_force_N, ...
-    saturatedErrors.applied_force_N);
+    saturatedErrors.applied_force_N, saturatedErrors.no_aw_travel_m, ...
+    saturatedErrors.no_aw_requested_force_N, saturatedErrors.no_aw_applied_force_N);
 end
 
 function values = sample(signal, time)
-values = interp1(signal.Time, signal.Data, time, 'linear');
+data = squeeze(signal.Data);
+values = interp1(signal.Time, data(:), time, 'linear');
 assert(all(isfinite(values)), 'Logged Simulink signal does not cover the full test window.');
 end
 
-function restore_actuator_limit(modelName, limits)
-% Guarded so it is harmless whatever order the onCleanup objects run in.
-if ~bdIsLoaded(modelName)
-    return;
+function values = sample_matrix(signal, time)
+raw = signal.Data;
+if ndims(raw) == 3
+    % Simulink vector signals in Timeseries can have shape [4 x 1 x N] or [1 x 4 x N].
+    sz = size(raw);
+    if sz(1) == 4 && sz(2) == 1
+        raw = squeeze(raw)';
+    elseif sz(1) == 1 && sz(2) == 4
+        raw = squeeze(raw)';
+    else
+        raw = reshape(raw, [], sz(3))';
+    end
 end
-block = find_system(modelName, 'LookUnderMasks', 'all', 'Name', 'Actuator Limit');
-if ~isempty(block)
-    set_param(block{1}, 'UpperLimit', limits{1}, 'LowerLimit', limits{2});
-end
+values = interp1(signal.Time, raw, time, 'linear');
+assert(all(isfinite(values), 'all'), 'Logged Simulink state matrix does not cover the full window.');
 end

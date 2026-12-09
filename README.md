@@ -11,7 +11,7 @@ addpath(genpath(pwd))
 open_system('models/quarter_car.slx')
 ```
 
-Press **Run**, then double-click **Suspension Response Scope** on the right of the main diagram. Its three plots show suspension travel (m), body acceleration (m/s²), and dynamic tyre load (N) over the simulation.
+Press **Run**, then double-click **Suspension Response Scope** on the right of the main diagram. Its four plots show suspension travel (m), body acceleration (m/s²), dynamic tyre load (N) and applied actuator force (N) over the simulation.
 
 Follow the applied force from **Filtered PID** into **Quarter-Car Plant**. Suspension travel returns along the upper feedback line. The controller records both requested and applied force so you can see when the actuator saturates.
 
@@ -26,7 +26,7 @@ pidCheck = validate_pid(ctrl);
 simulinkCheck = validate_simulink_pid();
 ```
 
-The first two checks require base MATLAB. The Simulink check compares the block diagram with the MATLAB implementation at nominal and reduced actuator limits. To regenerate the PID figures and CSV tables used by the report, run `PID_Group(ctrl)`. The nominal bump is also the tuning input. [PID workflow](docs/guides/pid-workflow.md)
+The first two checks require base MATLAB. The Simulink check compares the Rajamani-form block diagram (`ctrlMode` 0–3) with the MATLAB implementation at nominal and reduced actuator limits. To regenerate the PID figures and CSV tables used by the report, run `PID_Group(ctrl)` and `run_simulink_pid()`. The nominal bump is also the tuning input. [PID workflow](docs/guides/pid-workflow.md)
 
 ## Project map
 

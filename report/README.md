@@ -38,10 +38,10 @@ latexmk -pdf main.tex                    # clean: latexmk -C
 e-mail addresses of the title page (D09, D17). Without it the title page prints red placeholders, so
 the source still builds in a fresh clone. Do not commit a PDF built while `metadata.tex` exists.
 
-**Status (8 December 2026).** Chapters 1 and 2 and the PID design section are available. Chapter 2
-includes the adopted `params.m` values and numerical plant validation; section 3.1 documents the
-implemented filtered derivative, saturation, anti-windup, tuning objective, Simulink cross-validation
-and reproduced nominal bump evidence. Still to write: 3.2 LQR, 3.3 MPC and chapters 4–6. The nominal PID bump is an
+**Status (9 December 2026).** Chapters 1 and 2 and the PID design and Simulink evaluation section are available. Chapter 2
+includes the adopted `params.m` values, output matrices, transmission zeros and numerical plant validation; section 3.1 documents the
+implemented filtered derivative, invariant-zero trade-off, saturation, anti-windup tuning, four-mode Simulink cross-validation,
+sprung-mass robustness and constraint-hierarchy conclusions. Still to write: 3.2 LQR, 3.3 MPC and chapters 4–6. The nominal PID bump is an
 in-sample design test, not the independent-road comparison required for the final evaluation.
 
 ---
@@ -64,7 +64,8 @@ From the repository root:
 ```matlab
 addpath(genpath(pwd));
 ctrl = pid_design(params());
-PID_Group(ctrl);                 % regenerates the current PID results, figures and tables
+PID_Group(ctrl);                 % regenerates nominal PID figures and tables
+run_simulink_pid();              % regenerates Simulink validation, saturation and robustness figures/tables
 % run_all();                     % complete comparison; still a TODO stub
 ```
 
