@@ -17,6 +17,8 @@ Follow the applied force from **Filtered PID** into **Quarter-Car Plant**. Suspe
 
 ![Simulink diagram showing the travel feedback loop, road input and plant measurements](docs/guides/quarter-car-overview.png)
 
+Run `plot_pid_nyquist()` after the path setup above to open the nominal unsaturated PID Nyquist diagram. The left panel marks the minimum distance to the critical point. The right panel follows the mechanical response, with arrows pointing toward increasing positive frequency. [View the diagram](report/figures/fig_pid_simulink_nyquist.pdf)
+
 ## Reproduce the PID checks
 
 ```matlab

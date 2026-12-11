@@ -23,6 +23,7 @@ function study = run_simulink_pid()
 %     - pid_simulink_robustness.csv
 %
 %   Exported report figures (report/figures/) and guide diagram:
+%     - fig_pid_simulink_nyquist.pdf
 %     - fig_pid_simulink_saturation.pdf
 %     - fig_pid_simulink_robustness.pdf
 %     - docs/guides/quarter-car-overview.png
@@ -175,7 +176,10 @@ prepare_figure(figRob);
 exportgraphics(figRob, fullfile(figuresDir, 'fig_pid_simulink_robustness.pdf'), ...
     'ContentType', 'vector');
 
-close([figSat, figRob]);
+[figNyquist, nyquistData] = plot_pid_nyquist(ctrl);
+exportgraphics(figNyquist, fullfile(figuresDir, 'fig_pid_simulink_nyquist.pdf'), ...
+    'ContentType', 'vector', 'BackgroundColor', 'white');
+close([figSat, figRob, figNyquist]);
 
 fprintf('\n=== SIMULINK NOMINAL BUMP METRICS ===\n');
 disp(nominalTable);
@@ -186,6 +190,7 @@ disp(robustnessTable);
 
 study = struct( ...
     'validation', validation, ...
+    'nyquist', nyquistData, ...
     'nominal', nominalTable, ...
     'saturation', saturationTable, ...
     'robustness', robustnessTable, ...

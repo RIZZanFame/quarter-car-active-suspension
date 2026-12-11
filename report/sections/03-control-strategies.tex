@@ -237,19 +237,38 @@ $\num{0.1962}$. However, the small integral gain places a real pole at
 $\lambda_I = \SI{-6.2519e-5}{\per\second}$ ($\tau_I \approx \SI{16000}{\second}$),
 meaning integral offsets decay negligible amounts over a \SI{10}{\second} test.
 
-Because $G_1(0) = 1/k_s = \SI{6.25e-5}{\metre\per\newton}$ and
-$K_i \approx \SI{1.0004}{\newton\per\metre\per\second}$, the true \SI{0}{\decibel}
-open-loop gain crossover occurs below the default
-$[\num{e-2},\,\num{e5}]$~\si{\radian\per\second} margin scan at
-$\omega_{gc} = \SI{6.249e-5}{\radian\per\second}$ with a phase margin of
-$\SI{90.0}{\degree}$. Across the mechanical frequency band
-($\omega > \SI{e-2}{\radian\per\second}$), the loop gain remains strictly below
-unity, peaking at $|G_1(j\omega)C(j\omega)|_{\max} = \num{0.3842}$
-($\SI{-8.31}{\decibel}$), so no upper gain or phase crossover occurs. A finite
-linear robustness measure is provided by the peak sensitivity
-$M_s = \max_\omega |[1 + G_1(j\omega)C(j\omega)]^{-1}| = \num{1.0355}$
-($\SI{0.30}{\decibel}$ at \SI{15.76}{\hertz}), corresponding to a minimum
-Nyquist distance to the critical point $-1 + j0$ of $1/M_s = \num{0.9657}$.
+Figure~\ref{fig:pid-nyquist} shows the return ratio $L(s)=G_1(s)C(s)$
+around the suspension-travel feedback loop in \texttt{quarter\_car.slx}.
+The road velocity is zero and the actuator follows the requested force
+(\texttt{ctrlMode}~1). The characteristic equation is $1+L(s)=0$.
+At low frequency the force-to-travel compliance tends to $1/k_s$, so the
+integrator gives $L(j\omega)\simeq K_i/(j\omega k_s)$. This accounts for the
+nearly vertical branches in the left panel and places the unity-gain crossing
+at approximately \SI{6.25e-5}{\radian\per\second}, with a phase margin of
+\SI{90.0}{\degree}. The default margin scan starts at
+\SI{e-2}{\radian\per\second} and therefore misses this crossing.
+
+The right panel isolates the mechanical frequency band. Both resonances
+produce loops inside the unit circle, with a peak loop magnitude of
+$\num{0.3842}$ ($\SI{-8.31}{\decibel}$). The force-to-travel transmission
+zero at \SI{3.656}{\hertz} brings the locus back to the origin between them.
+The dotted segment in the left panel measures the shortest distance to the
+critical point, $\min_\omega |1+L(j\omega)|=\num{0.9657}$ at
+\SI{15.76}{\hertz}. Its reciprocal gives the peak sensitivity
+$M_s=\num{1.0355}$ (\SI{0.30}{\decibel}). This bounds the amplification of
+a disturbance added at the travel output in the nominal linear loop.
+Section~\ref{sec:pid-simulink-study} examines actuator clipping and
+anti-windup recovery in the nonlinear model.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{fig_pid_simulink_nyquist.pdf}
+  \caption{Nominal unsaturated return ratio for suspension-travel feedback with
+    zero road input. The integral pole sends the low-frequency branches beyond
+    the left panel's vertical limits. Arrows in the mechanical band indicate
+    increasing positive frequency.}
+  \label{fig:pid-nyquist}
+\end{figure}
 
 \begin{table}[H]
   \centering
@@ -592,7 +611,7 @@ and simulation campaigns above:
   \item \textbf{Robustness and motivation for multivariable state feedback:}
         The Simulink loop maintains stability and consistent percentage
         rattle-space/settling improvements across $-\SI{20}{\percent}$ to
-        $+\SI{30}{\percent}$ sprung-mass variations ($M_s = \num{1.0355}$), but
+        $+\SI{30}{\percent}$ sprung-mass variations, but
         cannot simultaneously reduce suspension travel and body acceleration
         using travel measurement alone. Achieving simultaneous ride-comfort and
         handling gains requires feeding back absolute body velocity $\dot z_s$
