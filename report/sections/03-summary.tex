@@ -1,0 +1,39 @@
+\section{Controller design}
+\label{sec:control-strategies}
+\subsection{Filtered PID on travel}
+Only $e=-x_1$ is measured. With $T_f=\SI{10}{\milli\second}$, the controller requests
+\[
+ u_r=K_p e+I+K_d(e-v)/T_f,\quad T_f\dot v=e-v,\quad
+ \dot I=K_i e+(u-u_r)/T_{aw}.
+\]
+The actuator clips $u_r$ at $\pm\SI{2000}{\newton}$. Back-calculation with
+$T_{aw}=\SI{50}{\milli\second}$ feeds this difference back to the integrator.
+The best feasible bump candidate after 200 iterations had
+$(K_p,K_i,K_d)=(1.00029,1.03393,2627.65)$ in SI units.
+The search reached its iteration limit. The derivative term dominates and
+the two other gains are close to their lower bounds. All six poles lie in
+the left half-plane. The minimum phase margin is $90.0^\circ$ and the
+scan found no finite gain margin. The first $-3$ dB crossing of the
+reference transfer $L/(1+L)$ is only \SI{5.17e-5}{\radian\per\second}.
+This measures the slow integral response to a reference, while the road
+disturbance excites the mechanical modes (Appendix~\ref{sec:pid}).
+
+The shared cost weights the squared travel, body acceleration, dynamic
+tyre load and force by $[0.65,0.20,0.05,0.10]$ after dividing those signals
+by \SI{5}{\milli\metre}, \SI{1}{\metre\per\second\squared}, 15\% of static
+load and \SI{2000}{\newton}. The small travel scale rewards a reduction in
+relative motion even if the body accelerates more.
+\input{sections/03b-lqr}
+\subsection{Predictive control with explicit limits}
+Every \SI{10}{\milli\second}, MPC chooses ten free force values, predicts
+100 samples ahead and uses the LQR gain for the remaining moves. The
+Riccati terminal cost makes the first unconstrained move equal to LQR.
+On a \SI{10}{\milli\metre} bump, the relative differences in travel and
+acceleration are both below $10^{-9}$. Both controllers receive the same
+four states and neither has road preview.
+
+MPC bounds the free forces at \SI{2000}{\newton}. Travel and predicted
+tyre contact have penalised slacks. The nominal prediction targets at
+least 60\% of static load, but unmeasured road motion can drive the actual
+load lower. Appendix~\ref{sec:mpc} gives the constraints, solver timing,
+equivalence test and cost sensitivity.

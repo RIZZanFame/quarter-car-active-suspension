@@ -1,13 +1,7 @@
-% ---------------------------------------------------------------------------
-%  Chapter 3 -- Control strategy design and Simulink PID evaluation
-% ---------------------------------------------------------------------------
-\section{Design and development of three different control strategies}
-\label{sec:control-strategies}
-
-\subsection{Strategy 1: Proportional--Integral--Derivative (PID) Controller}
+\section{PID derivation and Simulink validation}
 \label{sec:pid}
 
-\subsubsection{Feedback structure, invariant zeros and road-disturbance response}
+\subsection{Feedback structure, invariant zeros and road-disturbance response}
 \label{sec:pid-application}
 
 The PID strategy uses suspension travel $y(t) = z_s(t) - z_u(t) = x_1(t)$ as its
@@ -129,7 +123,7 @@ $f_z = \SI{3.75}{\hertz}$ and inside the \SIrange{4}{8}{\hertz} human vertical
 vibration sensitivity band---damping rattle-space peaks at the body and wheel
 resonances comes with an unavoidable mid-band ride-comfort trade-off.
 
-\subsubsection{Implementable filtered PID and anti-windup}
+\subsection{Implementable filtered PID and anti-windup}
 \label{sec:pid-transfer-function}
 
 An ideal derivative term $K_d s$ is improper and amplifies high-frequency
@@ -170,7 +164,7 @@ $I(t)$ during derivative-induced clipping faster than the slow closed-loop
 integral pole can subsequently discharge it; Section~\ref{sec:pid-simulink-study}
 demonstrates and tunes this behaviour directly in Simulink.
 
-\subsubsection{Numerical tuning method}
+\subsection{Numerical tuning method}
 \label{sec:pid-tuning}
 
 The function \path{matlab/controllers/pid_design.m} tunes the gains using a
@@ -204,7 +198,7 @@ constrains positive-gain travel feedback to stiffen or damp relative motion
 only; the local search does not establish global optimality across unrestricted
 controller structures.
 
-\subsubsection{Selected gains, loop sensitivity and linear stability}
+\subsection{Selected gains, loop sensitivity and linear stability}
 \label{sec:pid-design-results}
 
 The search reached 200 iterations without convergence. The best feasible candidate gave the
@@ -296,7 +290,7 @@ anti-windup recovery in the nonlinear model.
   \end{tabular}
 \end{table}
 
-\subsubsection{Simulink architecture and four-mode cross-validation}
+\subsection{Simulink architecture and four-mode cross-validation}
 \label{sec:pid-simulink}
 
 The closed-loop system is implemented in \texttt{models/quarter\_car.slx}
@@ -374,7 +368,7 @@ equivalence up to solver interpolation tolerances.
   \end{tabular}
 \end{table}
 
-\subsubsection{Nominal bump and frequency-domain trade-off}
+\subsection{Nominal bump and frequency-domain trade-off}
 \label{sec:pid-nominal-results}
 
 On the shared nominal bump ($h = \SI{0.05}{\metre}$, $L = \SI{0.25}{\second}$,
@@ -453,7 +447,7 @@ over almost all of the \SIrange{1.4}{25}{\hertz} band excited by the
   \label{fig:pid-frequency}
 \end{figure}
 
-\subsubsection{Simulink saturation, anti-windup tuning and robustness analysis}
+\subsection{Simulink saturation, anti-windup tuning and robustness analysis}
 \label{sec:pid-simulink-study}
 
 To evaluate nonlinear actuator clipping and parameter sensitivity directly in
@@ -588,7 +582,7 @@ travel-heavy cost makes the PID give away road holding to save rattle space.
   \end{tabular}
 \end{table}
 
-\subsubsection{Conclusions from the Simulink PID simulation study}
+\subsection{Conclusions from the Simulink PID simulation study}
 \label{sec:pid-conclusions}
 
 Five engineering conclusions follow directly from the Simulink implementation
@@ -638,12 +632,10 @@ and simulation campaigns above:
         for the light \SI{320}{\kilogram} corner and cannot reduce suspension
         travel and body acceleration at the same time using travel measurement
         alone. This directly motivates the full-state LQR and the constrained
-        MPC developed in the remainder of this study, which see the tyre
+        MPC compared in Section~\ref{sec:comparison}, which see the tyre
         deflection and the body velocity and, in the MPC case, an explicit
         tyre-contact constraint.
 \end{enumerate}
 
-These results remain \textbf{in-sample} with respect to the nominal bump shape;
-out-of-sample band-limited random-road evaluation and like-for-like LQR and MPC
-comparisons in the shared test harness remain required before final controller
-selection.
+The nominal bump is the design input. Section~\ref{sec:comparison}
+compares all four configurations on independent road profiles.

@@ -38,7 +38,9 @@ was decided. Do not rewrite history — supersede an entry with a new one and se
 
 ---
 
-## Open points to confirm on 3 December
+**14 December numerical reference.** At 10 ms the shared discrete LQR gain is [90054.136, 5762.528, 80410.552, 169.348] for negative state feedback. The filtered PID uses Kp 1.00029, Ki 1.03393, Kd 2627.65, Tf 0.01 s and Taw 0.05 s. See the [full precision settings](../report/tables/baseline_design.csv) and [Q, N, R block matrix](../report/tables/baseline_cost.csv). With inactive constraints on the 10 mm bump, the base solver reproduced LQR with relative errors of 4.67e-11 in gain, 3.77e-11 in travel and 5.74e-11 in acceleration. The [separate course sweep](guides/comparison.md) leaves these defaults unchanged. See [pending approvals](REVIEW.md).
+
+## Open points from 3 December
 
 | # | Question | Owner | Due | Resolved in |
 |---|---|---|---|---|

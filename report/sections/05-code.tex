@@ -1,0 +1,36 @@
+\section{Code and reproduction}
+The following commands reproduce the common and controller-specific tables
+and figures from the repository root using MATLAB R2026b with Simulink.
+The comparison alone runs with base MATLAB using \texttt{run\_all(false)}.
+\begin{verbatim}
+addpath(genpath('matlab'), 'models', 'tests')
+validate_comparison()
+validate_controllers(true)
+T = run_all();
+\end{verbatim}
+
+For a single off-design test, design the controller once and change only
+the plant passed to \texttt{run\_test}. For example:
+\begin{verbatim}
+p = params();
+c = lqr_design(p);
+r = make_random_road(p, p.road.seed_eval);
+p.ms = 1.3*p.ms;
+p.static_load = (p.ms + p.mu)*p.g;
+log = run_test(c,r,p);
+m = compute_metrics(log,p);
+\end{verbatim}
+
+The file \texttt{comparison.csv} records the case, controller, window,
+speed, seed and mass for each row. \texttt{linear\_poles.csv} flags discrete
+poles separately. The controller-specific tables retain their original
+sample-average and last-threshold-exceedance conventions. The common
+tables integrate over time and report the following sample for recovery.
+This explains small RMS differences and a 1 ms timing offset.
+
+\begin{figure}[H]
+\centering\includegraphics[width=.96\linewidth]{fig_plant_locus.pdf}
+\caption{Analytic force-to-travel compliance and proportional-feedback
+root locus. Black crosses mark the plant poles and circles mark the zeros.
+Each sampled frequency is checked against the state-space resolvent.}
+\end{figure}

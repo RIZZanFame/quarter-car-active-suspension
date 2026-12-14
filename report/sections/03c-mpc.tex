@@ -5,7 +5,7 @@
 %  report/tables/mpc_*.csv. Plant, limits and cost: params.m only.
 % ---------------------------------------------------------------------------
 
-\subsection{Strategy 3: Model Predictive Control (MPC)}
+\section{Predictive control and cost sensitivity}
 \label{sec:mpc}
 
 The PID measures travel and uses the difference between requested and applied
@@ -22,7 +22,7 @@ new information is the limits: the actuator force
 $|u| \le \SI{2000}{\newton}$, the suspension travel $|x_1| \le \SI{80}{\milli\metre}$
 and the contact between tyre and road.
 
-\subsubsection{Structure and information used}
+\subsection{Structure and information used}
 
 The controller measures the full Rajamani state
 $x = [z_s - z_u,\ \dot z_s,\ z_u - z_r,\ \dot z_u]^T$ every sampling period and
@@ -32,7 +32,7 @@ words, the MPC does not see the bump coming. It reacts to it through the new
 state at every step, like the LQR. A preview version (with a camera that sees
 the road ahead) is a possible extension and is not part of this study.
 
-\subsubsection{Discretisation and sampling time}
+\subsection{Discretisation and sampling time}
 
 The MPC is an algorithm that runs on a computer, so it needs a discrete model.
 We discretise $(A, B)$ with a zero-order hold, because the actuator force is
@@ -53,7 +53,7 @@ and a faster sampling would double the number of steps for the same time
 horizon, and therefore the size of the optimisation problem at every step.
 Halving $T_s$ is the first thing to try if a faster processor is available.
 
-\subsubsection{Cost and LQR terminal cost}
+\subsection{Cost and LQR terminal cost}
 
 The stage cost is the same as the LQR one, $x^T Q x + u^T R u + 2 x^T N u$,
 with $Q$, $R$ and $N$ from \texttt{weights.m}. The cross term $N$ appears
@@ -70,7 +70,7 @@ we use the LQR law $u = -Kx$ after them, the finite problem and the infinite
 one have the same solution (Bellman's principle of optimality). In short,
 without active constraints the MPC \emph{is} the LQR, for any horizon.
 
-\subsubsection{Prediction and quadratic programme}
+\subsection{Prediction and quadratic programme}
 
 We use $N_c = 10$ free moves and a prediction horizon of $N_p = 100$ steps
 (\SI{1}{\second}). One second is longer than the period of the body mode
@@ -90,7 +90,7 @@ later with the new measured state (receding horizon). This is like driving
 while looking \SI{100}{\metre} ahead: we plan the whole path, but we turn the
 wheel only for the present moment.
 
-\subsubsection{Constraints}
+\subsection{Constraints}
 
 The constraints are linear in $U$, so the problem stays a quadratic programme
 (QP):
@@ -178,7 +178,7 @@ The gain is large: the travel term alone asks the full \SI{2000}{\newton} at a
 travel of only \SI{2.2}{\centi\metre}. This is the effect of the \SI{5}{\milli\metre} travel scale
 of the shared cost, and it explains most of the results below.
 
-\subsubsection{Check of equivalence with the LQR}
+\subsection{Check of equivalence with the LQR}
 
 In the original run, the gain of the
 unconstrained MPC (first row of $H^{-1}F$) and the discrete LQR gain differ by
@@ -197,7 +197,7 @@ solver reproduced all three errors below $10^{-9}$.
   \label{fig:mpc-equivalence}
 \end{figure}
 
-\subsubsection{Simulink implementation}
+\subsection{Simulink implementation}
 
 The model \texttt{quarter\_car\_mpc.slx} contains the plant as a state-space
 block with inputs $[u;\ \dot z_r]$, a zero-order hold at $T_s$, a MATLAB Function
@@ -208,7 +208,7 @@ acceleration, force). It is integrated with fixed-step \texttt{ode4} at
 with the MATLAB loop on the nominal and on the \SI{10}{\centi\metre} bump: the
 relative difference is zero in travel, acceleration and force.
 
-\subsubsection{Nominal bump}
+\subsection{Nominal bump}
 
 With the shared cost the active suspension is aggressive already on the
 \SI{5}{\centi\metre} bump: the LQR asks \SI{2494}{\newton} and is clipped for
@@ -254,7 +254,7 @@ comfort.
   \label{fig:mpc-bump}
 \end{figure}
 
-\subsubsection{Saturation test: \SI{10}{\centi\metre} bump}
+\subsection{Saturation test: \SI{10}{\centi\metre} bump}
 
 This is the key test for the MPC, because here the limits matter
 (Table~\ref{tab:mpc-saturation}, Figure~\ref{fig:mpc-saturation}). The result
@@ -310,7 +310,7 @@ for the PID results (\texttt{pid\_design.m}, \texttt{run\_simulink\_pid.m},
 \texttt{PID\_Group.m}), so the tyre-contact numbers of the three controllers can
 be compared directly.
 
-\subsubsection{Robustness to the sprung mass}
+\subsection{Robustness to the sprung mass}
 
 We change the sprung mass to $0.8\,m_s$ and $1.3\,m_s$ in the plant and keep
 the controllers designed for the nominal mass (Table~\ref{tab:mpc-mass}). The
@@ -341,7 +341,7 @@ controllers, because the same force acts on a smaller mass.
   \end{tabular}
 \end{table}
 
-\subsubsection{Results with a second cost (Bryson)}
+\subsection{Results with a second cost (Bryson)}
 \label{sec:mpc-cost}
 
 The shared cost asks for a very small travel (scale \SI{5}{\milli\metre}), and
@@ -404,7 +404,7 @@ the bump stop for a hard push on the passengers.
   \label{fig:mpc-cost}
 \end{figure}
 
-\subsubsection{Irregular road, with and without random bumps}
+\subsection{Irregular road, with and without random bumps}
 
 The bumps above are single events at the limits. The irregular road tests the
 normal driving. The profile comes from \texttt{make\_random\_road.m}: 30 seconds
@@ -472,7 +472,7 @@ when the bumps are large.
   \label{fig:mpc-road}
 \end{figure}
 
-\subsubsection{Computation time}
+\subsection{Computation time}
 
 The original MATLAB R2026b run timed 2002 QP solves on the two bumps
 (\texttt{mpc\_timing.csv}). The mean was \SI{0.20}{\milli\second}, the 99th
@@ -480,7 +480,7 @@ percentile was \SI{0.54}{\milli\second} and the maximum was
 \SI{1.2}{\milli\second}. These observations cover the solver call only.
 They do not establish a worst-case execution time on a vehicle controller.
 
-\subsubsection{Conclusions from the MPC study}
+\subsection{Conclusions from the MPC study}
 
 \begin{enumerate}[nosep]
   \item When no limit is active the MPC gives exactly the LQR (gain difference

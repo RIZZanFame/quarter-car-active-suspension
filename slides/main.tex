@@ -1,0 +1,79 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,graphicx}
+\definecolor{ink}{HTML}{102C47}
+\definecolor{accent}{HTML}{006E65}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{\hfill\color{accent}\footnotesize\insertframenumber\hspace{6mm}\vspace{3mm}}
+\graphicspath{{../report/figures/}}
+\newcommand{\evidence}[3]{%
+\begin{frame}{#1}
+\begin{columns}[c,onlytextwidth]
+\begin{column}{.305\textwidth}
+\raggedright\large #2
+\end{column}
+\begin{column}{.675\textwidth}
+\centering\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{#3}
+\end{column}
+\end{columns}
+\end{frame}}
+\begin{document}
+\begin{frame}[plain]
+\includegraphics[height=1.35cm]{tongji_emblem.png}\par
+\vspace{5mm}
+{\large Tongji University \quad Fundamentals of Control Engineering}\par
+\vspace{8mm}
+{\Huge\bfseries Active quarter-car suspension}\par
+\vspace{4mm}
+{\Large\color{accent} How much suspension travel can we save\\without making the ride worse?}\par
+\vfill
+{\small Quarter-car project team \hfill December 2026}
+\end{frame}
+
+\evidence{The body and wheel resonate at different frequencies}
+{The 400 kg body mode is near \textbf{1.10 Hz} and the 50 kg wheel mode is near \textbf{11.50 Hz}.}
+{fig_quarter_car_rajamani.png}
+
+\evidence{Each controller sees the same road}
+{At 20 m/s, the \textbf{480 m} course takes 24 seconds and includes a broad hump, paired bumps, a pothole and two roughness levels.}
+{fig_course.pdf}
+
+\evidence{PID feedback uses suspension travel alone}
+{With a 10 ms derivative filter and 50 ms anti-windup tracking time, the minimum phase margin is \textbf{90 degrees}.}
+{fig_pid_simulink_nyquist.pdf}
+
+\evidence{PID reduces travel but raises body acceleration}
+{On the 50 mm bump, PID cuts RMS travel by \textbf{23\%} while increasing RMS body acceleration by \textbf{80\%}.}
+{fig_pid_bump_comparison.pdf}
+
+\evidence{LQR trades travel for comfort}
+{Doubling the acceleration weight reduces tuning-course RMS acceleration from \textbf{1.33 to 1.07 m/s$^2$} and costs 1.3 mm of peak travel.}
+{fig_lqr_tuning.pdf}
+
+\evidence{The best controller depends on frequency}
+{Near 1.10 Hz, LQR lowers acceleration gain by \textbf{45\%}, but near 3.75 Hz every active design amplifies acceleration.}
+{fig_freq_bode_all.pdf}
+
+\evidence{Without active constraints, MPC matches LQR}
+{On the 10 mm bump, the two controllers share the same cost and their relative response differences are below \textbf{$10^{-9}$}.}
+{fig_mpc_equivalence.pdf}
+
+\evidence{Predicting tyre load changes the control decision}
+{On the 50 mm bump, MPC raises minimum load from \textbf{245 to 1184 N} relative to clipped LQR, using 3.5 mm more travel.}
+{fig_bump_metrics.pdf}
+
+\evidence{Passive gives the smoothest ride on the mixed course}
+{After individual tuning, LQR and MPC reach \textbf{1.11 m/s$^2$} RMS at 20 m/s, against \textbf{0.88} for passive.}
+{fig_course_tuning.pdf}
+
+\evidence{Changing the mass changes the ride}
+{With fixed gains, passive gives the lowest RMS acceleration on the irregular road at \textbf{320, 400 and 520 kg}.}
+{fig_mass_uncertainty.pdf}
+
+\evidence{The 100 mm bump exposes a contact limit}
+{All three active controllers predict contact loss, so we need a model that allows the tyre to leave the road before judging this case.}
+{fig_saturation_all.pdf}
+\end{document}

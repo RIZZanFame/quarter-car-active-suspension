@@ -53,8 +53,7 @@ as a validation cross-check: the two must agree on poles and on every validation
 
 ## Validation targets
 
-Check these before the 6 Dec gate, then record the measured values in the report (§2) and a note in
-`docs/MEETINGS.md`.
+These checks use the D23 working parameters. See the [verification record](../../docs/REVIEW.md).
 
 | Check | Expected | Tolerance |
 |---|---|---|
@@ -69,6 +68,13 @@ Measured on 13 December 2026 with `validate_plant` (parameters of `params.m` v2.
 1.1011 Hz with $\zeta$ = 0.319, wheel mode 11.5021 Hz with $\zeta$ = 0.281, force-to-travel zeros at
 3.751 Hz, and the two formulations agree on poles and transfer functions to $8\times10^{-15}$. Every
 modal check is inside the 2 % tolerance.
+
+At 400 kg the [common passive baseline](../../report/tables/comparison.csv) gives the following results. The input pair (A, B) has controllability rank 4.
+
+| Road | RMS body acceleration (m/s²) | Peak absolute travel (mm) | Minimum contact load (N) |
+|---|---:|---:|---:|
+| 50 mm bump, 10 s | 0.49745 | 37.417 | 2550.35 |
+| Irregular, 30 s, seed 20261220 | 1.30921 | 33.774 | 1229.64 |
 
 Useful commands: `eig(A)`, `damp(A)`, `tzero(ss(A,B,C_travel,0))`, `bode(...)`, pole map.
 Uncoupled estimates for sanity: `sqrt(ks/ms)/(2*pi)` ≈ 1.13 Hz and `sqrt((ks+kt)/mu)/(2*pi)` ≈ 11.7 Hz — the

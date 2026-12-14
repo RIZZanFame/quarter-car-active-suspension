@@ -81,3 +81,12 @@ only (fixes, no new scope).
 - [ ] P1: ask the lecturer the open points O2–O5 and O7, and brief the group on the official brief.
 - [ ] P3: check MATLAB/Simulink/MPC Toolbox licences and record in DECISIONS.md.
 - [ ] All: accept the GitHub collaborator invitation, clone, run `params()`.
+
+## 14 December 2026 · Repository verification
+
+This entry records test results only. The calendar above lists planned meetings.
+
+- **Integration (#12).** Filtered PID, discrete LQR and constrained MPC ran through the same logging interface as passive. Closed-loop linear poles passed stability checks. The MPC linear check describes inactive constraints.
+- **Nominal comparison (#19).** The bump, irregular-road and frequency studies are in the [comparison exports](../report/tables/). A clean run reproduced the 473 common rows and passed all 24 CSV checks.
+- **Draft (#26).** The report builds with 12 main pages plus appendices. The presentation has 12 slides. The timed rehearsal remains scheduled for 28 December.
+- **Pending.** See [the review record](REVIEW.md) for approvals and independent checks still needed.

@@ -1,8 +1,23 @@
 # Quarter-car active suspension
 
-This Tongji University control engineering project studies how actuator feedback affects ride comfort, suspension travel and tyre loading in a two-degree-of-freedom quarter car. It compares passive suspension with filtered PID, discrete LQR and constrained MPC on a raised-cosine bump. The LQR and MPC studies also cover irregular roads, changes in sprung mass and actuator saturation.
+This Tongji University control engineering project studies how actuator feedback affects ride comfort, suspension travel and tyre loading in a two-degree-of-freedom quarter car. It compares passive suspension with filtered PID, discrete LQR and constrained MPC on a raised-cosine bump. All four configurations also run on an irregular road and a 480 m mixed course with speed and mass variations.
 
 The current simulations use a 400 kg sprung mass, a 50 kg unsprung mass and a common quadratic cost from [params.m](matlab/params.m). These are the working values from [D23 and D24](docs/DECISIONS.md), pending team confirmation. Results from the earlier 300/60 kg plant cannot be compared directly.
+
+## Reproduce the comparison
+
+From the repository root, run the following in a fresh MATLAB R2026b session with Simulink.
+
+```matlab
+addpath(genpath('matlab'), 'models', 'tests')
+validate_comparison()
+validate_controllers(true)
+T = run_all();
+```
+
+Use `run_all(false)` for just the shared comparison in base MATLAB. The default also regenerates the detailed PID, Simulink, MPC and cost-sensitivity studies. Exports overwrite the report tables and simulation figures, so use a clean clone for verification. Run `python3 tests/check_exports.py` in the shell afterwards to compare all 24 CSVs and the generated LaTeX rows against Git. Solver times depend on the host. Vector PDFs can differ at the byte level even with identical data.
+
+[Review and outstanding actions](docs/REVIEW.md) · [Comparison data](report/tables/comparison.csv) · [Study protocol](docs/guides/comparison.md) · [Report source](report/main.tex) · [Presentation](slides/main.pdf)
 
 ## Verify the checkout
 
@@ -65,15 +80,15 @@ The first two checks require base MATLAB. The Simulink check compares the Rajama
 | [matlab/params.m](matlab/params.m) | Shared masses, stiffnesses, damping, force limit, road settings and controller tuning settings |
 | [matlab/plant/](matlab/plant/) | State equations, sign conventions and validation of the two plant formulations |
 | [matlab/controllers/](matlab/controllers/) and [matlab/roads/](matlab/roads/) | Controller design, report studies and road inputs |
-| [tests/](tests/) | Controller regressions and the sampled LQR/MPC simulation loop |
-| [matlab/metrics/](matlab/metrics/) and [matlab/plots/](matlab/plots/) | Interfaces reserved for the common comparison |
+| [tests/](tests/) | Shared simulation, tuning sweep, frequency study and regression checks |
+| [matlab/metrics/](matlab/metrics/) and [matlab/plots/](matlab/plots/) | Time-weighted metrics, generated report rows and comparison plots |
 | [results/](results/) | Local simulation outputs |
 | [report/](report/) | Technical report, build instructions, figures and tables |
-| [docs/](docs/) and [slides/](slides/) | Course requirements, work plan, decisions and presentation outline |
+| [docs/](docs/) and [slides/](slides/) | Course requirements, work plan, decisions and presentation |
 
 Edit the diagram layout in [build_simulink_model.m](models/build_simulink_model.m) and run `build_simulink_model()` to regenerate the saved model. The [technical report](report/main.tex) builds with `latexmk -pdf main.tex` from the report directory.
 
-The common `run_all` and `run_test` interfaces are still scaffolds. The commands above reproduce the current studies. A common independent-road comparison including PID is still pending.
+Build the [slides](slides/main.tex) with the same command from `slides/`. The [review checklist](docs/REVIEW.md) separates the simulation results from approvals and submission tasks.
 
 ## Project records
 
