@@ -32,8 +32,10 @@ feedback, allmargin, or Optimization Toolbox functions.
 ## Controller and tuning
 
 Controller: Kp + Ki/s + Kd*s/(Tf*s+1). Saturation is applied to the requested
-force. Back-calculation anti-windup adds (u_applied-u_requested)/Taw to the
-integral-force derivative. Tf, Taw, gain bounds, objective weights, and
+force. Back-calculation anti-windup adds the integral's share of
+(u_applied-u_requested)/Taw to the integral-force derivative. The share
+excludes the excess that P and D would cause alone (pid_antiwindup.m), because
+the derivative can reach the limit by itself. Tf, Taw, gain bounds, objective weights, and
 normalization scales are defined in params.m.
 
 The local fminsearch run stopped at 200 iterations. The selected feasible gains

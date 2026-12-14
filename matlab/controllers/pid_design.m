@@ -123,11 +123,13 @@ d.controllerStates = state(:, 5:6);
     function dx = rhs(time, x)
         zr_now = interp1(road.t, road.zr, time, 'linear', 0);
         e = -model.C(1, :) * x(1:4);
-        requested = c.Kp * e + x(5) + (c.Kd / c.Tf) * (e - x(6));
+        pd = c.Kp * e + (c.Kd / c.Tf) * (e - x(6));
+        requested = pd + x(5);
         applied = max(-model.Fmax, min(model.Fmax, requested));
         integral_dot = c.Ki * e;
         if antiwindup
-            integral_dot = integral_dot + (applied - requested) / cfg.Taw;
+            integral_dot = integral_dot + ...
+                pid_antiwindup(pd, x(5), model.Fmax, cfg.Taw);
         end
         dx = [model.A * x(1:4) + model.B * applied + model.E * zr_now; ...
             integral_dot; (e - x(6)) / c.Tf];

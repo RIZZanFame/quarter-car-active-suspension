@@ -17,12 +17,16 @@ We measure $x_1$ and set the reference travel to zero. The error is
 $e=-x_1$. With a derivative filter time $T_f=\SI{10}{\milli\second}$,
 we denote the filtered error by $q$ and the requested force by $u_r$.
 \[
- u_r=K_p e+I+K_d(e-q)/T_f,\quad T_f\dot q=e-q,\quad
- \dot I=K_i e+(u-u_r)/T_{aw}.
+ u_r=v+I,\quad v=K_p e+K_d(e-q)/T_f,\quad T_f\dot q=e-q,
+\]
+\[
+ \dot I=K_i e+\bigl[(u-u_r)-(\operatorname{sat}(v)-v)\bigr]/T_{aw}.
 \]
 We limit the applied force $u$ to $\pm\SI{2000}{\newton}$. When the
-actuator saturates, the difference $u-u_r$ changes the integral term
-through back-calculation with $T_{aw}=\SI{50}{\milli\second}$.
+actuator saturates, back-calculation with $T_{aw}=\SI{50}{\milli\second}$
+corrects the integral term. It uses only the part of the excess $u-u_r$
+that the integral causes, because the derivative term $v$ can reach the
+limit on its own.
 
 The search stopped at 200 iterations without converging. The best feasible
 gains were $(K_p,K_i,K_d)=(1.00029,1.03393,2627.65)$ in SI units. The first

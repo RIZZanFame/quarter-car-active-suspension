@@ -142,11 +142,12 @@ predict the subsequent free flight or recontact.
 held fixed. Passive gives the lowest RMS acceleration at each mass.}
 \end{figure}
 
-On the 100 mm stress bump, PID, LQR and MPC respectively spend 1.53\%,
+On the 100 mm stress bump, PID, LQR and MPC respectively spend 1.21\%,
 2.40\% and 0.70\% of the window at the force limit. Their acceleration
-recovery times are 0.646, 0.630 and 0.630 s. Disabling PID back-calculation
-reduces the measured recovery time to 0.472 s in this case. The nominal
-tracking constant therefore deserves further study. All three active
+recovery times are 0.472, 0.630 and 0.630 s. Disabling PID back-calculation
+leaves the PID result unchanged to the digits shown. The derivative term
+causes the clipping and the integral force stays negligible, so there is no
+windup to correct. All three active
 responses predict contact loss, so these times describe the linear
 simulation only.
 

@@ -200,7 +200,13 @@ add_block('simulink/Math Operations/Sum', [subsystem, '/Integral Input'], ...
 add_block('simulink/Continuous/Integrator', [subsystem, '/Integral Force'], ...
     'InitialCondition', '0', 'Position', [575, 220, 625, 260]);
 add_block('simulink/Math Operations/Sum', [subsystem, '/Saturation Mismatch'], ...
-    'Inputs', '-+', 'IconShape', 'rectangular', 'Position', [725, 330, 760, 390]);
+    'Inputs', '-++-', 'IconShape', 'rectangular', 'Position', [725, 320, 760, 400]);
+% The excess that P + D would cause alone must not charge the integrator.
+add_block('simulink/Math Operations/Sum', [subsystem, '/PD Request'], ...
+    'Inputs', '++', 'IconShape', 'rectangular', 'Position', [515, 435, 545, 485]);
+add_block('simulink/Discontinuities/Saturation', [subsystem, '/PD Limit'], ...
+    'UpperLimit', 'p.force_max', 'LowerLimit', '-p.force_max', ...
+    'Position', [640, 445, 715, 485]);
 add_block('simulink/Math Operations/Gain', [subsystem, '/Back Calculation'], ...
     'Gain', 'double(ctrlMode == 2) / slTaw', ...
     'Position', [515, 340, 635, 380]);
@@ -237,6 +243,16 @@ tap(subsystem, 'Force Request', 1, 790, 'Requested Force Log', 1);
 tap(subsystem, 'Force Request', 1, 810, 'Saturation Mismatch', 1);
 tap(subsystem, 'Actuator Limit', 1, 940, 'Saturation Mismatch', 2);
 tap(subsystem, 'Applied Force Select', 1, 1035, 'Applied Force Log', 1);
+tap(subsystem, 'Proportional', 1, 445, 'PD Request', 1);
+tap(subsystem, 'Filtered Derivative', 1, 435, 'PD Request', 2);
+connect(subsystem, 'PD Request', 1, 'PD Limit', 1);
+connect(subsystem, 'PD Limit', 1, 'Saturation Mismatch', 4, 790);
+% Carry the unclipped P + D force below its limiter to the mismatch sum.
+pdPorts = get_param([subsystem, '/PD Request'], 'PortHandles');
+sumPorts = get_param([subsystem, '/Saturation Mismatch'], 'PortHandles');
+origin = get_param(pdPorts.Outport(1), 'Position');
+finish = get_param(sumPorts.Inport(3), 'Position');
+add_line(subsystem, [590, origin(2); 590, 525; 820, 525; 820, finish(2); finish]);
 connect(subsystem, 'Saturation Mismatch', 1, 'Back Calculation', 1);
 connect(subsystem, 'Back Calculation', 1, 'Integral Input', 2, 455);
 end

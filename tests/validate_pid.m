@@ -56,6 +56,14 @@ assert(max(abs(withoutAW.u)) <= pDemo.force_max + 1e-9);
 assert(max(abs(withAW.u)) <= pDemo.force_max + 1e-9);
 assert(all(isfinite(withoutAW.outputs), 'all'));
 assert(all(isfinite(withAW.outputs), 'all'));
+assert(max(abs(withAW.controllerStates(:, 1))) < 1, ...
+    'Derivative clipping must not load the integral force.');
+% No saturation, integral windup, and derivative clipping with either sign of I.
+assert(pid_antiwindup(1000, 500, 2000, 0.05) == 0);
+assert(abs(pid_antiwindup(1000, 1500, 2000, 0.05) + 500 / 0.05) < 1e-6);
+assert(abs(pid_antiwindup(3000, 100, 2000, 0.05) + 100 / 0.05) < 1e-6);
+assert(abs(pid_antiwindup(3000, -100, 2000, 0.05) - 100 / 0.05) < 1e-6);
+assert(pid_antiwindup(3000, 0, 2000, 0.05) == 0);
 
 res = struct('pass', true, 'gains', [ctrl.Kp, ctrl.Ki, ctrl.Kd], ...
     'poles', ctrl.poles, 'margins', ctrl.margins, ...

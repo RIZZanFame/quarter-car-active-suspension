@@ -90,7 +90,10 @@ motion alone.
   \caption{Quarter-car filtered-PID regulation structure matching
   Equations~\eqref{eq:superposition}--\eqref{eq:back-calculation}, including
   road-disturbance superposition $Y(s)=G_1(s)U(s)+G_2(s)Z_r(s)$, actuator
-  saturation $\pm F_{\max}$ and back-calculation anti-windup $1/T_{aw}$.}
+  saturation $\pm F_{\max}$ and back-calculation anti-windup $1/T_{aw}$. The
+  anti-windup path is simplified: the excess that the proportional and
+  derivative terms would cause alone is subtracted first, as in
+  Equation~\eqref{eq:back-calculation}.}
   \label{fig:quarter-car-feedback}
 \end{figure}
 
@@ -148,20 +151,26 @@ MATLAB and Simulink.
 
 \begin{align}
   \dot q &= \frac{e - q}{T_f}, \\
-  u_r &= K_p e + I + \frac{K_d}{T_f}(e - q), \\
+  v &= K_p e + \frac{K_d}{T_f}(e - q), \qquad u_r = v + I, \\
   u &= \operatorname{sat}(u_r)
        = \max\!\left(-F_{\max},\min(F_{\max},u_r)\right), \\
-  \dot I &= K_i e + \frac{u - u_r}{T_{aw}}.
+  \dot I &= K_i e + \frac{(u - u_r) - (\operatorname{sat}(v) - v)}{T_{aw}}.
   \label{eq:back-calculation}
 \end{align}
 When the actuator can deliver the force requested, $u=u_r$ and only
-$K_i e$ changes the integral force. When it saturates, the difference
-$u-u_r$ feeds back into the integrator \citep{astrom2006}. For example,
-a force error of \SI{100}{\newton} with $T_{aw}=\SI{0.05}{\second}$
-contributes \SI{2000}{\newton\per\second} to $\dot I$. Once the
-actuator leaves saturation this contribution disappears. How quickly
-the remaining offset decays depends on the integral action. We test
-that directly in Section~\ref{sec:pid-simulink-study}.
+$K_i e$ changes the integral force. The usual back-calculation feeds the
+whole difference $u-u_r$ into the integrator \citep{astrom2006}. Our
+controller is almost a filtered damper, so the derivative term alone can
+exceed the limit. The usual rule would then load the integrator with an
+error it did not cause, and the slow integral pole would keep that offset
+for hours. We therefore subtract $\operatorname{sat}(v)-v$, the excess that
+the proportional and derivative terms would cause without the integral.
+
+When $|v|\le F_{\max}$ this reduces to the usual rule. For example, if the
+integral alone is responsible for an excess of \SI{100}{\newton},
+$T_{aw}=\SI{0.05}{\second}$ contributes \SI{-2000}{\newton\per\second} to
+$\dot I$. When $v$ saturates by itself, the correction can only return $I$
+towards zero. We test the effect in Section~\ref{sec:pid-simulink-study}.
 
 \subsection{Numerical tuning method}
 \label{sec:pid-tuning}
@@ -352,12 +361,12 @@ equivalence up to solver interpolation tolerances.
       $|\Delta F_t|_{\max}$ (\si{\newton}) &
       $|\Delta u|_{\max}$ (\si{\newton}) \\
     \midrule
-    Passive (\texttt{ctrlMode 0}) & \num{2.97e-6} & \num{3.79e-4} & \num{0.352} & \num{0} \\
-    PID unlimited (\texttt{ctrlMode 1}) & \num{1.68e-6} & \num{4.15e-4} & \num{0.352} & \num{0.0890} \\
-    PID limited + AW (\texttt{ctrlMode 2}) & \num{2.50e-6} & \num{4.15e-4} & \num{0.240} & \num{0.0985} \\
-    PID limited, no AW (\texttt{ctrlMode 3}) & \num{2.50e-6} & \num{4.15e-4} & \num{0.240} & \num{0.0985} \\
-    Reduced limit + AW ($F_{\max}=\SI{484.71}{\newton}$) & \num{2.66e-6} & --- & --- & \num{0.0889} \\
-    Reduced limit, no AW ($F_{\max}=\SI{484.71}{\newton}$) & \num{2.30e-6} & --- & --- & \num{0.166} \\
+    Passive (\texttt{ctrlMode 0}) & \num{2.66e-6} & \num{3.40e-4} & \num{0.349} & \num{0} \\
+    PID unlimited (\texttt{ctrlMode 1}) & \num{3.14e-6} & \num{8.03e-4} & \num{0.505} & \num{0.169} \\
+    PID limited + AW (\texttt{ctrlMode 2}) & \num{2.40e-6} & \num{6.14e-4} & \num{0.576} & \num{0.129} \\
+    PID limited, no AW (\texttt{ctrlMode 3}) & \num{2.40e-6} & \num{6.14e-4} & \num{0.576} & \num{0.129} \\
+    Reduced limit + AW ($F_{\max}=\SI{484.71}{\newton}$) & \num{2.22e-6} & --- & --- & \num{0.101} \\
+    Reduced limit, no AW ($F_{\max}=\SI{484.71}{\newton}$) & \num{1.96e-6} & --- & --- & \num{0.164} \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -448,19 +457,19 @@ spends 1.86\% of the window at its limit. RMS force is \SI{86.40}{\newton}
 and RMS travel is \SI{5.003}{\milli\metre}. The integral gain is so small
 that very little error accumulates.
 
-With $T_{aw}=\SI{0.05}{\second}$ we obtain the opposite of the intended
-effect. The derivative term requests a large force, the actuator clips
-it and the difference rapidly changes $I$. After clipping ends, the
-integral pole has a time constant of about \SI{19000}{\second}. At
-10 s we still have \SI{267.6}{\newton} of integral force. RMS force
-rises to \SI{265.97}{\newton} and RMS travel to
-\SI{13.39}{\milli\metre}.
+Back-calculation leaves these results unchanged to the digits shown. The
+final integral force stays below \SI{0.01}{\newton} with either
+$T_{aw}=\SI{0.05}{\second}$ or \SI{2}{\second}. The derivative term causes
+the clipping, so Equation~\eqref{eq:back-calculation} assigns almost none
+of the excess to the integral.
 
-Increasing $T_{aw}$ to \SI{2}{\second} reduces the residual to
-\SI{37.91}{\newton}. RMS force falls to \SI{95.75}{\newton}, RMS travel
-to \SI{5.330}{\milli\metre} and RMS body acceleration is
-\SI{0.6370}{\metre\per\second\squared}. We would check the tracking time
-again if we changed $K_i$. The small integral gain is central to this result.
+This separation matters for a controller with so little integral action.
+If we fed the whole difference $u-u_r$ into the integrator, the same test
+with $T_{aw}=\SI{0.05}{\second}$ would end with \SI{267.6}{\newton} of
+integral force, and the time constant of about \SI{19000}{\second} would
+hold it there. A slower $T_{aw}$ would only reduce that offset. We would
+check the tracking time again if we raised $K_i$ enough for the integral
+to cause saturation.
 
 \begin{figure}[H]
   \centering
@@ -468,7 +477,7 @@ again if we changed $K_i$. The small integral gain is central to this result.
   \caption{Simulink saturation and anti-windup response at reduced actuator
   authority ($F_{\max} = \SI{484.71}{\newton}$), comparing \texttt{ctrlMode~1}
   (unlimited), \texttt{ctrlMode~3} (no anti-windup), nominal \texttt{ctrlMode~2}
-  ($T_{aw} = \SI{0.05}{\second}$) and tuned \texttt{ctrlMode~2}
+  ($T_{aw} = \SI{0.05}{\second}$) and slower \texttt{ctrlMode~2}
   ($T_{aw} = \SI{2.0}{\second}$). The bottom panel shows the logged Simulink
   integrator state $I(t)$.}
   \label{fig:pid-simulink-saturation}
@@ -490,8 +499,8 @@ again if we changed $K_i$. The small integral gain is central to this result.
     \midrule
     Unlimited & \num{4.115} & \num{0.8941} & \num{191.96} & \num{0} & \num{0} \\
     Limited, no AW & \num{5.003} & \num{0.6377} & \num{86.40} & \num{1.86} & \num{-0.004} \\
-    AW, $T_{aw}=\SI{0.05}{\second}$ & \num{13.385} & \num{0.6110} & \num{265.97} & \num{3.14} & \num{267.6} \\
-    AW, $T_{aw}=\SI{2.0}{\second}$ & \num{5.330} & \num{0.6370} & \num{95.75} & \num{1.85} & \num{37.91} \\
+    AW, $T_{aw}=\SI{0.05}{\second}$ & \num{5.003} & \num{0.6377} & \num{86.40} & \num{1.86} & \num{-0.006} \\
+    AW, $T_{aw}=\SI{2.0}{\second}$ & \num{5.003} & \num{0.6377} & \num{86.40} & \num{1.86} & \num{-0.004} \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -515,7 +524,7 @@ changes from \SI{1296}{\newton} at 40 mm to \SI{-213}{\newton} at 60 mm.
 Linear interpolation gives a zero crossing near 57 mm. The first sampled
 bump that saturates the actuator is 60 mm. Finer steps would be needed
 to resolve the order of these two events. The linear calculation reaches
-the travel envelope near 103 mm, well beyond its contact range. For
+the travel envelope near 107 mm, well beyond its contact range. For
 passive suspension the corresponding travel and contact thresholds
 are about 107 and 118 mm.
 

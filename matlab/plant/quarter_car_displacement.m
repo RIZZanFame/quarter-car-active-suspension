@@ -34,10 +34,12 @@ function out = quarter_car_displacement(p)
 %   DIFFERENCE FROM THE EARLIER DRAFT (model1.m, 29 October 2026)
 %   The draft built the dynamic tyre load as
 %       C(3,:) = [0 0 -kt 0],  D(3,:) = [0 kt]
-%   which evaluates to -kt*(zu - zr): the output carried the wrong sign. The
-%   tyre load is defined here as the positive compression force
-%       dFt = kt*(zu - zr),
-%   i.e. C(3,:) = [0 0 kt 0] and D(3,:) = [0 -kt]. The state matrices of the
+%   which evaluates to -kt*(zu - zr), the increment in tyre compression. That
+%   sign was physically valid. The output here uses the opposite convention,
+%       dFt = kt*(zu - zr) = kt*x3,
+%   i.e. C(3,:) = [0 0 kt 0] and D(3,:) = [0 -kt], to match the Rajamani
+%   tyre state x3. It is positive when the tyre extends and unloads, so the
+%   total contact load is static_load - dFt. The state matrices of the
 %   draft are otherwise unchanged, and they are identical to the matrices that
 %   the report derives in the displacement notation (report section 3.1.3,
 %   equations (18)-(21)).
@@ -75,7 +77,7 @@ E = [0; 0; 0; kt/mu];
 % --- outputs --------------------------------------------------------------
 %   travel       = zs - zu
 %   body accel   = zs_ddot (Ca and Da, never a numerical derivative)
-%   dynamic load = kt*(zu - zr)
+%   dynamic load = kt*(zu - zr), positive when the tyre unloads
 C = [1, 0, -1, 0
      A(2, :)
      0, 0, kt, 0];

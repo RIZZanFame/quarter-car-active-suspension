@@ -8,7 +8,7 @@ function study = run_simulink_pid()
 %     2. Actuator-saturation and back-calculation anti-windup study under
 %        reduced actuator authority (Fmax = 0.25 * max|u_lin|),
 %        comparing ctrlMode 1 (unlimited), ctrlMode 3 (no AW), ctrlMode 2
-%        with nominal Taw = 0.05 s, and ctrlMode 2 with tuned Taw = 2.0 s
+%        with nominal Taw = 0.05 s, and ctrlMode 2 with slower Taw = 2.0 s
 %        to expose the internal Simulink integrator state I(t).
 %     3. Parametric sprung-mass robustness sweep (0.8*ms, 1.0*ms, 1.3*ms)
 %        with frozen nominal PID gains (ctrlMode 0 vs ctrlMode 2).
@@ -83,7 +83,7 @@ satConfigs = { ...
     1, struct('ctrl', ctrl, 'force_max', fSat), 'PID unlimited (ctrlMode 1)'; ...
     3, struct('ctrl', ctrl, 'force_max', fSat), 'PID limited, no AW (ctrlMode 3)'; ...
     2, struct('ctrl', ctrl, 'force_max', fSat, 'Taw', 0.05), 'PID limited + AW, Taw = 0.05 s (ctrlMode 2)'; ...
-    2, struct('ctrl', ctrl, 'force_max', fSat, 'Taw', 2.00), 'PID limited + AW, Taw = 2.0 s (tuned)'};
+    2, struct('ctrl', ctrl, 'force_max', fSat, 'Taw', 2.00), 'PID limited + AW, Taw = 2.0 s (ctrlMode 2)'};
 
 satRuns = cell(1, size(satConfigs, 1));
 satRows = [];
@@ -268,7 +268,7 @@ shortNames = { ...
     'Unlimited PID (ctrlMode 1)', ...
     'Limited, no AW (ctrlMode 3)', ...
     'Limited + AW, T_{aw} = 0.05 s (ctrlMode 2)', ...
-    'Limited + AW, T_{aw} = 2.0 s (tuned)'};
+    'Limited + AW, T_{aw} = 2.0 s (ctrlMode 2)'};
 
 ax1 = nexttile;
 hold on;

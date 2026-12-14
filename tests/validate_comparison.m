@@ -21,6 +21,11 @@ for j=1:4
         assert(max(abs(a.travel-ref.travel))<1e-5 && max(abs(a.force_applied-ref.u))<.3);
     end
 end
+% The stress bump clips the derivative. Nothing may remain once it has passed.
+a=run_test(pid,make_bump(p,struct('height',p.test.big_bump_height)),p);
+assert(max(abs(a.force_requested))>p.force_max);
+assert(abs(a.force_applied(end))<1 && abs(a.travel(end))<1e-4, ...
+    'PID keeps a residual force after the stress bump.');
 a=run_test([],r,p); a.accel(:)=0; a.accel(end)=1;
 m=compute_metrics(a,p); assert(isinf(m.recovery_time));
 a.tyre_deflection(:)=p.static_load/p.kt+.001; a.travel(:)=p.travel_max+.01;

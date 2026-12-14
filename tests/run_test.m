@@ -73,8 +73,10 @@ end
 function [dx,request,u] = rhs(x,d,c,pl,limit,aw)
 err = -x(1);
 f = (err-x(6))/c.Tf;
-request = c.Kp*err + x(5) + c.Kd*f;
+pd = c.Kp*err + c.Kd*f;
+request = pd + x(5);
 u = min(max(request,-limit),limit);
-dx = [pl.A*x(1:4)+pl.B*u+pl.L*d; ...
-    c.Ki*err + aw*(u-request)/c.antiwindup.tracking_time; f];
+dI = c.Ki*err;
+if aw, dI = dI + pid_antiwindup(pd,x(5),limit,c.antiwindup.tracking_time); end
+dx = [pl.A*x(1:4)+pl.B*u+pl.L*d; dI; f];
 end

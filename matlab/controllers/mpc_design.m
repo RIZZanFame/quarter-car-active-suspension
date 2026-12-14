@@ -6,8 +6,10 @@ function ctrl = mpc_design(p, w)
 %
 %   Dual-mode MPC: Nc free moves, then the LQR law u = -Kx up to Np, terminal
 %   cost P from the discrete Riccati equation. Without active constraints this gives exactly u = -Kx.
-%   Force limit is hard, travel limit is soft (the road is not known to the
-%   MPC, so a hard travel limit can make the QP infeasible). Tyre contact is
+%   The force limit is hard on the Nc free moves, which include the applied
+%   one. The predicted LQR tail (k = Nc..Np-1) respects it only up to the
+%   travel slack. Travel limit is soft (the road is not known to the MPC, so
+%   a hard travel limit can make the QP infeasible). Tyre contact is
 %   soft too: total tyre load >= p.mpc.tyre_min_fraction of the static load
 %   in the prediction (p.mpc.tyre_min_fraction, NaN = off). Road velocity is
 %   an unmeasured disturbance, full state measured. QP solved online with
@@ -103,7 +105,7 @@ for k = 1:Np                                   % |x1| <= tmax*(1+eps_travel)
         G = [G; b 0 -1];  w0 = [w0; 1];  W = [W; -a];
     end
 end
-for k = Nc:Np-1                                % LQR tail shares the travel slack
+for k = Nc:Np-1                                % LQR tail: soft force limit, shares the travel slack
     a = -K*Mx(:,:,k+1)/umax;
     b = -K*Mu(:,:,k+1);
     G = [G; b -1 0; -b -1 0];  w0 = [w0; 1; 1];  W = [W; -a; a];
