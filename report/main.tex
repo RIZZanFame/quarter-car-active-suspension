@@ -6,8 +6,8 @@
 %  Style:    article, A4, 11 pt; packages limited to common TeX Live ones.
 %
 %  Chapters 1 and 2 include the adopted plant parameters and validation.
-%  Chapter 3 currently documents the implemented filtered PID and its nominal
-%  bump evidence; LQR, MPC and the complete comparison remain to be written.
+%  Chapter 3 documents the filtered PID, the discrete LQR and the MPC
+%  (03c-mpc); the common comparison remains to be written.
 %
 %  PERSONAL DATA -- READ BEFORE COMMITTING
 %  The title page student list is read from metadata.tex, which is listed in
@@ -137,15 +137,15 @@ modal and frequency-response equivalence against an absolute-displacement
 cross-check. A suspension-travel filtered PID controller with actuator
 saturation and back-calculation anti-windup is then synthesized in MATLAB and
 implemented in an algebraic-loop-free, four-mode Simulink architecture
-(\texttt{quarter\_car.slx}). Multi-mode Simulink simulations and frequency-domain
-analysis quantify the fundamental trade-off between rattle-space attenuation and
-body-acceleration amplification near the \SI{3.66}{\hertz} invariant
-transmission zero, expose internal integrator ``reverse windup'' under fast
-back-calculation when integral gain is small, and establish closed-loop
-robustness and physical constraint margins across $-\SI{20}{\percent}$ to
-$+\SI{30}{\percent}$ sprung-mass variations and increasing bump severities.
-Independent random-road tests and the like-for-like LQR and MPC comparisons
-remain subsequent work packages.
+(\texttt{quarter\_car.slx}). The force-to-travel zero at \SI{3.75}{\hertz} limits
+the effect of travel feedback. On the nominal \SI{5}{\centi\metre} bump, the
+PID reduces RMS travel by about \SI{23}{\percent} while increasing RMS body
+acceleration by about \SI{80}{\percent}. We also compare a discrete linear
+quadratic regulator with constrained model predictive control on bumps,
+irregular roads and three sprung masses. On the nominal bump the predictive
+controller raises minimum tyre load from \SI{245}{\newton} to
+\SI{1184}{\newton} at the cost of greater peak suspension travel.
+A common independent-road evaluation including PID remains open.
 \end{abstract}
 
 \tableofcontents
@@ -156,6 +156,8 @@ remain subsequent work packages.
 \input{sections/01-objective}
 \input{sections/02-modelling}
 \input{sections/03-control-strategies}
+\input{sections/03b-lqr}   % Strategy 2: LQR (P2)
+\input{sections/03c-mpc}     % Strategy 3: MPC (P3)
 
 % ------------------------------ bibliography ------------------------------
 \begin{thebibliography}{9}

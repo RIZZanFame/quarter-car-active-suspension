@@ -80,19 +80,19 @@ disturbance.
 
 | Symbol | Meaning | Value |
 |---|---|---|
-| $m_s$ | Sprung mass (a quarter of the body) | 300 kg |
-| $m_u$ | Unsprung mass (wheel, hub, brake) | 60 kg |
-| $k_s$ | Suspension spring stiffness | 16 000 N/m |
-| $b_s$ | Suspension damping | 1 000 N·s/m |
-| $k_t$ | Tyre vertical stiffness | 190 000 N/m |
+| $m_s$ | Sprung mass (a quarter of the body) | 400 kg |
+| $m_u$ | Unsprung mass (wheel, hub, brake) | 50 kg |
+| $k_s$ | Suspension spring stiffness | 20 000 N/m |
+| $b_s$ | Suspension damping | 2 000 N·s/m |
+| $k_t$ | Tyre vertical stiffness | 250 000 N/m |
 | $u$ | Actuator force (control input) | limit ±2 000 N |
 | $z_s - z_u$ | Suspension travel | envelope ±0.08 m |
 | $z_r$ | Road displacement (disturbance) | – |
 
-Parameters from the MathWorks *Active Suspension Control Design* example
-(`robust/gs/active-suspension-control-design.html`), where they appear as `mb` = 300 kg,
-`mw` = 60 kg, `bs` = 1 000 N·s/m, `ks` = 16 000 N/m, `kt` = 190 000 N/m; the official brief uses the
-notation $m_s$, $m_u$, $b_s$. **The force and travel limits are illustrative simulation limits, to be
+Parameters of the group model file `model1.m` (`mb` = 400 kg, `mw` = 50 kg, `bs` = 2 000 N·s/m,
+`ks` = 20 000 N/m, `kt` = 250 000 N/m), proposed on 13 Dec (DECISIONS.md D23) in place of the
+MathWorks example set (300 kg / 60 kg / 1 000 N·s/m / 16 000 N/m / 190 000 N/m, D02, superseded); the
+official brief uses the notation $m_s$, $m_u$, $b_s$. **The force and travel limits are illustrative simulation limits, to be
 agreed on 3 December.**
 
 > In the repository these numbers exist **only** in [`params.m`](../matlab/params.m).
@@ -179,9 +179,9 @@ acceleration, suspension travel, tyre deflection, requested and applied force.**
 
 | Check | Expected value |
 |---|---|
-| Body mode (body bounce) | ≈ **1.12 Hz**, damping ratio ≈ 0.20 (uncoupled estimate $\sqrt{k_s/m_s}$ ≈ 1.16 Hz) |
-| Wheel mode (wheel hop) | ≈ **9.26 Hz**, damping ratio ≈ 0.15 (uncoupled estimate $\sqrt{(k_s+k_t)/m_u}$ ≈ 9.33 Hz) |
-| Force-to-travel transfer function | $G_y(s) = \frac{(m_s+m_u)s^2 + k_t}{\Delta(s)}$: undamped zeros at ≈ **3.7 Hz** |
+| Body mode (body bounce) | ≈ **1.10 Hz**, damping ratio ≈ 0.32 (uncoupled estimate $\sqrt{k_s/m_s}$ ≈ 1.13 Hz) |
+| Wheel mode (wheel hop) | ≈ **11.5 Hz**, damping ratio ≈ 0.28 (uncoupled estimate $\sqrt{(k_s+k_t)/m_u}$ ≈ 11.7 Hz) |
+| Force-to-travel transfer function | $G_y(s) = \frac{(m_s+m_u)s^2 + k_t}{\Delta(s)}$: undamped zeros at ≈ **3.75 Hz** |
 | Road-to-body transfer function (passive) | $Z_s/Z_r = \frac{k_t(b_s s + k_s)}{\Delta(s)}$: two peaks at the two modes |
 
 $$
@@ -205,7 +205,7 @@ formulations. These targets are checked in [`matlab/plant/README.md`](../matlab/
 | **Design basis** | Transfer function force → travel | State space, quadratic cost | Discrete state space, same cost as LQR, constraints |
 | **Main design work** | Reference 0, error $e=-y$. Root locus / Bode, documented tuning, derivative filter, anti-windup on ±2 kN | Controllability check. Normalised Q and R (Bryson's rule). $u=-Kx$. Small weight sweep to choose a compromise | Discretise ($T_s$ = 5–10 ms). Horizon ≈ 1 s. Force constraint ±2 kN and travel constraint ±0.08 m. Same Q, R as LQR |
 | **Required evidence** | Controller diagram, numerical gains and filter, tuning explanation, closed-loop poles, loop margins | Numerical K, Q, R (and N if used), weight rationale, closed-loop poles | $T_s$, horizons, weights, constraints; check of equivalence with LQR when no constraint is active; computation time per step |
-| **Typical pitfall** | Lower travel does not mean lower body acceleration | Acceleration in the cost creates a state–input cross term N: use `lqr(A,B,Q,R,N)` or `lqry` | Sampling too slow for the 9.3 Hz wheel mode; horizon shorter than the body-mode period (≈ 0.9 s) |
+| **Typical pitfall** | Lower travel does not mean lower body acceleration | Acceleration in the cost creates a state–input cross term N: use `lqr(A,B,Q,R,N)` or `lqry` | Sampling too slow for the 11.5 Hz wheel mode; horizon shorter than the body-mode period (≈ 0.9 s) |
 
 ### 3.1 PID
 
@@ -291,10 +291,10 @@ each person shows their latest runnable version, the next deliverable and any bl
 
 | Person | Tasks | Deliverable by end of week |
 |---|---|---|
-| P1 | Ask the lecturer the open points (3 Dec). Write `params.m` and `build_plant.m`. Modal analysis, controllability, passive bump and road runs. | Validated passive model (modes ≈ 1.12 / 9.26 Hz) |
+| P1 | Ask the lecturer the open points (3 Dec). Write `params.m` and `build_plant.m`. Modal analysis, controllability, passive bump and road runs. | Validated passive model (modes ≈ 1.10 / 11.5 Hz) |
 | P2 | Formulate the LQR cost; Bryson normalisation; first `weights.m`; read `lqr` / `lqry` documentation. | Draft cost and `weights.m` v0 |
 | P3 | Check / install MPC Toolbox (or Optimization Toolbox). Study examples. Discretise the draft model; first unconstrained MPC. | Unconstrained MPC running on the draft plant |
-| P4 | Derive $G_y(s)$ = travel / force; cross-check plant with P1; root locus and Bode of the plant; note the 3.7 Hz zeros. | Transfer function, cross-checked |
+| P4 | Derive $G_y(s)$ = travel / force; cross-check plant with P1; root locus and Bode of the plant; note the 3.75 Hz zeros. | Transfer function, cross-checked |
 | P5 | Build the test bench: bump and random roads (fixed seeds), `run_test` interface, log structure, `compute_metrics`; passive metrics. | Test bench and passive baseline metrics |
 
 **Gate: 6 Dec** — one shared passive model validated; test-bench interface agreed.

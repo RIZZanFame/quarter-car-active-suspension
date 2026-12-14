@@ -2,7 +2,7 @@
 
 ## Run from the repository root
 
-    addpath(genpath(pwd));
+    addpath(genpath('matlab'), 'models', 'tests');
     p = params();
     ctrl = pid_design(p);
     checks = validate_pid(ctrl);
@@ -15,8 +15,10 @@ feedback, allmargin, or Optimization Toolbox functions.
 ## Shared model and road
 
 - Physical parameters, limits, simulation settings, and PID settings come
-  from params.m. The adopted masses/stiffnesses are the official 300/60 kg,
-  16/190 kN/m set, not the superseded values in the early draft.
+  from params.m. The working values come from the group model1 set
+  (400/50 kg, 20/250 kN/m, 2 kN s/m; DECISIONS.md D23). The tuning cost is the
+  shared group cost p.cost (weights [0.65 0.20 0.05 0.10]), the same used by
+  the LQR and the MPC.
 - matlab/plant/quarter_car_displacement.m supplies the displacement-form matrices
   used by this base-MATLAB simulation. matlab/plant/build_plant.m remains the
   primary Rajamani-form model; validate_plant checks their equivalence.
@@ -24,8 +26,8 @@ feedback, allmargin, or Optimization Toolbox functions.
   start 1 s, window 10 s, sampling interval 0.001 s.
 - matlab/plant/model1.m and matlab/roads/bump_road.m are compatibility wrappers only.
 - Suspension travel is zs-zu, reference zero, and error e=-(zs-zu).
-  Dynamic tyre load is +kt*(zu-zr); total load is static load plus this
-  variation. Body acceleration includes the actuator feedthrough Fa/ms.
+  Dynamic tyre load is +kt*(zu-zr) (positive when the tyre extends); total
+  contact load is static load MINUS this variation. Body acceleration includes the actuator feedthrough Fa/ms.
 
 ## Controller and tuning
 
@@ -34,14 +36,11 @@ force. Back-calculation anti-windup adds (u_applied-u_requested)/Taw to the
 integral-force derivative. Tf, Taw, gain bounds, objective weights, and
 normalization scales are defined in params.m.
 
-fminsearch performs a local log-gain search. The normalized cost weights are
-travel 0.20, acceleration 0.60, dynamic tyre load 0.10, and actuator effort
-0.10. Travel, force, and tyre-contact violations incur penalties. This is
-not a global optimum or the CTMS tuning rule. On this plant the local optimum
-is derivative-dominant, with P and I near their lower bounds; this is reported
-as a result, not concealed by imposing nonzero gains. A non-positive optimizer exit
-flag means that the evaluation/iteration budget was reached; inspect the
-saved tuning history before treating the gains as final.
+The local fminsearch run stopped at 200 iterations. The selected feasible gains
+are derivative-dominant, with P and I close to their lower bounds. Travel,
+force and tyre-contact violations incur penalties. The margin scan starts at
+1e-7 rad/s to include the integral crossover near 5.17e-5 rad/s. This gives
+a minimum phase margin of about 90 degrees.
 
 The nominal bump is used for both tuning and the reported nominal response.
 These are in-sample results, not independent-road validation or robustness
@@ -69,8 +68,7 @@ stability guarantee with force clipping.
 tests/validate_pid.m checks stability, positive margins, model/road wrapper
 equivalence, dimensions, zero initial conditions, finite saturated responses,
 force limits, repeatability, and the reduced-limit anti-windup diagnostic.
-Run plant validation with validate_plant() as well. The common run_test and
-run_all comparison harness, LQR, and MPC remain separate work items.
+Run plant validation with validate_plant() as well. Use validate_controllers(true) for all three controllers and their Simulink checks.
 
 ## Simulink workflow
 
@@ -78,7 +76,7 @@ The generated models/quarter_car.slx model implements the same controller on
 the primary Rajamani state-space plant (`build_plant.m`, driven by analytic road
 velocity `zr_dot`) with standard Simulink blocks. From the repository root:
 
-    addpath(genpath(pwd));
+    addpath(genpath('matlab'), 'models', 'tests');
     open_system('models/quarter_car.slx');
     simulinkCheck = validate_simulink_pid();
     simulinkStudy = run_simulink_pid();

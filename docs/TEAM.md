@@ -22,7 +22,7 @@ everyone to reproduce the other team's results, so cross-review starts on day on
 ### Person 1 — Model owner, MPC support, report editor
 
 - **Owns:** `params.m`, `matlab/plant/`, report assembly and consistency (`report/`), `docs/`.
-- **Delivers:** validated passive model (modes ≈ 1.12 / 9.26 Hz) by 6 Dec; report draft by 23 Dec.
+- **Delivers:** validated passive model (modes ≈ 1.10 / 11.5 Hz, D23) by 6 Dec; report draft by 23 Dec.
 - **Also:** converts the MathWorks example units (kN → N) once, in `params.m`; from week 2 supports
   P3 on MPC discretisation, constraints and QP formulation; leads the joint discussion (report §8)
   on 23 Dec.

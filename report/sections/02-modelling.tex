@@ -113,9 +113,8 @@ Since they are constant and independent of time, they do not affect the dynamic
 analysis of the system. The coordinates are therefore measured as deviations
 from the static equilibrium positions that the two masses reach under gravity.
 
-In state-space form, Equations \eqref{eq:eom-sprung} and \eqref{eq:eom-unsprung}
-are expressed using Rajamani's relative-displacement and absolute-velocity state
-vector as:
+Equations \eqref{eq:eom-sprung} and \eqref{eq:eom-unsprung}
+use Rajamani's relative displacements and absolute velocities in the following state vector.
 
 \begin{equation}
   \dot x = A x + B F_a + L \dot z_r,
@@ -173,7 +172,9 @@ directly from the state equations without numerical differentiation:
   \end{aligned}
   \label{eq:plant-outputs}
 \end{equation}
-with total vertical tyre contact force $F_t(t) = (m_s + m_u)g + \Delta F_t(t)$.
+with total vertical tyre contact force $F_t(t) = (m_s + m_u)g - \Delta F_t(t)$:
+$\Delta F_t>0$ means the tyre extends ($z_u>z_r$), so the contact force drops,
+and the wheel lifts off when $F_t\le 0$.
 Because $x_1$ and $x_3$ are explicit states in the Rajamani representation,
 neither suspension travel nor dynamic tyre load has direct feedthrough from
 $F_a$ or $\dot z_r$, whereas body acceleration carries the explicit actuator
@@ -320,23 +321,24 @@ locally uncontrollable from $F_a$ at frequency $f_z = \omega_z/(2\pi)$.
 \label{sec:parameters-validation}
 
 Table~\ref{tab:plant-parameters} lists the single parameter set used by the
-plant, controller and simulations. It follows the MathWorks example specified
-by the project brief \citep{mathworksactive}; no values from the earlier draft
-model are mixed into this study.
+plant, every controller and every simulation. These are the values of the
+group's model file (\texttt{model1.m}), proposed on 13 December
+(\texttt{docs/DECISIONS.md}, D23); \texttt{params.m} is the single source of
+truth and no other file defines a plant number.
 
 \begin{table}[H]
   \centering
-  \caption{Adopted quarter-car parameters from \texttt{params.m}.}
+  \caption{Working quarter-car parameters from \texttt{params.m}.}
   \label{tab:plant-parameters}
   \begin{tabular}{@{}llll@{}}
     \toprule
     Symbol & Meaning & Value & Unit \\
     \midrule
-    $m_s$ & Sprung mass & \num{300} & \si{\kilogram} \\
-    $m_u$ & Unsprung mass & \num{60} & \si{\kilogram} \\
-    $k_s$ & Suspension stiffness & \num{16000} & \si{\newton\per\metre} \\
-    $b_s$ & Suspension damping & \num{1000} & \si{\newton\second\per\metre} \\
-    $k_t$ & Tyre vertical stiffness & \num{190000} & \si{\newton\per\metre} \\
+    $m_s$ & Sprung mass & \num{400} & \si{\kilogram} \\
+    $m_u$ & Unsprung mass & \num{50} & \si{\kilogram} \\
+    $k_s$ & Suspension stiffness & \num{20000} & \si{\newton\per\metre} \\
+    $b_s$ & Suspension damping & \num{2000} & \si{\newton\second\per\metre} \\
+    $k_t$ & Tyre vertical stiffness & \num{250000} & \si{\newton\per\metre} \\
     $F_{\max}$ & Actuator force magnitude limit & \num{2000} & \si{\newton} \\
     $x_{1,\max}$ & Suspension-travel envelope & \num{0.08} & \si{\metre} \\
     \bottomrule
@@ -345,27 +347,27 @@ model are mixed into this study.
 
 The passive eigenvalues of $A$ (roots of $\Delta(s)=0$) identify a low-frequency
 body-bounce mode and a high-frequency wheel-hop mode. Numerical validation with
-\texttt{matlab/plant/validate\_plant.m} gives the results in
+\texttt{validate\_plant.m} gives the results in
 Table~\ref{tab:modal-validation}, where damping ratio is defined by
 $\zeta_i=-\operatorname{Re}(\lambda_i)/|\lambda_i|$. Evaluating
 Equation~\eqref{eq:transmission-zeros} yields the undamped force-to-travel
-transmission zero at $f_z = \SI{3.6563}{\hertz}$
-($\omega_z = \SI{22.973}{\radian\per\second}$). Both frequency responses and
+transmission zero at $f_z = \SI{3.7513}{\hertz}$
+($\omega_z = \SI{23.570}{\radian\per\second}$). Both frequency responses and
 poles were also compared with the absolute-displacement cross-check model
 (\texttt{quarter\_car\_displacement.m}); the largest relative discrepancy was
-$2.75\times10^{-15}$, which is floating-point round-off rather than a modelling
+below $8\times10^{-15}$, which is floating-point round-off rather than a modelling
 difference.
 
 \begin{table}[H]
   \centering
-  \caption{Passive modal validation using the adopted parameters.}
+  \caption{Passive modal validation using the working parameters.}
   \label{tab:modal-validation}
   \begin{tabular}{@{}lccc@{}}
     \toprule
     Mode & Natural frequency (\si{\hertz}) & Damping ratio & Reference frequency (\si{\hertz}) \\
     \midrule
-    Body bounce & \num{1.1237} & \num{0.2028} & \num{1.12} \\
-    Wheel hop & \num{9.2635} & \num{0.1472} & \num{9.26} \\
+    Body bounce & \num{1.1011} & \num{0.3190} & \num{1.10} \\
+    Wheel hop & \num{11.5021} & \num{0.2808} & \num{11.50} \\
     \bottomrule
   \end{tabular}
 \end{table}

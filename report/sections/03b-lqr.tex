@@ -1,0 +1,36 @@
+\subsection{Strategy 2: Discrete linear quadratic regulator (LQR)}
+\label{sec:lqr}
+
+The LQR uses all four Rajamani states. Every \SI{10}{\milli\second} it
+requests $u_k=-Kx_k$. The actuator clips this request to
+$\pm\SI{2000}{\newton}$ and holds the applied force until the next sample.
+The simulation supplies the full state. On a vehicle the two velocities and tyre
+deflection would need measurements or estimates in addition to the travel sensor.
+
+The four physical quantities in Equation~\eqref{eq:pid-objective} define the
+quadratic stage cost. Let $q_y$, $q_a$, $q_t$ and $r_u$ denote the respective
+weights divided by the squares of their normalisation scales.
+With $C_y x=x_1$, $C_t x=k_t x_3$ and $\ddot z_s=C_a x+D_a u$, expansion gives
+\begin{align*}
+ Q &= q_y C_y^T C_y + q_a C_a^T C_a + q_t C_t^T C_t, \\
+ R &= r_u + q_a D_a^2, \qquad N = q_a C_a^T D_a .
+\end{align*}
+The cross term $2 x^T N u$ accounts for the direct contribution of actuator
+force to body acceleration. The discrete design uses zero-order hold for the
+plant and multiplies $Q$, $R$ and $N$ by the sampling period.
+The controllability matrix has rank four. Iteration of the discrete Riccati
+equation in \texttt{lqr\_design.m} gives
+\[
+ K = [\num{90054.1},\ \num{5762.5},\ \num{80410.6},\ \num{169.35}] .
+\]
+The largest pole magnitude is \num{0.9163} before clipping. This stability
+check applies to the linear closed loop.
+
+On the \SI{5}{\centi\metre} bump the controller requests a peak force of
+\SI{2494}{\newton}. With the limit applied, peak travel falls from
+\SI{37.4}{\milli\metre} to \SI{31.5}{\milli\metre}, while RMS body acceleration
+rises from \num{0.497} to \SI{0.995}{\metre\per\second\squared}.
+The minimum predicted contact load falls to \SI{245}{\newton}.
+The Simulink model and the MATLAB integration agree to within
+\SI{0.1}{\percent} of each channel's peak for travel, acceleration and applied
+force. The check also passes when the acceleration weight is multiplied by four.

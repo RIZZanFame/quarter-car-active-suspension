@@ -80,16 +80,16 @@ the two models must agree on poles and on all three validation signals at the 6 
 
 ## 5. Parameters
 
-Confirmed from the MathWorks *Active Suspension Control Design* example and consistent with the
-brief's notation:
+Group model values (`model1.m`), proposed on 13 Dec and used for this comparison (DECISIONS.md D23; they replace
+the MathWorks example set of D02):
 
-| Brief symbol | MathWorks name | Value |
+| Brief symbol | `model1` name | Value |
 |---|---|---|
-| $m_s$ | `mb` | 300 kg |
-| $m_u$ | `mw` | 60 kg |
-| $b_s$ | `bs` | 1 000 N·s/m |
-| $k_s$ | `ks` | 16 000 N/m |
-| $k_t$ | `kt` | 190 000 N/m |
+| $m_s$ | `mb` | 400 kg |
+| $m_u$ | `mw` | 50 kg |
+| $b_s$ | `bs` | 2 000 N·s/m |
+| $k_s$ | `ks` | 20 000 N/m |
+| $k_t$ | `kt` | 250 000 N/m |
 
 Single source of truth: [`params.m`](../matlab/params.m). Force limit ±2 000 N and travel envelope ±0.08 m
 remain **illustrative**, to be confirmed with the lecturer (open point O3).
