@@ -1,6 +1,14 @@
 function validate_comparison()
 %VALIDATE_COMPARISON Contract checks and independent numerical references.
 p=params(); r=make_bump(p); pid=pid_design(p); lqr=lqr_design(p); mpc=mpc_design(p);
+% Compare against the numerical snapshot before regenerating any exports.
+tab = fullfile(fileparts(fileparts(mfilename('fullpath'))),'report','tables');
+design = readmatrix(fullfile(tab,'baseline_design.csv'));
+current = [pid.Kp pid.Ki pid.Kd pid.Tf pid.antiwindup.tracking_time lqr.Ts lqr.K];
+assert(all(abs(current-design([1:5 7:end])) <= 1e-6*max(1,abs(current))), ...
+    'Controller gains differ from the working baseline.');
+cost = readmatrix(fullfile(tab,'baseline_cost.csv'));
+assert(norm([lqr.Q lqr.N;lqr.N' lqr.R]-cost,'fro')<1e-9);
 ctrl={[],pid,lqr,mpc};
 for j=1:4
     a=run_test(ctrl{j},r,p);

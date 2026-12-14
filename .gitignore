@@ -67,3 +67,8 @@ __pycache__/
 
 # Generated on demand by build_lqr_model (contains local model metadata)
 models/quarter_car_lqr.slx
+
+# Beamer auxiliary files
+slides/*.nav
+slides/*.snm
+slides/*.vrb

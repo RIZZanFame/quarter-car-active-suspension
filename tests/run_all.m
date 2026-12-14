@@ -52,6 +52,7 @@ logs.no_aw = a;
 T = [cell2table(rows(:,1:9),'VariableNames',{'Design','Road','Window','Start_s','End_s', ...
     'Speed_m_s','Seed','Mass_kg','Controller'}), struct2table(vertcat(rows{:,10}))];
 writetable(T,fullfile(tab,'comparison.csv'));
+write_comparison_table(T,p,tab);
 F = frequency_study(p,nominal,tab);
 tuningRoad = make_course(p,p.road.seed_tuning,p.road.speed);
 save(fullfile(res,'comparison.mat'),'p','roads','tuningRoad','logs','T','F','sweep');
