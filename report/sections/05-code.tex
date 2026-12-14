@@ -1,7 +1,10 @@
 \section{Code and reproduction}
-The following commands reproduce the common and controller-specific tables
-and figures from the repository root using MATLAB R2026b with Simulink.
-The comparison alone runs with base MATLAB using \texttt{run\_all(false)}.
+To check a result, start from a clean clone. The commands below replace
+the simulation tables and figures. We used MATLAB R2026b with Simulink
+and ran them from the repository root. With base MATLAB alone use
+\texttt{validate\_controllers()} and \texttt{run\_all(false)} for the
+common comparison.
+
 \begin{verbatim}
 addpath(genpath('matlab'), 'models', 'tests')
 validate_comparison()
@@ -9,8 +12,11 @@ validate_controllers(true)
 T = run_all();
 \end{verbatim}
 
-For a single off-design test, design the controller once and change only
-the plant passed to \texttt{run\_test}. For example:
+For example, suppose we want to know how the original LQR behaves when
+the sprung mass increases from 400 to 520 kg. We calculate the gain first
+and change the mass afterwards. Reversing those two steps would test a
+controller redesigned for the heavier vehicle.
+
 \begin{verbatim}
 p = params();
 c = lqr_design(p);

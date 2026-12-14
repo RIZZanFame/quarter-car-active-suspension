@@ -1,62 +1,36 @@
-# Report
+# How to read and reproduce the report
 
-Target: **12–16 pages plus appendix** (subject to the lecturer's requirements), section ownership
-as in the work plan. Editor: **Person 1**.
+Start with the comparison in chapter 5. On the same 50 mm bump, LQR uses 31.5 mm of suspension travel with our shared weights and 46.1 mm with the alternative weights in Appendix B. The second setting gives a much smoother ride. Before comparing controllers, check which of those two objectives the figures refer to.
 
-The chapter structure follows the five-part study organisation required by the official project
-brief (`docs/REQUIREMENTS.md` §2), preceded by a standard introduction chapter.
+## Build the report
 
-| Chapter | Content | Owner |
-|---|---|---|
-| 1 Introduction | Problem, objectives, assumptions, the information/limits storyline | P1 |
-| 2 Mechanical modelling and dynamic analysis | Equations, parameters, state space (Rajamani form), modes, validation, passive baseline | P1 |
-| 3 Design of the three control strategies | 3.1 PID; 3.2 LQR; 3.3 MPC — numerical gains, poles, margins, evidence | P4–P5 (PID), P2 (LQR), P3 (MPC) |
-| 4 Numerical implementation and simulation | MATLAB/Simulink framework, test bench, test definitions, metric definitions | P5 + all |
-| 5 Comparative performance and robustness analysis | Bump, irregular road, frequency response; mass variation; saturation; trade-off tables and figures | P5 + all |
-| 6 Conclusions and engineering implications | When each controller wins and why; limitations; applicability | All |
-| Appendix | Code listing and README | P5 |
-
-## LaTeX source and build
-
-The report is a LaTeX project in this folder (D18):
-
-| File | Content |
-|---|---|
-| `main.tex` | Preamble, title page, table of contents, bibliography; `\input`s the chapters |
-| `sections/01-objective.tex` | Ch. 1 — objective and structure of the study |
-| `sections/02-modelling.tex` | Ch. 2 — system description, assumptions, equations (1)–(17) |
-| `sections/03-control-strategies.tex` | Appendix A — detailed PID study |
-| `sections/03b-lqr.tex`, `sections/03c-mpc.tex` | Discrete LQR design and Appendix B — MPC detail |
-| `sections/03-summary.tex`, `04-comparison.tex`, `05-code.tex` | Controller summary, implementation, comparison, conclusions and Appendix C |
-| `figures/` | Plant and controller diagrams, simulation figures and the Tongji University cover logo |
+From the repository root, run
 
 ```sh
 cd report
-cp metadata.example.tex metadata.tex     # once, then fill in the student list
-latexmk -pdf main.tex                    # clean: latexmk -C
+latexmk -pdf main.tex
 ```
 
-`metadata.tex` is git-ignored and must never be committed: it holds the names, student IDs and
-e-mail addresses of the title page (D09, D17). Without it the title page prints red placeholders, so
-the source still builds in a fresh clone. Do not commit a PDF built while `metadata.tex` exists.
+This builds `main.pdf` with placeholders for the students. To prepare the private copy, run `cp -n metadata.example.tex metadata.tex` once, fill in the five records and rebuild. If your file already has three students, add the D and E commands from the example. Keep `metadata.tex` and the PDF with personal details out of Git. The repository is public.
 
-**Status (14 December 2026).** Chapters 1–6 occupy 12 main pages. Appendices A–C preserve the detailed PID and MPC studies and provide reproduction code. Fill all five author records privately before submission. Existing three-person metadata files need the D and E commands from the example.
+The working target is 12–16 pages for chapters 1–6, plus appendices. P1 edits the report. The team still needs to confirm the length and template with the lecturer. See the [review record](../docs/REVIEW.md) and the [course requirements](../docs/REQUIREMENTS.md).
 
-The MPC tables and figures preserve the original toolbox study. Its solver timings apply to that run. The base MATLAB solver reproduced the non-timing tables within 1e-8 absolute or relative tolerance. PID Simulink performance tables retain the original study values. The validation residuals, PID design tables and stability scan were regenerated during integration. Small numerical differences between Simulink runs are expected. See the [reproduction commands](../README.md#verify-the-checkout).
+## Where to check a result
 
----
+| Question | Section and source | Owner |
+|---|---|---|
+| What would justify adding an actuator? | [1. Objective](sections/01-objective.tex) | P1 |
+| How do we calculate travel, body acceleration and tyre load? | [2. Mechanical model](sections/02-modelling.tex) | P1 |
+| What does each controller measure and how does it choose the force? | [3. PID and MPC](sections/03-summary.tex) and [LQR](sections/03b-lqr.tex) | P4–P5, P3, P2 |
+| Which inputs and settings stay fixed? | [4. Implementation and simulation](sections/04-comparison.tex) | P5 and team |
+| How do the results change with road, mass and force limits? | [5. Comparison and robustness](sections/04-comparison.tex) | P5 and team |
+| Under which conditions would we choose each design? | [6. Conclusions](sections/04-comparison.tex) | Team |
+| How do the individual studies and the common run differ? | [A. PID and Simulink](sections/03-control-strategies.tex), [B. MPC and alternative weights](sections/03c-mpc.tex), [C. Reproduction code](sections/05-code.tex) | P4–P5, P3, P5 |
 
-## Figures and tables
+## Check the numbers
 
-* **Figures:** `report/figures/fig_<topic>_<variant>.pdf` — vector PDF. The current PID figures are
-  generated by `PID_Group` and `run_simulink_pid`; the common comparisons use `matlab/plots/make_figures.m`.
-  MPC exports come from `MPC_Group` and `mpc_cost_sensitivity`.
-* **Tables:** `report/tables/<topic>_<variant>.csv` — generated by the same simulation workflow, so
-  the numbers quoted in the text are copy-pasteable from the CSV.
-* One figure per claim; every claim in §8 must be backed by a number in §4–§7 (the work plan's test
-  for a defensible report).
-* Number figures and tables in order of appearance and reference them from the text.
+Follow the [MATLAB instructions](../README.md#reproduce-the-comparison) in a fresh clone. The [test protocol](../docs/guides/comparison.md) gives the road dimensions, seeds, time windows and figure generators. The table in chapter 5 reads [generated rows](tables/comparison_rows.tex) from the same run that produces [comparison.csv](tables/comparison.csv). If a number changes, regenerate the table and check the sentences that cite it.
 
-## Reproducing the report
+For the common comparison we integrate over time. The individual studies average samples, so the last decimal can differ. Appendix C explains the 1 ms difference in recovery time. The MPC solver timings refer to the original toolbox run. The base MATLAB solver reproduced its nine non-timing tables within an absolute or relative tolerance of 1e-8. The [export check](../tests/check_exports.py) allows 1e-3 for the Simulink PID tables.
 
-Follow the [full workflow](../README.md#reproduce-the-comparison) in a fresh clone. The [protocol](../docs/guides/comparison.md) maps each figure to its generator. The shared comparison table reads generated rows from `tables/comparison_rows.tex` and uses the same input as `comparison.csv`.
+When revising a figure, keep its units and comparison case visible. Number figures and tables in the order they appear, then check that each conclusion points to a measurement the reader can find.

@@ -102,13 +102,9 @@
 
 {\large\sffamily School of Mechanical Engineering --- Tongji University}\\[1.4cm]
 
-{\LARGE\bfseries Design and Performance Evaluation of a\\[0.35cm]
-Two-Degree-of-Freedom Quarter-Car\\[0.35cm]
-Active Vehicle Suspension System}\\[0.9cm]
-
-{\large Comparative Analysis of Proportional--Integral--Derivative, Linear
-Quadratic Regulator and Model Predictive Control Strategies for Ride Comfort,
-Road Holding and Dynamic Performance}\\[1.8cm]
+{\LARGE\bfseries Active suspension in a quarter car}\\[0.7cm]
+{\large How PID, LQR and MPC affect ride comfort,\\[0.15cm]
+suspension travel and tyre load}\\[1.8cm]
 
 \begin{tabular}{@{}lll@{}}
 \toprule
@@ -139,22 +135,24 @@ Date: & Draft revised 14 December 2026\\
 \setcounter{page}{2}
 
 \begin{abstract}
-This report develops a two-degree-of-freedom quarter-car model for active
-suspension control in the Rajamani relative-state formulation and verifies its
-modal and frequency-response equivalence against an absolute-displacement
-cross-check. A suspension-travel filtered PID controller with actuator
-saturation and back-calculation anti-windup is then synthesized in MATLAB and
-implemented in an algebraic-loop-free, four-mode Simulink architecture
-(\texttt{quarter\_car.slx}). The force-to-travel zero at \SI{3.75}{\hertz} limits
-the effect of travel feedback. On the nominal \SI{5}{\centi\metre} bump, the
-PID reduces RMS travel by about \SI{23}{\percent} while increasing RMS body
-acceleration by about \SI{80}{\percent}. We also compare a discrete linear
-quadratic regulator with constrained model predictive control on bumps,
-irregular roads and three sprung masses. On the nominal bump the predictive
-controller raises minimum tyre load from \SI{245}{\newton} to
-\SI{1184}{\newton} at the cost of greater peak suspension travel.
-On the independent road the three active designs reduce peak travel
-but increase RMS acceleration by approximately 39\% relative to passive.
+On a \SI{50}{\milli\metre} bump, the passive suspension uses less than
+half of the available \SI{80}{\milli\metre} of travel. Is it worth using
+an actuator to reduce that movement further? We compared three controllers
+on the same two-degree-of-freedom quarter car. With our shared weights,
+the linear quadratic regulator (LQR) reduced peak travel from 37.4 to
+\SI{31.5}{\milli\metre}, but doubled RMS body acceleration. Model predictive
+control (MPC) used \SI{3.46}{\milli\metre} more travel than LQR and raised
+the minimum tyre load from 245 to \SI{1184}{\newton}. On the irregular
+road, all three controllers, including the filtered PID, increased RMS
+body acceleration by about 39\% relative to the passive suspension.
+
+Changing the weights reversed the result on the nominal bump. Allowing
+LQR to use \SI{46.1}{\milli\metre} of travel reduced RMS body acceleration
+from the passive value of 0.497 to \SI{0.227}{\metre\per\second\squared}.
+On a bump twice as high, the same design exceeded the travel limit.
+We would therefore choose the tuning according to the travel available
+and check it on the most demanding road the suspension has to handle.
+
 \end{abstract}
 
 \setcounter{tocdepth}{1}

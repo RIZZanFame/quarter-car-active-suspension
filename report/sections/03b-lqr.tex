@@ -1,22 +1,26 @@
-\subsection{Strategy 2: Discrete linear quadratic regulator (LQR)}
+\subsection{Discrete linear quadratic regulator}
 \label{sec:lqr}
 
-The LQR uses all four Rajamani states. Every \SI{10}{\milli\second} it
-requests $u_k=-Kx_k$. The actuator clips this request to
-$\pm\SI{2000}{\newton}$ and holds the applied force until the next sample.
-The simulation supplies the full state. On a vehicle the two velocities and tyre
-deflection would need measurements or estimates in addition to the travel sensor.
+Suppose the suspension travel is zero. The wheel may be stationary or
+moving upwards quickly towards the body. The travel sensor gives the
+same instantaneous reading in both cases. LQR also receives the two
+velocities and the tyre deflection, so it can distinguish them directly.
+In the simulation we know all four states. On a vehicle we would need
+to measure or estimate them.
 
-The four physical quantities in the shared objective define the
-quadratic stage cost. Let $q_y$, $q_a$, $q_t$ and $r_u$ denote the respective
-weights divided by the squares of their normalisation scales.
-With $C_y x=x_1$, $C_t x=k_t x_3$ and $\ddot z_s=C_a x+D_a u$, expansion gives
+Every \SI{10}{\milli\second} LQR requests $u_k=-Kx_k$. We clip the request
+to $\pm\SI{2000}{\newton}$ and hold the applied force until the next sample.
+To express the common cost in terms of $x$ and $u$, we divide each weight
+by the square of its scale and call the results $q_y$, $q_a$, $q_t$ and
+$r_u$. Substituting $C_y x=x_1$, $C_t x=k_t x_3$ and $\ddot z_s=C_a x+D_a u$
+gives
+
 \begin{align*}
  Q &= q_y C_y^T C_y + q_a C_a^T C_a + q_t C_t^T C_t, \\
  R &= r_u + q_a D_a^2, \qquad N = q_a C_a^T D_a .
 \end{align*}
-The cross term $2 x^T N u$ accounts for the direct contribution of actuator
-force to body acceleration. The discrete design uses zero-order hold for the
+Squaring the acceleration produces $2 x^T N u$. Dropping this cross term
+would change the objective even if we kept the same four weights. The discrete design uses zero-order hold for the
 plant and multiplies $Q$, $R$ and $N$ by the sampling period.
 The controllability matrix has rank four. Iteration of the discrete Riccati
 equation in \texttt{lqr\_design.m} gives

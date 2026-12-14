@@ -1,19 +1,26 @@
 \section{Numerical implementation and simulation}
 \label{sec:bench}
-The four configurations start from rest on the same road. We integrate the
-Rajamani equations with fourth-order Runge--Kutta at \SI{1}{\milli\second}.
-The PID filter and integrator advance at every stage. The two state-feedback
-controllers hold their forces for ten steps. Simulink provides a separate
-implementation check. All comparisons below use the common MATLAB loop.
+To compare controllers we first remove differences that could come from
+the test itself. We start each run at rest, use the same road velocity and
+integrate the Rajamani equations with fourth-order Runge--Kutta at
+\SI{1}{\milli\second}. We update the PID filter and integrator at every
+stage. LQR and MPC hold each force for ten steps. The results in this
+chapter come from this common MATLAB calculation. We use Simulink as a
+separate check.
 
-The bump starts at \SI{1}{\second}, lasts \SI{0.25}{\second} and occupies a
-\SI{10}{\second} observation window. We use heights of 10, 50 and 100 mm
-for the mild, nominal and stress tests. The independent road lasts
-\SI{30}{\second} with 10 mm RMS after a one-second fade-in and frequencies
-from 0.5 to 20 Hz. RMS values use trapezoidal integration over the stated
-window. Saturation measures time at the actuator limit. Recovery starts at
-the end of the bump and ends at the first sample after the last exceedance
-of \SI{0.1}{\metre\per\second\squared} in absolute acceleration.
+We start the bump at \SI{1}{\second} and keep its duration at
+\SI{0.25}{\second}. Changing only the height gives us a mild case
+(10 mm), the design case (50 mm) and a stress test (100 mm).
+The irregular road lasts 30 s, contains frequencies from 0.5 to 20 Hz
+and has an RMS height of 10 mm after a one-second fade-in.
+
+A short bump followed by a long flat road gives a smaller RMS acceleration
+than the same bump observed over a shorter interval. We therefore use
+the same 10 s window for every bump and integrate squared signals by
+the trapezoidal rule. We report the fraction of time at the force limit.
+Recovery runs from the end of the bump to the first sample after the
+last time absolute body acceleration exceeds
+\SI{0.1}{\metre\per\second\squared}.
 
 \begin{figure}[H]
 \centering\includegraphics[width=.88\linewidth]{fig_course.pdf}
@@ -21,12 +28,16 @@ of \SI{0.1}{\metre\per\second\squared} in absolute acceleration.
 separate the five windows. The plant state carries across boundaries.}
 \end{figure}
 
-A 12 m long, 50 mm high hump starts at 25 m. Two 4 m long, 35 mm high
-bumps start at 105 and 111 m. A 5 m long, 40 mm deep pothole starts at
-185 m. Each uses a raised cosine. After 240 m, two 120 m stretches use
-0.3 and 1 times the reference roughness, with 10 m edge tapers. Speeds
-of 15, 20 and 30 m/s traverse the same profile in 32, 24 and 16 s.
-We repeat the tests at 320, 400 and 520 kg without changing the designs.
+For the mixed course we fix the distances. A 12 m hump, 50 mm high,
+starts at 25 m. Two 4 m bumps, each 35 mm high, start at 105 and 111 m.
+A 5 m pothole, 40 mm deep, starts at 185 m. Each follows a raised cosine.
+From 240 m we cover two 120 m stretches at 0.3 and 1 times the reference
+roughness.
+
+At 15 m/s the wheel crosses the first hump in 0.8 s. At 30 m/s it takes
+0.4 s. The geometry stays the same but the suspension has half the time
+to respond. We test each mass (320, 400 and 520 kg) at 15, 20 and 30 m/s
+with the same controller settings.
 
 \section{Comparative performance and robustness}
 \label{sec:comparison}
@@ -36,6 +47,7 @@ We repeat the tests at 320, 400 and 520 kg without changing the designs.
 \caption{Shared designs at 400 kg. The course speed is 20 m/s. Acceleration
 is in m/s$^2$, travel in mm and all forces in N. The tyre columns give RMS
 variation and minimum total load.}
+\label{tab:shared}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}llrrrrrrr@{}}
 \toprule
@@ -47,12 +59,16 @@ Test & Control & \multicolumn{2}{c}{Body acceleration} & Travel & \multicolumn{2
 \end{tabular}
 \end{table}
 
-On the nominal bump, clipped LQR saves 5.95 mm of travel against passive,
-but nearly doubles RMS acceleration. Predictive control gives back 3.46 mm
-of that saving to raise minimum tyre load from 245 to 1184 N.
-The travel-only PID gives an intermediate load of 516 N.
-On the independent road all active designs increase RMS acceleration by
-about 39\%. None meets the target of a 20\% reduction.
+If we ranked the controllers by peak travel alone, we would choose LQR
+on the nominal bump (Table~\ref{tab:shared}). It saves 5.95 mm compared
+with passive. But RMS acceleration doubles and the minimum load drops to
+245 N, about 6\% of the static load. MPC uses 3.46 mm more travel than LQR
+and raises this minimum to 1184 N. With PID it is 516 N.
+
+On the irregular road the three active designs give almost the same RMS
+acceleration. We aimed to reduce it by 20\% relative to passive. Instead
+it increases by about 39\%. To understand why, we can separate the
+frequencies that make up the road profile.
 
 \begin{figure}[H]
 \centering\includegraphics[width=.88\linewidth]{fig_freq_bode_all.pdf}
@@ -61,21 +77,29 @@ in SI units. LQR and unconstrained MPC overlap. The sampled curves use the
 state and new force at each update instant.}
 \end{figure}
 
-At 1.10 Hz the passive acceleration gain is 91.9 s$^{-2}$, against 62.9 for
-PID and 50.9 for LQR and unconstrained MPC. At 3.75 Hz all four travel gains
-are about 1.125, while acceleration gain rises from 144 for passive to 312
-for PID and 366 for state feedback. At 11.50 Hz the corresponding gains are
-626, 630 and 605 s$^{-2}$. The response near the body mode alone would
-give a misleading ranking.
+At 1.10 Hz we obtain the result we wanted. The acceleration gain falls
+from 91.9 s$^{-2}$ for passive to 62.9 for PID and 50.9 for LQR and
+unconstrained MPC. If we stopped at the body resonance we would conclude
+that all three improve the ride.
+
+At 3.75 Hz the travel gains are all about 1.125, as the zero in
+Equation~\eqref{eq:transmission-zeros} suggests. Yet the acceleration gain
+rises from 144 s$^{-2}$ for passive to 312 for PID and 366 for state
+feedback. At 11.50 Hz the corresponding values are 626, 630 and 605.
+The ranking therefore depends on which frequencies the road excites.
 
 \subsection{Tuning and evaluation on separate roads}
-We compared five candidates per controller, using seed 20261203 for design
-and 20261220 for evaluation. Each candidate received the mean of the bump
-and mixed-course costs, adding 100 to each test cost with a limit or contact
-violation. The scoring weights stayed fixed as the design weights changed.
-The PID search retained the original gains. Both state-feedback searches
-selected twice the original acceleration weight. This is a finite search,
-so a better setting may exist between the candidates.
+We gave each controller five candidates. We ranked them on the nominal
+bump and a mixed course generated with seed 20261203. We added 100 to
+the cost of each test that violated a limit or lost contact and averaged
+the two scores. We kept the scoring weights fixed so that a change in
+the design weights could only help through a change in the response.
+
+The search retained the original PID gains and selected twice the original
+acceleration weight for LQR and MPC. We fixed these choices before generating
+the evaluation road with seed 20261220. The roughness changes between runs.
+The hump, bumps and pothole repeat, so they give no independent evidence
+about performance on other obstacle shapes.
 
 At 20 m/s this change reduced LQR acceleration from 1.383 to
 \SI{1.111}{\metre\per\second\squared} RMS, with peak travel increasing from
@@ -132,16 +156,30 @@ simulation only.
 The contact calculation becomes nonphysical below zero.}
 \end{figure}
 
+\clearpage
 \section{Conclusions and engineering implications}
-If the objective is ride comfort on these roads, the shared designs give
-no reason to replace the passive suspension. If available suspension travel
-is the limiting factor, the active controllers reduce peak travel on the
-nominal bump and irregular road. LQR gives the smallest nominal bump travel,
-at the cost of a very small tyre-load margin. MPC offers a measurable
-advantage when a predicted constraint changes the requested force. On the
-mild bump it adds computation without changing the response.
+For the 400 kg car on the nominal bump, we would keep the passive
+suspension if the alternative were one of the three designs with our
+shared weights. It already leaves 42.6 mm of unused travel. We see
+little benefit in recovering another 5.95 mm with LQR if we have to
+double the RMS acceleration to obtain it.
 
-The next physical question is how the wheel behaves once contact is lost.
-A unilateral tyre model is needed before using the severe cases for vehicle
-design. Measurement noise, state estimation, actuator dynamics and power
-consumption also remain outside the present comparison.
+Would we reach the same conclusion if we allowed the suspension to move
+more? In the separate test in Appendix~\ref{sec:mpc}, changing the cost
+took LQR from 31.5 to 46.1 mm of peak travel on the same bump. RMS body
+acceleration fell from 0.995 to \SI{0.227}{\metre\per\second\squared},
+well below the passive value of 0.497. On the 100 mm bump, however, the
+same design needed 89.5 mm. MPC reduced the time outside the 80 mm
+envelope from 49 to 7 ms. Even that leaves a violation if 80 mm is a
+strict mechanical limit.
+
+We would first establish how much travel the vehicle can actually use,
+then tune for comfort within that space. Where a predicted limit changes
+the force request, MPC can justify the extra computation. On the mild
+bump LQR gives the same response.
+
+Before extending this judgement to a vehicle, we would repeat the
+severe cases with a tyre that can lose and regain contact. We would
+also check what remains of the improvement when the states have to be
+estimated from noisy measurements and the actuator takes time and power
+to deliver the force.

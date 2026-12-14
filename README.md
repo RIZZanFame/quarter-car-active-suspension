@@ -1,12 +1,27 @@
 # Quarter-car active suspension
 
-This Tongji University control engineering project studies how actuator feedback affects ride comfort, suspension travel and tyre loading in a two-degree-of-freedom quarter car. It compares passive suspension with filtered PID, discrete LQR and constrained MPC on a raised-cosine bump. All four configurations also run on an irregular road and a 480 m mixed course with speed and mass variations.
+On a 50 mm bump, we can save almost 6 mm of suspension travel with a linear quadratic regulator (LQR). The problem is what happens to the person sitting in the car. The RMS acceleration of the body doubles, and the minimum load on the tyre drops from 2,550 N to 245 N.
 
-The current simulations use a 400 kg sprung mass, a 50 kg unsprung mass and a common quadratic cost from [params.m](matlab/params.m). These are the working values from [D23 and D24](docs/DECISIONS.md), pending team confirmation. Results from the earlier 300/60 kg plant cannot be compared directly.
+Would we make that exchange? With 80 mm of travel available and the passive suspension using only 37.4 mm, we would keep the passive setup for this test. If space were the limiting factor, the answer could change.
+
+We compared four configurations on the same quarter car for our Fundamentals of Control Engineering project at Tongji University. These are the results for the 50 mm bump over a 10 s window.
+
+| Suspension | Peak travel (mm) | RMS body acceleration (m/s²) | Minimum tyre load (N) |
+|---|---:|---:|---:|
+| Passive | 37.4 | 0.497 | 2,550 |
+| Filtered PID | 34.0 | 0.894 | 516 |
+| Discrete LQR | 31.5 | 0.995 | 245 |
+| Model predictive control (MPC) | 34.9 | 0.967 | 1,184 |
+
+MPC uses the same measurements and weights as LQR. It can account for the tyre load before choosing the force. On this bump it uses an extra 3.46 mm of travel compared with LQR and keeps another 939 N on the tyre at the minimum. On a 10 mm bump the constraints stay inactive and the two controllers give the same response.
+
+The choice of weights matters just as much. In a [separate test](report/tables/mpc_cost_sensitivity.csv) we gave LQR more freedom to use the available travel. On the same 50 mm bump it used 46.1 mm and brought RMS acceleration down to 0.227 m/s². That result is worth checking on other roads before choosing a controller.
+
+[Full results](report/tables/comparison.csv) · [Test conditions](docs/guides/comparison.md) · [Report](report/README.md) · [Slides](slides/main.pdf) · [Open decisions](docs/REVIEW.md)
 
 ## Reproduce the comparison
 
-From the repository root, run the following in a fresh MATLAB R2026b session with Simulink.
+Use a fresh clone. The full run replaces the simulation figures and tables in `report/`. We tested it in MATLAB R2026b with Simulink. Start MATLAB in the repository root and run
 
 ```matlab
 addpath(genpath('matlab'), 'models', 'tests')
@@ -15,22 +30,28 @@ validate_controllers(true)
 T = run_all();
 ```
 
-Use `run_all(false)` for just the shared comparison in base MATLAB. The default also regenerates the detailed PID, Simulink, MPC and cost-sensitivity studies. Exports overwrite the report tables and simulation figures, so use a clean clone for verification. Run `python3 tests/check_exports.py` in the shell afterwards to compare all 24 CSVs and the generated LaTeX rows against Git. Solver times depend on the host. Vector PDFs can differ at the byte level even with identical data.
+With base MATLAB alone, use `validate_controllers()` and `T = run_all(false);` after the same path setup. This gives you the common comparison across all four configurations. The full run also generates the individual controller studies and Simulink checks.
 
-[Review and outstanding actions](docs/REVIEW.md) · [Comparison data](report/tables/comparison.csv) · [Study protocol](docs/guides/comparison.md) · [Report source](report/main.tex) · [Presentation](slides/main.pdf)
+To find the four rows above in the 473 results, filter the table by design, road and mass.
+
+```matlab
+rows = strcmp(T.Design,'shared') & strcmp(T.Road,'bump') & T.Mass_kg == 400;
+T(rows, {'Controller','max_travel','rms_accel','min_total_load'})
+```
+
+MATLAB reports travel in metres. Multiply by 1,000 to compare it with the table. To see whether the ranking holds, change `'bump'` to `'random'` for the irregular road or `'course20'` for the 480 m course at 20 m/s. The course includes one row per section and a `full` row for the complete run.
+
+We use a 400 kg sprung mass and a 50 kg unsprung mass. The team still needs to confirm [D23 and D24](docs/DECISIONS.md), which cover the model and the common cost in [params.m](matlab/params.m). If you have results from the earlier 300/60 kg model, rerun them before comparing gains or accelerations.
 
 ## Verify the checkout
 
-Run from the repository root in a fresh MATLAB session. The Simulink checks set model variables in the base workspace.
+After the full run, execute `python3 tests/check_exports.py` in a terminal at the repository root. It compares all 24 CSV files and the generated LaTeX rows with the committed results. Solver times depend on the computer. Two PDF files can also contain the same curves and differ at the byte level.
 
-```matlab
-addpath(genpath('matlab'), 'models', 'tests')
-validate_controllers(true)
-```
-
-Use `validate_controllers()` for MATLAB alone. The checks cover plant equivalence, shared costs, road repeatability, PID stability and saturation, LQR controllability, MPC constraints and the small-bump equivalence between LQR and MPC. The Simulink checks also compare the three block models with their MATLAB references.
+The MATLAB checks above compare the two plant formulations, repeat the roads and test the controllers against their limits. One useful check is the mild bump. If LQR and MPC disagree while all constraints are inactive, check the shared cost, sampling time and terminal cost before interpreting a performance difference. The Simulink checks also compare the three block models with the MATLAB calculations.
 
 ## Reproduce the state-feedback studies
+
+After setting the MATLAB path, run
 
 ```matlab
 p = params();
@@ -40,26 +61,19 @@ study = MPC_Group(mpcCtrl);
 sensitivity = mpc_cost_sensitivity();
 ```
 
-Both designs use a 10 ms sample time and include the acceleration cross term. MPC uses `mpcActiveSetSolver` when available, then `quadprog`, then the project's base MATLAB active-set solver. The separate `LQR_Group.m` illustrates continuous-time, unlimited feedback and requires Control System Toolbox.
+Both controllers update the force every 10 ms. The force acts directly on the body, so both costs include the acceleration cross term. MPC tries `mpcActiveSetSolver`, then `quadprog`, then the project's base MATLAB solver. The separate `LQR_Group.m` example assumes continuous feedback and unlimited force. It requires Control System Toolbox.
 
-Open `models/quarter_car_mpc.slx` for MPC. For LQR, run `open_system(build_lqr_model())`. The builder saves the current defaults in a local model and reuses it. If the parameters change, close and move the generated file before rebuilding.
+Open `models/quarter_car_mpc.slx` for MPC. For LQR, run `open_system(build_lqr_model())`. The builder reuses the saved model. If you change the parameters, close the generated model and move its file before rebuilding.
 
 ## Run the PID model
 
-From the repository root in MATLAB with Simulink installed, run the following commands. The model loads its plant, road and controller parameters when simulation starts.
+With Simulink installed and the path set, run `open_system('models/quarter_car.slx')`. Press **Run** and open **Suspension Response Scope** on the right. The four plots show travel, body acceleration, dynamic tyre load and applied force.
 
-```matlab
-addpath(genpath('matlab'), 'models', 'tests')
-open_system('models/quarter_car.slx')
-```
-
-Press **Run**, then double-click **Suspension Response Scope** on the right of the main diagram. Its four plots show suspension travel (m), body acceleration (m/s²), dynamic tyre load (N) and applied actuator force (N) over the simulation.
-
-Follow the applied force from **Filtered PID** into **Quarter-Car Plant**. Suspension travel returns along the upper feedback line. The controller records both requested and applied force so you can see when the actuator saturates.
+Follow the upper feedback line back to **Filtered PID**. The controller measures only the relative movement between the wheel and the body. To see when the actuator reaches its limit, compare the force the controller requests with the force the plant receives.
 
 ![Simulink diagram showing the travel feedback loop, road input and plant measurements](docs/guides/quarter-car-overview.png)
 
-Run `plot_pid_nyquist()` after the path setup above to open the nominal unsaturated PID Nyquist diagram. The left panel marks the minimum distance to the critical point. The right panel follows the mechanical response, with arrows pointing toward increasing positive frequency. [View the diagram](report/figures/fig_pid_simulink_nyquist.pdf)
+Run `plot_pid_nyquist()` to inspect the unsaturated loop. The left panel of the [Nyquist diagram](report/figures/fig_pid_simulink_nyquist.pdf) shows the minimum distance to the critical point. The arrows on the right follow increasing frequency.
 
 ## Reproduce the PID checks
 
@@ -70,28 +84,23 @@ pidCheck = validate_pid(ctrl);
 simulinkCheck = validate_simulink_pid();
 ```
 
-The first two checks require base MATLAB. The Simulink check compares the Rajamani-form block diagram (`ctrlMode` 0–3) with the MATLAB implementation at nominal and reduced actuator limits. To regenerate the PID figures and CSV tables used by the report, run `PID_Group(ctrl)` and `run_simulink_pid()`. The nominal bump is also the tuning input. [PID workflow](docs/guides/pid-workflow.md)
+Only the last line needs Simulink. It checks the four `ctrlMode` settings at nominal and reduced force limits. Run `PID_Group(ctrl)` and `run_simulink_pid()` to regenerate the PID tables and figures. We used the nominal bump to tune the gains, so use the independent road to judge how well they carry over. See the [PID workflow](docs/guides/pid-workflow.md).
 
 ## Project map
 
-| Location | What to open |
+| If you want to check… | Start here |
 |---|---|
-| [models/](models/) | The Simulink diagram, its initialization function and the MATLAB builder that regenerates the diagram |
-| [matlab/params.m](matlab/params.m) | Shared masses, stiffnesses, damping, force limit, road settings and controller tuning settings |
-| [matlab/plant/](matlab/plant/) | State equations, sign conventions and validation of the two plant formulations |
-| [matlab/controllers/](matlab/controllers/) and [matlab/roads/](matlab/roads/) | Controller design, report studies and road inputs |
-| [tests/](tests/) | Shared simulation, tuning sweep, frequency study and regression checks |
-| [matlab/metrics/](matlab/metrics/) and [matlab/plots/](matlab/plots/) | Time-weighted metrics, generated report rows and comparison plots |
-| [results/](results/) | Local simulation outputs |
-| [report/](report/) | Technical report, build instructions, figures and tables |
-| [docs/](docs/) and [slides/](slides/) | Course requirements, work plan, decisions and presentation |
+| Which parameters and signs we used | [Parameters](matlab/params.m) and [plant equations](matlab/plant/) |
+| What each controller knows about the road | [Controllers](matlab/controllers/) and [road inputs](matlab/roads/) |
+| How the comparison runs | [Tests](tests/), [metrics](matlab/metrics/) and [plots](matlab/plots/) |
+| Where the time histories go | [Local results](results/) |
+| How to change a Simulink diagram | [Models](models/) and the [PID model builder](models/build_simulink_model.m) |
+| How to build the documents | [Report instructions](report/README.md) and [slide instructions](slides/README.md) |
 
-Edit the diagram layout in [build_simulink_model.m](models/build_simulink_model.m) and run `build_simulink_model()` to regenerate the saved model. The [technical report](report/main.tex) builds with `latexmk -pdf main.tex` from the report directory.
-
-Build the [slides](slides/main.tex) with the same command from `slides/`. The [review checklist](docs/REVIEW.md) separates the simulation results from approvals and submission tasks.
+After editing the PID layout in the builder, run `build_simulink_model()` to regenerate the saved model.
 
 ## Project records
 
-The [requirements](docs/REQUIREMENTS.md) trace the project to the [course brief](docs/reference/). The [work plan](docs/WORKPLAN.md), [team roles](docs/TEAM.md), [decisions](docs/DECISIONS.md) and [contributing guide](CONTRIBUTING.md) document the team's scope and workflow.
+The [requirements](docs/REQUIREMENTS.md) link the work to the [course brief](docs/reference/). The [work plan](docs/WORKPLAN.md), [team roles](docs/TEAM.md), [decisions](docs/DECISIONS.md) and [contributing guide](CONTRIBUTING.md) explain how the five of us divided the project and how to contribute.
 
-This repository contains coursework produced by a five-person team for Fundamentals of Control Engineering, December 2026. All rights are reserved. Permission is required for reuse, redistribution or submission elsewhere.
+This repository contains coursework for December 2026. All rights are reserved. Permission is required for reuse, redistribution or submission elsewhere.

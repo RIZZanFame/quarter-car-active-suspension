@@ -1,39 +1,57 @@
 \section{Controller design}
 \label{sec:control-strategies}
+Before choosing the controller we have to decide how much each quantity
+matters. We divide travel, body acceleration, tyre-load variation and force
+by \SI{5}{\milli\metre}, \SI{1}{\metre\per\second\squared}, 15\% of static
+load and \SI{2000}{\newton}, respectively. We square the resulting ratios
+and give them weights of $[0.65,0.20,0.05,0.10]$.
+
+The difference between the \SI{5}{\milli\metre} scale and the
+\SI{80}{\milli\metre} limit is important. At just \SI{10}{\milli\metre},
+travel already contributes $0.65\times 2^2=2.6$ to the cost. An acceleration
+of \SI{1}{\metre\per\second\squared} contributes 0.2. We are asking the
+controller to reduce travel long before it runs out of space.
+
 \subsection{Filtered PID on travel}
-Only $e=-x_1$ is measured. With $T_f=\SI{10}{\milli\second}$, the controller requests
+We measure $x_1$ and set the reference travel to zero. The error is
+$e=-x_1$. With a derivative filter time $T_f=\SI{10}{\milli\second}$,
+we denote the filtered error by $q$ and the requested force by $u_r$.
 \[
- u_r=K_p e+I+K_d(e-v)/T_f,\quad T_f\dot v=e-v,\quad
+ u_r=K_p e+I+K_d(e-q)/T_f,\quad T_f\dot q=e-q,\quad
  \dot I=K_i e+(u-u_r)/T_{aw}.
 \]
-The actuator clips $u_r$ at $\pm\SI{2000}{\newton}$. Back-calculation with
-$T_{aw}=\SI{50}{\milli\second}$ feeds this difference back to the integrator.
-The best feasible bump candidate after 200 iterations had
-$(K_p,K_i,K_d)=(1.00029,1.03393,2627.65)$ in SI units.
-The search reached its iteration limit. The derivative term dominates and
-the two other gains are close to their lower bounds. All six poles lie in
-the left half-plane. The minimum phase margin is $90.0^\circ$ and the
-scan found no finite gain margin. The first $-3$ dB crossing of the
-reference transfer $L/(1+L)$ is only \SI{5.17e-5}{\radian\per\second}.
-This measures the slow integral response to a reference, while the road
-disturbance excites the mechanical modes (Appendix~\ref{sec:pid}).
+We limit the applied force $u$ to $\pm\SI{2000}{\newton}$. When the
+actuator saturates, the difference $u-u_r$ changes the integral term
+through back-calculation with $T_{aw}=\SI{50}{\milli\second}$.
 
-The shared cost weights the squared travel, body acceleration, dynamic
-tyre load and force by $[0.65,0.20,0.05,0.10]$ after dividing those signals
-by \SI{5}{\milli\metre}, \SI{1}{\metre\per\second\squared}, 15\% of static
-load and \SI{2000}{\newton}. The small travel scale rewards a reduction in
-relative motion even if the body accelerates more.
+The search stopped at 200 iterations without converging. The best feasible
+gains were $(K_p,K_i,K_d)=(1.00029,1.03393,2627.65)$ in SI units. The first
+two are close to their lower bounds. In practice the controller mainly
+opposes the relative velocity of the wheel and body. That helps explain why
+the suspension settles quickly but transmits a larger acceleration peak.
+
+All six linear poles lie in the left half-plane. The minimum phase margin
+is $90.0^\circ$ and the scan found no finite gain margin. The first $-3$ dB
+crossing of $L/(1+L)$ occurs at only \SI{5.17e-5}{\radian\per\second}.
+This describes slow integral tracking of a reference. To judge how the
+body responds to bumps we examine the road input separately
+(Appendix~\ref{sec:pid}).
+
 \input{sections/03b-lqr}
 \subsection{Predictive control with explicit limits}
-Every \SI{10}{\milli\second}, MPC chooses ten free force values, predicts
-100 samples ahead and uses the LQR gain for the remaining moves. The
-Riccati terminal cost makes the first unconstrained move equal to LQR.
-On a \SI{10}{\milli\metre} bump, the relative differences in travel and
-acceleration are both below $10^{-9}$. Both controllers receive the same
-four states and neither has road preview.
+If LQR asks for \SI{2494}{\newton}, clipping discards the last
+\SI{494}{\newton} after the controller has chosen the force. MPC accounts
+for the \SI{2000}{\newton} limit while making that choice. Every
+\SI{10}{\milli\second} it predicts 100 samples ahead. It chooses the first
+ten forces freely within the limit and uses LQR for the remaining moves.
+It applies only the first force before repeating the calculation.
 
-MPC bounds the free forces at \SI{2000}{\newton}. Travel and predicted
-tyre contact have penalised slacks. The nominal prediction targets at
-least 60\% of static load, but unmeasured road motion can drive the actual
-load lower. Appendix~\ref{sec:mpc} gives the constraints, solver timing,
-equivalence test and cost sensitivity.
+We give both controllers the same four states and no road preview.
+With the Riccati terminal cost, the two should agree when constraints are
+inactive. On the \SI{10}{\milli\metre} bump the relative differences in
+travel and acceleration are below $10^{-9}$.
+
+MPC penalises excursions beyond the travel envelope and predicted tyre
+loads below 60\% of static load. These are soft constraints. The controller
+can accept a penalty, and the road can change between samples.
+Appendix~\ref{sec:mpc} examines both limits and the computation time.

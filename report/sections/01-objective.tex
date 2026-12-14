@@ -1,42 +1,31 @@
-% ---------------------------------------------------------------------------
-%  Chapter 1 -- Objective and Structure of the Study
-%  Source: 29 October 2026 draft, p. 2. Transcribed without change of meaning.
-%  Owner: Person 1. Status: complete, pending editorial review.
-% ---------------------------------------------------------------------------
-\section{Objective and Structure of the Study}
+\section{How much suspension travel do we need to save?}
 \label{sec:objective}
 
-The scope of this project is to investigate and comparatively evaluate the
-effectiveness of different control strategies in regulating the dynamic response
-of an active vehicle suspension system.
+If a wheel goes over a bump, we would like it to follow the road while
+the body moves as little as possible. To do that, the wheel has to move
+relative to the body. The suspension therefore needs some travel to
+isolate the passenger from the road.
 
-This study is organized as follows:
+Consider a \SI{50}{\milli\metre} bump. In our model the passive suspension
+uses \SI{37.4}{\milli\metre} of the available \SI{80}{\milli\metre}.
+Before adding an actuator to recover a few more millimetres, we need to
+know what we gain by doing so. How much of the disturbance reaches the
+body? How much load remains on the tyre? Can the actuator supply the
+force we ask for?
 
-\begin{enumerate}[label=\arabic*., leftmargin=2.4em, itemsep=5pt]
-  \item \textbf{Mechanical system modelling and dynamic analysis:} formulation
-        of the governing equations of motion and mathematical representation of
-        the two-degree-of-freedom quarter-car suspension system.
+We use the root mean square (RMS) of body acceleration as a measure of
+ride comfort. We also compare peak suspension travel, tyre-load variation,
+minimum contact load and actuator force. A low RMS value can hide a short
+loss of contact, so we check the minimum load separately.
 
-  \item \textbf{Design and development of three different control strategies:}
-        \begin{enumerate}[label=\alph*., leftmargin=1.8em, itemsep=2pt]
-          \item Proportional--Integral--Derivative (PID)
-          \item Linear Quadratic Regulator (LQR)
-          \item Model Predictive Control (MPC)
-        \end{enumerate}
+We first compare a proportional--integral--derivative controller (PID)
+using only travel with a linear quadratic regulator (LQR) using all four
+states. We then give model predictive control (MPC) the same states and
+cost as LQR. This second comparison isolates the value of accounting for
+constraints when choosing the force.
 
-  \item \textbf{Numerical implementation and simulation:} implementation of the
-        designed controllers within a common MATLAB/Simulink framework and
-        evaluation of their dynamic response under different operating
-        conditions and road disturbances.
-
-  \item \textbf{Comparative performance and robustness analysis:} systematic
-        assessment of the control strategies to characterize the inherent
-        trade-offs between ride comfort, road holding, suspension travel, and
-        actuator effort, accounting for parametric uncertainties and physical
-        constraints.
-
-  \item \textbf{Conclusions and engineering implications:} critical discussion
-        of the relative advantages, limitations, and suitability of each
-        control strategy, with consideration of their potential applicability to
-        real-world automotive suspension systems.
-\end{enumerate}
+The nominal bump is one of the inputs we use for tuning. We therefore
+repeat the comparison on an independent irregular road and a mixed
+course. We also vary the sprung mass without redesigning the controllers.
+This is what happens, for example, when we load the car and drive over
+the same stretch of road.

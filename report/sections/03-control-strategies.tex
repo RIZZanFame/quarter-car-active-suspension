@@ -25,11 +25,12 @@ $u = -K_p(z_s - z_u) - K_d(\dot z_s - \dot z_u)$ into the sprung-mass equation
   m_s\ddot z_s + (b_s + K_d)(\dot z_s - \dot z_u) + (k_s + K_p)(z_s - z_u) = 0.
   \label{eq:virtual-passive}
 \end{equation}
-Equation~\eqref{eq:virtual-passive} reveals a fundamental structural property of
-single-loop travel-feedback PID: positive proportional and derivative gains act
-as \emph{virtual passive stiffness and virtual passive relative damping} added in
-parallel with $k_s$ and $b_s$ between the body and the wheel, rather than
-damping absolute body velocity $\dot z_s$ against an inertial reference.
+We can read Equation~\eqref{eq:virtual-passive} as a mechanical change.
+Increasing $K_p$ is equivalent to fitting a stiffer spring. Increasing
+$K_d$ adds damping between the wheel and the body. If both move upwards
+at the same velocity, the derivative term contributes no force, however
+fast the body is moving. This is the limitation of measuring relative
+motion alone.
 
 \begin{figure}[H]
   \centering
@@ -114,14 +115,16 @@ $\omega_z = \sqrt{k_t/(m_s + m_u)} = \SI{23.570}{\radian\per\second}$
   T_{c1}(j\omega_z) = G_2(j\omega_z) \qquad \forall\, C(j\omega_z)\text{ finite.}
   \label{eq:invariant-point}
 \end{equation}
-At $f_z = \SI{3.75}{\hertz}$ the sprung and unsprung masses move together in
-phase on the tyre spring with zero relative stroke, so \emph{no causal
-travel-feedback PID controller can modify the travel response at that
-frequency}. Because the nominal \SI{0.25}{\second} raised-cosine bump excites a
-dominant fundamental frequency of $1/L = \SI{4.0}{\hertz}$---adjacent to
-$f_z = \SI{3.75}{\hertz}$ and inside the \SIrange{4}{8}{\hertz} human vertical
-vibration sensitivity band---damping rattle-space peaks at the body and wheel
-resonances comes with an unavoidable mid-band ride-comfort trade-off.
+At \SI{3.75}{\hertz} the actuator cannot change the relative displacement
+of the two masses. The road can still move them relative to each other.
+Even if we increase the PID gains, the road-to-travel response at this
+frequency stays equal to the passive response. The acceleration can
+change because the force still acts on the body.
+
+This matters for the bump we chose. One cycle of the raised cosine takes
+\SI{0.25}{\second}, corresponding to \SI{4}{\hertz}, close to the zero.
+A single bump contains a range of frequencies, so we check the full
+response in Figure~\ref{fig:pid-frequency}.
 
 \subsection{Implementable filtered PID and anti-windup}
 \label{sec:pid-transfer-function}
@@ -134,17 +137,15 @@ filter on the derivative channel \citep{astrom2006}:
   = K_p + \frac{K_i}{s} + \frac{K_d s}{T_f s + 1},
   \label{eq:filtered-pid}
 \end{equation}
-with $T_f = \SI{0.01}{\second}$. This time constant places the derivative filter
-corner frequency at $f_f = 1/(2\pi T_f) = \SI{15.92}{\hertz}$
-($\omega_f = \SI{100}{\radian\per\second}$), above the
-\SI{11.50}{\hertz} wheel-hop resonance, so that most of the derivative phase lead is
-preserved across both suspension modes while high-frequency noise above
-\SI{16}{\hertz} is rolled off. The margin to the wheel mode is now small (a factor
-of 1.4), so near \SI{11.5}{\hertz} the derivative channel already lags by about
-\SI{36}{\degree}.
+We set $T_f=\SI{0.01}{\second}$. The filter corner is
+$f_f=1/(2\pi T_f)=\SI{15.92}{\hertz}$, or \SI{100}{\radian\per\second}.
+This limits the high-frequency gain to $K_d/T_f$. At the wheel mode
+of \SI{11.50}{\hertz}, the filter already costs about \SI{36}{\degree}
+of phase relative to an ideal derivative.
 
-For time-domain simulation in both MATLAB and Simulink, let $I(t)$ denote the
-integral-force contribution and $q(t)$ the filtered error state:
+We use the same filtered error $q(t)$ and integral force $I(t)$ in
+MATLAB and Simulink.
+
 \begin{align}
   \dot q &= \frac{e - q}{T_f}, \\
   u_r &= K_p e + I + \frac{K_d}{T_f}(e - q), \\
@@ -153,16 +154,14 @@ integral-force contribution and $q(t)$ the filtered error state:
   \dot I &= K_i e + \frac{u - u_r}{T_{aw}}.
   \label{eq:back-calculation}
 \end{align}
-Equation~\eqref{eq:back-calculation} implements back-calculation anti-windup
-with nominal tracking time $T_{aw} = \SI{0.05}{\second}$. Whenever
-$|u_r| \le F_{\max}$, $u = u_r$ and ordinary integration is recovered. During
-saturation, the mismatch $(u - u_r)/T_{aw}$ feeds back into $\dot I$. As
-classical PID theory requires $T_{aw}$ to remain consistent with the integral
-reset time scale \citep{astrom2006}, combining a very fast tracking constant
-$T_{aw} = \SI{0.05}{\second}$ with a near-zero integral gain $K_i$ can charge
-$I(t)$ during derivative-induced clipping faster than the slow closed-loop
-integral pole can subsequently discharge it; Section~\ref{sec:pid-simulink-study}
-demonstrates and tunes this behaviour directly in Simulink.
+When the actuator can deliver the force requested, $u=u_r$ and only
+$K_i e$ changes the integral force. When it saturates, the difference
+$u-u_r$ feeds back into the integrator \citep{astrom2006}. For example,
+a force error of \SI{100}{\newton} with $T_{aw}=\SI{0.05}{\second}$
+contributes \SI{2000}{\newton\per\second} to $\dot I$. Once the
+actuator leaves saturation this contribution disappears. How quickly
+the remaining offset decays depends on the integral action. We test
+that directly in Section~\ref{sec:pid-simulink-study}.
 
 \subsection{Numerical tuning method}
 \label{sec:pid-tuning}
@@ -176,8 +175,8 @@ $q$; unstable candidates ($\max \operatorname{Re}(\lambda_i) \ge -10^{-8}$) are
 rejected, and stable candidates are propagated over the nominal bump using a
 matrix exponential.
 
-The scalar objective combines weighted, time-averaged normalized mean-square
-responses with quadratic barrier penalties on constraint violations:
+We score each candidate by averaging the squared, normalised signals over
+the run and adding a penalty for constraint violations.
 \begin{equation}
   J = \sum_{j=1}^{4} w_j \left[\frac{1}{T}\int_0^T
   \left(\frac{v_j(t)}{v_{j,\mathrm{scale}}}\right)^2\,dt\right]
@@ -185,7 +184,7 @@ responses with quadratic barrier penalties on constraint violations:
   \label{eq:pid-objective}
 \end{equation}
 The four evaluated signals are suspension travel, body acceleration, dynamic
-tyre load and actuator force, normalized by \SI{0.005}{\metre},
+tyre load and actuator force, normalised by \SI{0.005}{\metre},
 \SI{1}{\metre\per\second\squared}, $0.15(m_s+m_u)g$ and $F_{\max}$, with weights
 $w = [0.65,\,0.20,\,0.05,\,0.10]$. These are the group's shared weights
 (\texttt{params.m}, \texttt{p.cost}): the LQR and the MPC minimise the same
@@ -201,20 +200,18 @@ controller structures.
 \subsection{Selected gains, loop sensitivity and linear stability}
 \label{sec:pid-design-results}
 
-The search reached 200 iterations without convergence. The best feasible candidate gave the
-parameters in Table~\ref{tab:pid-gains}. Both $K_p$ and $K_i$ lie close to
-their $\num{1.0}$ lower search bounds while $K_d = \SI{2627.65}{\newton\second\per\metre}$
-is large, so the tuned travel-feedback controller is in practice a
-\emph{pure derivative} (D) controller: it adds $\approx\SI{131}{\percent}$ active relative
-damping on top of $b_s = \SI{2000}{\newton\second\per\metre}$. Physically, any
-increase in $K_p$ stiffens the virtual suspension spring $(k_s + K_p)$, which
-raises body acceleration and does little for travel at the bump frequency, so
-the optimiser keeps it at the bound; extra relative damping is the only thing
-this single-sensor structure can offer for the travel-heavy cost. With the
-earlier, comfort-weighted cost ($w = [0.20,\,0.60,\,0.10,\,0.10]$) the optimum on
-this plant is the passive suspension itself (all three gains on their lower
-bounds), because $b_s = \SI{2000}{\newton\second\per\metre}$ already gives
-$\zeta = 0.32$ on the body mode.
+We stopped after 200 iterations. The search had yet to converge, so
+Table~\ref{tab:pid-gains} gives the best feasible candidate we found.
+The gains $K_p$ and $K_i$ are close to their lower bounds of 1.
+The derivative gain of \SI{2627.65}{\newton\second\per\metre} is about
+131\% of the mechanical damping coefficient. At frequencies well below
+the filter corner it adds more relative damping than the original damper.
+
+With the earlier weights $[0.20,0.60,0.10,0.10]$, the search favoured
+gains near their lower bounds and the response was close to passive.
+The body mode already has a damping ratio of 0.32. Increasing the
+relative damping makes sense for reducing travel, but the same change
+can increase the force transmitted to the body.
 
 \begin{table}[H]
   \centering
@@ -293,23 +290,20 @@ anti-windup recovery in the nonlinear model.
 \subsection{Simulink architecture and four-mode cross-validation}
 \label{sec:pid-simulink}
 
-The closed-loop system is implemented in \texttt{models/quarter\_car.slx}
-(generated programmatically by \texttt{build\_simulink\_model.m} and
-initialized via \texttt{quarter\_car\_pid\_init.m}), shown in
-Figure~\ref{fig:pid-simulink-overview}. To align directly with the project
-brief's state-space contract, the \emph{Quarter-Car Plant} subsystem realizes
-the Rajamani equations \eqref{eq:state-space}--\eqref{eq:plant-outputs} driven
-by the applied actuator force $u$ and the analytic road velocity $\dot z_r$
-(\texttt{roadVelInput}). Its continuous state-space block outputs the full state
-vector $x \in \mathbb{R}^4$ using $C = I_4$ and $D = 0$: suspension travel
-$y = x_1$ and dynamic tyre load $\Delta F_t = k_t x_3$ are extracted as pure
-state outputs without road feedthrough, while body acceleration
-$\ddot z_s = C_a x + D_a u$ explicitly sums the state contribution with actuator
-feedthrough. This structure eliminates algebraic loops in the travel-feedback
-path without introducing artificial unit delays, routes all four physical
-responses (travel, acceleration, dynamic tyre load and applied actuator force)
-to the top-level \emph{Suspension Response Scope}, and logs the internal plant
-states and controller signals to the workspace.
+Figure~\ref{fig:pid-simulink-overview} shows the PID loop in
+\path{models/quarter_car.slx}. The plant takes the applied force $u$
+and the road velocity $\dot z_r$ (\texttt{roadVelInput}). To rebuild
+the diagram we use \path{build_simulink_model.m}. The initialisation
+script \path{quarter_car_pid_init.m} loads the parameters at the
+start of each run.
+
+The choice of outputs matters here. We set $C=I_4$ and $D=0$ so the
+plant block returns the four states. Travel $x_1$ feeds the PID directly.
+We calculate $k_t x_3$ and $C_a x+D_a u$ separately. The instantaneous
+force contribution to acceleration therefore stays outside the travel
+loop. We can run the model without inserting a delay to break an
+algebraic loop. The scope shows travel, acceleration, tyre-load variation
+and applied force. We also log the states and controller signals.
 
 \begin{figure}[H]
   \centering
@@ -371,26 +365,19 @@ equivalence up to solver interpolation tolerances.
 \subsection{Nominal bump and frequency-domain trade-off}
 \label{sec:pid-nominal-results}
 
-On the shared nominal bump ($h = \SI{0.05}{\metre}$, $L = \SI{0.25}{\second}$,
-$t_0 = \SI{1.0}{\second}$, \SI{10}{\second} window at $\Delta t = \SI{1}{\milli\second}$),
-Table~\ref{tab:pid-bump-metrics} summarizes the Simulink results
-(\texttt{pid\_simulink\_nominal\_metrics.csv}). Peak
-requested force reaches \SI{1938.8}{\newton}---\SI{96.9}{\percent} of the
-\SI{2000}{\newton} actuator rating---so saturation stays just inactive
-($\SI{0}{\percent}$) and \texttt{ctrlMode}~1, 2 and 3 produce identical
-trajectories. Peak suspension travel (\SI{34.05}{\milli\metre}) stays well inside
-the $\pm\SI{80}{\milli\metre}$ rattle-space envelope, but the minimum total tyre
-load drops to \SI{516.6}{\newton} (static load \SI{4414.5}{\newton}): the
-contact margin is only \SI{12}{\percent} of the static load on a \SI{5}{\centi\metre}
-bump.
+In the 10 s run in Table~\ref{tab:pid-bump-metrics}, the actuator delivers
+the full request of \SI{1938.8}{\newton}. We use 96.9\% of the rating
+without reaching it, so modes 1, 2 and 3 give the same response. Peak
+travel is only \SI{34.05}{\milli\metre}, but the minimum tyre load falls
+to \SI{516.6}{\newton}, just 12\% of the static load.
 
 \begin{table}[H]
   \centering
   \small
-  \caption{Whole-window (\SI{10}{\second}) nominal bump metrics from
-  \texttt{quarter\_car.slx} (\texttt{pid\_simulink\_nominal\_metrics.csv}). Post-bump
-  recovery time measures settling within $|\ddot z_s|\le\SI{0.1}{\metre\per\second\squared}$
-  after $t=\SI{1.25}{\second}$.}
+  \caption{Nominal bump over 10 s in \texttt{quarter\_\allowbreak{}car.slx}. We measure
+  recovery from 1.25 s until $|\ddot z_s|$ stays within
+  \SI{0.1}{\metre\per\second\squared}. Data from
+  \texttt{pid\_\allowbreak{}simulink\_\allowbreak{}nominal\_\allowbreak{}metrics.csv}.}
   \label{tab:pid-bump-metrics}
   \begin{tabular}{@{}lrrrr@{}}
     \toprule
@@ -410,22 +397,20 @@ bump.
   \end{tabular}
 \end{table}
 
-Relative to the passive suspension, the filtered PID reduces RMS travel by
-\SI{22.93}{\percent}, cuts peak travel by \SI{9.01}{\percent}, and shortens
-post-bump oscillation recovery time by \SI{65.33}{\percent} (from
-\SI{1.024}{\second} to \SI{0.355}{\second}), as seen in the zoomed transient of
-Figure~\ref{fig:pid-bump-comparison}. However, the large virtual relative damping
-transmits much stronger bump forces to the chassis: RMS body acceleration rises
-by \SI{79.74}{\percent} (peak \SI{+102.39}{\percent}, i.e.\ it doubles) and RMS
-dynamic tyre-load variation by \SI{81.21}{\percent}. Figure~\ref{fig:pid-frequency}
-makes the physical origin of this trade-off explicit in the frequency domain:
-travel transmissibility $|Y/Z_r|$ is reduced at the \SI{1.10}{\hertz} body
-mode (by \SI{57}{\percent}) and at the \SI{11.5}{\hertz} wheel-hop mode (by
-\SI{49}{\percent}) while remaining pinned to the passive curve at the
-\SI{3.75}{\hertz} invariant zero, whereas body-acceleration transmissibility
-$|\ddot Z_s/Z_r|$ is attenuated only below \SI{1.44}{\hertz} and is amplified
-over almost all of the \SIrange{1.4}{25}{\hertz} band excited by the
-\SI{0.25}{\second} bump (by a factor of 2.2 at \SI{3.75}{\hertz}).
+If we look only at the time it takes the body to settle, the PID performs
+well. Recovery falls from \SI{1.024}{\second} to \SI{0.355}{\second},
+a reduction of 65.33\%. RMS travel falls by 22.93\% and peak travel by
+9.01\%. But the passenger also experiences the first part of the bump.
+In Figure~\ref{fig:pid-bump-comparison} peak acceleration more than
+doubles (+102.39\%). RMS acceleration increases by 79.74\% and RMS
+tyre-load variation by 81.21\%.
+
+Figure~\ref{fig:pid-frequency} helps explain the difference. The PID
+reduces travel gain by 57\% at the body mode and 49\% at wheel hop.
+At \SI{3.75}{\hertz} it leaves travel unchanged while multiplying the
+acceleration gain by 2.2. Acceleration gain falls below the passive
+curve only below about \SI{1.44}{\hertz} in this sweep. The shorter
+recovery and larger initial acceleration are therefore consistent.
 
 \begin{figure}[H]
   \centering
@@ -450,41 +435,32 @@ over almost all of the \SIrange{1.4}{25}{\hertz} band excited by the
 \subsection{Simulink saturation, anti-windup tuning and robustness analysis}
 \label{sec:pid-simulink-study}
 
-To evaluate nonlinear actuator clipping and parameter sensitivity directly in
-\texttt{quarter\_car.slx}, \texttt{models/run\_simulink\_pid.m} executes three
-targeted Simulink experiments beyond the nominal linear regime.
+\paragraph{What happens to the integral force when the actuator clips?}
+The nominal bump asks for less than \SI{2000}{\newton}, so it tells us
+little about anti-windup. We use \texttt{models/run\_simulink\_pid.m} to
+repeat it at one quarter of the peak demand, \SI{484.71}{\newton}.
+We then compare the integral force at the end of the same 10 s window
+(Figure~\ref{fig:pid-simulink-saturation} and
+Table~\ref{tab:pid-simulink-saturation}).
 
-\paragraph{Actuator saturation and internal anti-windup dynamics.}
-Reducing the actuator limit to $F_{\max} = \SI{484.71}{\newton}$ (\SI{25}{\percent}
-of nominal peak demand) actively engages saturation across the bump
-(Figure~\ref{fig:pid-simulink-saturation} and Table~\ref{tab:pid-simulink-saturation}).
-Logging the internal Simulink integrator state $I(t)$ exposes an important
-tuning interaction:
-\begin{itemize}[leftmargin=1.8em, itemsep=2pt]
-  \item Without anti-windup (\texttt{ctrlMode 3}), $K_i \approx \num{1.0}$
-        accumulates virtually zero windup ($I(\SI{10}{\second}) = \SI{-0.004}{\newton}$),
-        so force clipping simply softens the active damping spikes (RMS travel
-        \SI{5.003}{\milli\metre}, RMS force \SI{86.40}{\newton}, saturated
-        \SI{1.86}{\percent} of the window).
-  \item With the fast nominal back-calculation constant $T_{aw} = \SI{0.05}{\second}$
-        (\texttt{ctrlMode 2}), the large derivative-induced mismatch $(u - u_r)/T_{aw}$
-        charges $I(t)$ during clipping and leaves a
-        trapped $+\SI{267.6}{\newton}$ static bias after desaturation (because
-        $u - u_r = 0$ turns off back-calculation while the slow closed-loop
-        integral pole $\lambda_I \approx \SI{-5.2e-5}{\per\second}$ cannot discharge
-        $I$ over \SI{10}{\second}). This ``reverse windup'' triples RMS actuator
-        effort (\SI{265.97}{\newton}, \SI{+208}{\percent}) and degrades RMS
-        travel to \SI{13.39}{\milli\metre}, worse than the passive suspension.
-  \item Tuning the Simulink tracking constant to $T_{aw} = \SI{2.0}{\second}$
-        suppresses most of the derivative-induced integrator kick, cuts the
-        residual post-bump force offset by \SI{86}{\percent}
-        (to \SI{37.91}{\newton}), keeps the RMS actuator effort close to the
-        no-AW case (\SI{95.75}{\newton}, \SI{+11}{\percent}) and gives RMS travel
-        \SI{5.330}{\milli\metre} with RMS body acceleration
-        \SI{0.6370}{\metre\per\second\squared}. With $K_i$ on its lower bound
-        there is no real integral action to protect, so the best choice here is
-        simply the no-AW configuration or a long $T_{aw}$.
-\end{itemize}
+Without back-calculation, $I$ ends at \SI{-0.004}{\newton}. The actuator
+spends 1.86\% of the window at its limit. RMS force is \SI{86.40}{\newton}
+and RMS travel is \SI{5.003}{\milli\metre}. The integral gain is so small
+that very little error accumulates.
+
+With $T_{aw}=\SI{0.05}{\second}$ we obtain the opposite of the intended
+effect. The derivative term requests a large force, the actuator clips
+it and the difference rapidly changes $I$. After clipping ends, the
+integral pole has a time constant of about \SI{19000}{\second}. At
+10 s we still have \SI{267.6}{\newton} of integral force. RMS force
+rises to \SI{265.97}{\newton} and RMS travel to
+\SI{13.39}{\milli\metre}.
+
+Increasing $T_{aw}$ to \SI{2}{\second} reduces the residual to
+\SI{37.91}{\newton}. RMS force falls to \SI{95.75}{\newton}, RMS travel
+to \SI{5.330}{\milli\metre} and RMS body acceleration is
+\SI{0.6370}{\metre\per\second\squared}. We would check the tracking time
+again if we changed $K_i$. The small integral gain is central to this result.
 
 \begin{figure}[H]
   \centering
@@ -502,7 +478,7 @@ tuning interaction:
   \centering
   \small
   \caption{Simulink reduced-limit saturation and anti-windup metrics at
-  $F_{\max} = \SI{484.71}{\newton}$ (\texttt{pid\_simulink\_saturation.csv}).}
+  $F_{\max} = \SI{484.71}{\newton}$ (\texttt{pid\_\allowbreak{}simulink\_\allowbreak{}saturation.csv}).}
   \label{tab:pid-simulink-saturation}
   \setlength{\tabcolsep}{3pt}
   \begin{tabular}{@{}lrrrrr@{}}
@@ -520,30 +496,28 @@ tuning interaction:
   \end{tabular}
 \end{table}
 
-\paragraph{Sprung-mass uncertainty and physical constraint hierarchy.}
-Figure~\ref{fig:pid-simulink-robustness} and Table~\ref{tab:pid-simulink-robustness}
-evaluate Simulink robustness across $-\SI{20}{\percent}$ (\SI{320}{\kilogram},
-unladen) and $+\SI{30}{\percent}$ (\SI{520}{\kilogram}, laden) sprung-mass
-variations with frozen controller gains, alongside a bump-height sweep from
-$h = \SI{20}{\milli\metre}$ to \SI{140}{\milli\metre} at the nominal
-\SI{2000}{\newton} force limit. Closed-loop stability is preserved across the
-mass range: relative to the corresponding passive vehicle, PID consistently
-reduces RMS travel by \SIrange{21.6}{24.3}{\percent} and recovery time by
-\SIrange{61.6}{69.9}{\percent}, while increasing RMS body acceleration by
-\SIrange{79.0}{79.7}{\percent}. The light \SI{320}{\kilogram} corner is the
-critical case: it has the lowest static tyre preload, the sharpest acceleration
-peak (\SI{11.28}{\metre\per\second\squared}) and the wheel \emph{lifts off}
-already on the nominal \SI{5}{\centi\metre} bump ($F_{t,\min} =
-\SI{-369}{\newton}$), while the passive \SI{320}{\kilogram} car keeps
-\SI{1640}{\newton} of contact load. Sweeping bump severity reveals the
-constraint hierarchy ($F_t = (m_s+m_u)g - k_t x_3$): for the PID, tyre lift-off
-binds \emph{first}, at $h \approx \SI{57}{\milli\metre}$ (interpolated between
-\SI{1296}{\newton} at \SI{40}{\milli\metre} and \SI{-213}{\newton} at
-\SI{60}{\milli\metre}); the actuator saturates from $h = \SI{60}{\milli\metre}$;
-and the rattle-space limit is reached only near $h \approx \SI{103}{\milli\metre}$.
-The passive suspension keeps contact up to $h \approx \SI{118}{\milli\metre}$ and
-reaches the rattle-space limit near \SI{107}{\milli\metre}. In other words, the
-travel-heavy cost makes the PID give away road holding to save rattle space.
+\paragraph{Which limit do we reach first?}
+We keep the gains fixed and change the sprung mass from 400 kg to
+320 and 520 kg (Table~\ref{tab:pid-simulink-robustness}). Relative to
+passive at the same mass, RMS travel falls by 21.6--24.3\% and recovery
+time by 61.6--69.9\%. RMS acceleration rises by 79.0--79.7\%.
+
+The lightest case is the most revealing. The wheel carries less static
+load, and on the nominal bump peak body acceleration reaches
+\SI{11.28}{\metre\per\second\squared}. The minimum calculated tyre load
+falls from \SI{1640}{\newton} with passive suspension to
+\SI{-369}{\newton} with PID. Even though the linear poles remain stable,
+the contact assumption fails.
+
+We then restore the 400 kg mass and vary the bump height from 20 to
+140 mm (Figure~\ref{fig:pid-simulink-robustness}). The minimum PID load
+changes from \SI{1296}{\newton} at 40 mm to \SI{-213}{\newton} at 60 mm.
+Linear interpolation gives a zero crossing near 57 mm. The first sampled
+bump that saturates the actuator is 60 mm. Finer steps would be needed
+to resolve the order of these two events. The linear calculation reaches
+the travel envelope near 103 mm, well beyond its contact range. For
+passive suspension the corresponding travel and contact thresholds
+are about 107 and 118 mm.
 
 \begin{figure}[H]
   \centering
@@ -582,60 +556,20 @@ travel-heavy cost makes the PID give away road holding to save rattle space.
   \end{tabular}
 \end{table}
 
-\subsection{Conclusions from the Simulink PID simulation study}
+\subsection{What the PID tests establish}
 \label{sec:pid-conclusions}
 
-Five engineering conclusions follow directly from the Simulink implementation
-and simulation campaigns above:
-\begin{enumerate}[label=\arabic*., leftmargin=2em, itemsep=3pt]
-  \item \textbf{Algebraic-loop-free equivalence across state representations:}
-        Implementing the Rajamani relative-state plant (\texttt{build\_plant.m},
-        road-velocity input $\dot z_r$) in \texttt{quarter\_car.slx} with
-        explicit state/feedthrough separation reproduces the base-MATLAB
-        displacement-form trajectories to within \SI{3.2}{\micro\metre} in
-        travel and \SI{0.18}{\newton} in force across all four operating modes
-        (\texttt{ctrlMode}~0--3), without algebraic loops or artificial delays.
+Across the four operating modes, the Simulink model and the independent
+MATLAB calculation agree within \SI{3.2}{\micro\metre} in travel and
+\SI{0.18}{\newton} in force. This gives us confidence that the larger
+acceleration peak comes from the chosen feedback and gains.
 
-  \item \textbf{Structural limitation of single-sensor travel feedback:}
-        Because positive PID gains on $e = -(z_s - z_u)$ act purely as virtual
-        passive stiffness and relative damping between body and wheel
-        (Equation~\eqref{eq:virtual-passive}), the tuned controller collapses to
-        a pure derivative ($K_p$, $K_i$ on their lower bounds). It improves
-        RMS rattle space (\SI{-22.93}{\percent}) and post-bump settling time
-        (\SI{-65.33}{\percent}) only at a large ride-comfort cost
-        (\SI{+79.74}{\percent} RMS body acceleration) and road-holding penalty
-        (\SI{+81.21}{\percent} RMS tyre-load variation, minimum contact load
-        \SI{516.6}{\newton}).
+We would use this tuning to shorten the oscillation after a bump only
+if the initial acceleration and minimum tyre load were acceptable. At
+320 kg the contact check already fails on the design bump. A faster
+return to equilibrium is of little use in that case.
 
-  \item \textbf{Anti-windup tracking-time interaction with negligible integral gain:}
-        With $K_i$ on its lower bound ($\lambda_I \approx \SI{-5.2e-5}{\per\second}$),
-        the fast back-calculation constant ($T_{aw} = \SI{0.05}{\second}$)
-        induces ``reverse windup'' during derivative saturation, trapping a
-        $+\SI{267.6}{\newton}$ post-bump force bias, tripling RMS actuator
-        effort and more than doubling RMS travel. A long tracking time
-        ($T_{aw} = \SI{2.0}{\second}$) removes most of this effect; with no real
-        integral action, running without anti-windup is equally good.
-
-  \item \textbf{Constraint hierarchy on severe road impacts:}
-        At the nominal $\pm\SI{2000}{\newton}$ rating, tyre lift-off is the
-        first limit for the PID ($h \approx \SI{57}{\milli\metre}$), before
-        actuator saturation (from \SI{60}{\milli\metre}) and rattle space
-        ($\approx\SI{103}{\milli\metre}$). The passive suspension keeps contact up
-        to $\approx\SI{118}{\milli\metre}$. Beyond lift-off the linear
-        tyre-contact assumption breaks down and results are linear
-        extrapolations only.
-
-  \item \textbf{Robustness and motivation for multivariable state feedback:}
-        The Simulink loop stays stable and gives consistent rattle-space and
-        settling improvements across $-\SI{20}{\percent}$ to $+\SI{30}{\percent}$
-        sprung-mass variations, but it loses tyre contact on the nominal bump
-        for the light \SI{320}{\kilogram} corner and cannot reduce suspension
-        travel and body acceleration at the same time using travel measurement
-        alone. This directly motivates the full-state LQR and the constrained
-        MPC compared in Section~\ref{sec:comparison}, which see the tyre
-        deflection and the body velocity and, in the MPC case, an explicit
-        tyre-contact constraint.
-\end{enumerate}
-
-The nominal bump is the design input. Section~\ref{sec:comparison}
-compares all four configurations on independent road profiles.
+The next question is whether measuring tyre deflection and body velocity
+helps us avoid that problem. Section~\ref{sec:comparison} compares the
+same car with full-state feedback, including roads we kept out of the
+tuning process.

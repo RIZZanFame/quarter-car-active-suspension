@@ -5,21 +5,19 @@
 \section{Mechanical system modelling and dynamic analysis}
 \label{sec:modelling}
 
-\subsection{Mechanical System Description}
+\subsection{From four wheels to one}
 \label{sec:system-description}
 
-An automotive suspension supports the vehicle body on the axles. A ``full car''
-model of a suspension with 7 rigid body degrees of freedom is shown in
-Figure~\ref{fig:full-car}. The vehicle body is represented by the ``sprung mass''
-$m$ while the mass due to the axles and tyres is represented by the
-``unsprung'' masses $m_{u1}$, $m_{u2}$, $m_{u3}$, and $m_{u4}$. The springs and
-dampers between the sprung and unsprung masses represent the vehicle suspension.
-The vertical stiffnesses of the four tyres are represented by the springs
-$k_{t1}$, $k_{t2}$, $k_{t3}$, and $k_{t4}$. The seven degrees of freedom of the
-full car model are the heave $z$, pitch $\theta$ and roll $\phi$ of the vehicle
-body and the vertical motions of each of the four unsprung masses. The variables
-$z_{r1}$, $z_{r2}$, $z_{r3}$, and $z_{r4}$ are the road profile inputs that
-excite the system \citep[p.~267]{rajamani2011}.
+A bump under the front left wheel can lift the body, pitch it backwards
+and make it roll. In the full car model of Figure~\ref{fig:full-car},
+these three motions are heave $z$, pitch $\theta$ and roll $\phi$.
+Each wheel also moves vertically, giving seven degrees of freedom
+\citep[p.~267]{rajamani2011}.
+
+The four road heights $z_{r1}$ to $z_{r4}$ act through tyres of stiffness
+$k_{t1}$ to $k_{t4}$. Each wheel and its share of the axle form an unsprung
+mass $m_{ui}$. A spring and a damper connect each of these masses to
+the sprung body $m$.
 
 \begin{figure}[H]
   \centering
@@ -28,19 +26,17 @@ excite the system \citep[p.~267]{rajamani2011}.
   \label{fig:full-car}
 \end{figure}
 
-To reduce the modelling complexity while retaining the fundamental vertical
-dynamic characteristics relevant to suspension control, the present study adopts
-a two-degree-of-freedom ``quarter-car'' automotive suspension system, shown in
-Figure~\ref{fig:quarter-car}. It represents the automotive system at each wheel,
-i.e.\ the motion of the axle and of the vehicle body at any one of the four
-wheels of the vehicle. The suspension itself consists of a spring $k_s$, a
-damper $b_s$ and an active force actuator $F_a$. The sprung mass $m_s$
-represents the quarter-car equivalent of the vehicle body mass. The unsprung
-mass $m_u$ represents the equivalent mass due to the axle and tyre. The vertical
-stiffness of the tyre is represented by the spring $k_t$. The variables $z_s$,
-$z_u$, and $z_r$ represent the vertical displacements from static equilibrium of
-the sprung mass, unsprung mass and the road respectively
+For our comparison we want to follow the force from one tyre to the
+body. We therefore keep one wheel and the share of the body it supports
+(Figure~\ref{fig:quarter-car}). This leaves two independent vertical
+displacements, $z_u$ for the wheel and axle of mass $m_u$ and $z_s$ for
+the body of mass $m_s$. We prescribe the road height $z_r$
 \citep[p.~268]{rajamani2011}.
+
+The actuator applies a force $F_a$ between the same two masses as the
+spring $k_s$ and damper $b_s$. Setting $F_a=0$ gives the passive reference.
+We can therefore compare the controllers without changing the spring,
+damper or tyre stiffness $k_t$.
 
 \begin{figure}[H]
   \centering
@@ -49,43 +45,36 @@ the sprung mass, unsprung mass and the road respectively
   \label{fig:quarter-car}
 \end{figure}
 
-\subsection{Model Assumptions}
+\subsection{What the model can tell us}
 \label{sec:assumptions}
 
-To establish a mathematical model suitable for linear control synthesis, the
-following assumptions are adopted:
+Both masses are rigid and move vertically. We treat the suspension spring
+and damper as linear and neglect tyre damping. This gives a fourth-order
+model. We can calculate how one corner responds to a bump, but we lose
+the pitch, roll and interaction between wheels that would follow if only
+one side of the car crossed it. We also exclude longitudinal and lateral
+motion.
 
-\begin{itemize}[leftmargin=2em, itemsep=3pt]
-  \item The sprung and unsprung masses are modelled as rigid bodies undergoing
-        exclusively vertical translational motion.
-  \item The suspension spring and damper exhibit linear constitutive behaviour.
-  \item The tyre is represented by a linear elastic element, with tyre damping
-        neglected.
-  \item The actuator is ideal and generates the commanded force instantaneously,
-        subject to the prescribed force saturation limit.
-  \item All displacements are defined relative to the static equilibrium
-        configuration.
-  \item The tyre is assumed to maintain contact with the road surface.
-  \item Longitudinal and lateral vehicle dynamics, including pitch and roll
-        motions, are neglected.
-\end{itemize}
+We assume the actuator can deliver any force within its rating immediately.
+For example, if a controller asks for \SI{2494}{\newton}, the plant receives
+\SI{2000}{\newton}. The simulation accounts for that difference. It gives
+no information about the time a real actuator would take to reach the limit.
 
-These assumptions reduce the mechanical system to a fourth-order linear dynamic
-model, with two independent mechanical degrees of freedom.
+The tyre spring assumes continuous contact with the road. Once the
+calculated load reaches zero, the model has reached its physical limit.
+A negative value tells us which test failed the contact check. It cannot
+tell us how far the wheel leaves the road.
 
-\subsection{Derivation of the Governing Equations of Motion}
+\subsection{Equations of motion}
 \label{sec:derivation}
 
-In this section the equations of motion of the two-degree-of-freedom quarter-car
-suspension are presented both in the time domain and in the Laplace domain. The
-sources for these equations are \citet{rajamani2011} and \citet{ctms},
-respectively.
-
-\subsubsection{Equations in Time Domain}
+\subsubsection{Forces on the body and wheel}
 \label{sec:time-domain}
 
-The equations of motion of the two-degree-of-freedom active quarter-car
-suspension, shown in Figure~\ref{fig:quarter-car}, are:
+We measure both displacements from static equilibrium. The spring forces
+at rest already balance the weights, so gravity drops out of the two
+equations of motion. Following \citet{rajamani2011}, we take a positive
+actuator force to act upwards on the body and downwards on the wheel.
 
 \begin{equation}
   m_s \ddot z_s + b_s(\dot z_s - \dot z_u) + k_s(z_s - z_u) = F_a
@@ -97,24 +86,14 @@ suspension, shown in Figure~\ref{fig:quarter-car}, are:
   \label{eq:eom-unsprung}
 \end{equation}
 
-where
+The spring responds to $z_s-z_u$ and the damper to $\dot z_s-\dot z_u$.
+Both forces change sign between Equations~\eqref{eq:eom-sprung} and
+\eqref{eq:eom-unsprung}. Adding the two equations cancels the spring,
+damper and actuator forces. Only the tyre term $k_t(z_u-z_r)$ remains
+as an external force on the two masses together.
 
-\begin{itemize}[leftmargin=2em, itemsep=3pt]
-  \item $k_t(z_u - z_r)$ is the dynamic elastic force variation of the tyre,
-        modelled as a spring of stiffness $k_t$;
-  \item $k_s(z_s - z_u)$ is the elastic force of the suspension spring of
-        stiffness $k_s$;
-  \item $b_s(\dot z_s - \dot z_u)$ is the force exerted by the hydraulic damper
-        with viscous damping coefficient $b_s$.
-\end{itemize}
-
-It should be noted that the weight forces of the two masses have been omitted.
-Since they are constant and independent of time, they do not affect the dynamic
-analysis of the system. The coordinates are therefore measured as deviations
-from the static equilibrium positions that the two masses reach under gravity.
-
-Equations \eqref{eq:eom-sprung} and \eqref{eq:eom-unsprung}
-use Rajamani's relative displacements and absolute velocities in the following state vector.
+We use Rajamani's state vector to write the two equations as four
+first-order equations.
 
 \begin{equation}
   \dot x = A x + B F_a + L \dot z_r,
@@ -122,17 +101,11 @@ use Rajamani's relative displacements and absolute velocities in the following s
   \label{eq:state-space}
 \end{equation}
 
-where:
-
-\begin{itemize}[leftmargin=2em, itemsep=4pt]
-  \item $x_1 = z_s - z_u$ is suspension deflection (rattle space);
-  \item $x_2 = \dot z_s$ is the absolute velocity of the sprung mass;
-  \item $x_3 = z_u - z_r$ is tyre deflection;
-  \item $x_4 = \dot z_u$ is the absolute velocity of the unsprung mass.
-\end{itemize}
-
-Substituting the state definitions into Equations \eqref{eq:eom-sprung} and
-\eqref{eq:eom-unsprung} yields the system matrices:
+Two states are relative displacements. The suspension travel is
+$x_1=z_s-z_u$ and the tyre deflection is $x_3=z_u-z_r$. The other two
+are absolute velocities, $x_2=\dot z_s$ for the body and $x_4=\dot z_u$
+for the wheel. With these definitions the matrices in
+Equation~\eqref{eq:state-space} are
 
 \begin{equation*}
   A =
@@ -154,12 +127,14 @@ Substituting the state definitions into Equations \eqref{eq:eom-sprung} and
   \end{bmatrix},
 \end{equation*}
 
-\noindent where the third row of $A$ and the corresponding entry of $L$ carry
-the road velocity disturbance: $\dot x_3 = \dot z_u - \dot z_r = x_4 - \dot z_r$
-\citep[p.~303]{rajamani2011}.
+\noindent The third row explains why the input is road velocity even
+though we specify a bump by its height. Differentiating the tyre
+deflection gives $\dot x_3=x_4-\dot z_r$ \citep[p.~303]{rajamani2011}.
+We differentiate the prescribed road profile analytically.
 
-The three performance outputs monitored in both MATLAB and Simulink follow
-directly from the state equations without numerical differentiation:
+In both MATLAB and Simulink we obtain the three outputs directly from
+the states and the applied force.
+
 \begin{equation}
   \begin{aligned}
     y(t) &= z_s - z_u = C_{\mathrm{travel}}\,x, &
@@ -172,55 +147,42 @@ directly from the state equations without numerical differentiation:
   \end{aligned}
   \label{eq:plant-outputs}
 \end{equation}
-with total vertical tyre contact force $F_t(t) = (m_s + m_u)g - \Delta F_t(t)$:
-$\Delta F_t>0$ means the tyre extends ($z_u>z_r$), so the contact force drops,
-and the wheel lifts off when $F_t\le 0$.
-Because $x_1$ and $x_3$ are explicit states in the Rajamani representation,
-neither suspension travel nor dynamic tyre load has direct feedthrough from
-$F_a$ or $\dot z_r$, whereas body acceleration carries the explicit actuator
-feedthrough $D_a F_a = F_a / m_s$.
+The sign of $\Delta F_t$ matters. As the wheel rises relative to the road,
+the tyre unloads. We subtract $\Delta F_t$ from the static load to obtain
+$F_t=(m_s+m_u)g-\Delta F_t$. Gravity therefore enters the contact check
+even though it disappeared from the equations of motion.
 
-\subsubsection{Equations in the Laplace Domain and Transfer Functions}
+The actuator force enters the body acceleration directly through $F_a/m_s$.
+For a \SI{400}{\kilogram} body, a \SI{2000}{\newton} force contributes
+\SI{5}{\metre\per\second\squared} before we add the spring and damper
+terms. Travel and tyre deflection depend on the states alone. This
+difference matters when we design a controller to limit both travel
+and acceleration.
+
+\subsubsection{How the road and actuator affect travel}
 \label{sec:laplace-domain}
 
-The transfer functions are derived from both governing equations of motion,
-Equations \eqref{eq:eom-sprung} and \eqref{eq:eom-unsprung}, following the CTMS
-suspension-modelling procedure adapted to the present notation and with tyre
-damping neglected.
-
-Assumptions:
-
-\begin{enumerate}[label=(\arabic*), leftmargin=2.4em, itemsep=4pt]
-  \item The suspension damper $b_s$ remains included. The derivation describes
-        the linear mechanical plant before actuator-force saturation is
-        applied.
-  \item Let $Z_s(s)$, $Z_u(s)$ and $Z_r(s)$ denote the Laplace transforms of
-        $z_s(t)$, $z_u(t)$ and $z_r(t)$, respectively, and let $U(s) = F_a(s)$
-        denote the transform of the actuator force.
-  \item Zero initial displacement and velocity are assumed. Under these
-        conditions,
-        \begin{enumerate}[label=(\alph*), leftmargin=1.8em, itemsep=2pt]
-          \item $\mathcal{L}\{dz/dt\} = s\,Z(s)$
-          \item $\mathcal{L}\{d^2 z/dt^2\} = s^2\,Z(s)$
-        \end{enumerate}
-\end{enumerate}
-
-Applying these rules to the sprung-mass equation gives:
+We follow the procedure in \citet{ctms} with the suspension damper included
+and tyre damping set to zero. We first consider the linear plant with no
+force clipping. Let $Z_s$, $Z_u$, $Z_r$ and $U$ denote the Laplace
+transforms of body displacement, wheel displacement, road height and
+actuator force. Both masses start at rest in their equilibrium positions.
+Under these conditions velocity transforms to $sZ(s)$ and acceleration
+to $s^2Z(s)$. For the body we obtain
 
 \begin{equation}
   m_s s^2 Z_s(s) + b_s s[Z_s(s) - Z_u(s)] + k_s[Z_s(s) - Z_u(s)] = U(s)
   \label{eq:laplace-sprung}
 \end{equation}
 
-Similarly, the unsprung-mass equation becomes:
+For the wheel we obtain
 
 \begin{equation}
   m_u s^2 Z_u(s) - b_s s[Z_s(s) - Z_u(s)] - k_s[Z_s(s) - Z_u(s)] + k_t[Z_u(s) - Z_r(s)] = -U(s)
   \label{eq:laplace-unsprung}
 \end{equation}
 
-Collecting the coefficients of the two unknown displacements produces a pair of
-simultaneous algebraic equations:
+We group the terms in $Z_s$ and $Z_u$ so that the two inputs appear on the right.
 
 \begin{equation}
   (m_s s^2 + b_s s + k_s)Z_s(s) - (b_s s + k_s)Z_u(s) = U(s)
@@ -232,17 +194,14 @@ simultaneous algebraic equations:
   \label{eq:collected-unsprung}
 \end{equation}
 
-Solving Equations \eqref{eq:collected-sprung} and
-\eqref{eq:collected-unsprung}, for example by Cramer's rule, introduces the
-common denominator $\Delta(s)$, which is the determinant of their coefficient
-matrix:
+The determinant of the coefficient matrix gives the common denominator
 
 \begin{equation}
   \Delta(s) = (m_s s^2 + b_s s + k_s)(m_u s^2 + b_s s + k_s + k_t) - (b_s s + k_s)^2.
   \label{eq:delta}
 \end{equation}
 
-Expanding the products and cancelling equal terms gives:
+Expanding the products gives
 
 \begin{equation}
   \Delta(s) = m_s m_u s^4 + b_s(m_s + m_u)s^3
@@ -250,7 +209,7 @@ Expanding the products and cancelling equal terms gives:
   \label{eq:delta-expanded}
 \end{equation}
 
-The resulting sprung- and unsprung-mass displacements are:
+Solving for the two displacements gives
 
 \begin{equation}
   Z_s(s) = \frac{(m_u s^2 + k_t)U(s) + k_t(b_s s + k_s)Z_r(s)}{\Delta(s)}
@@ -264,67 +223,57 @@ The resulting sprung- and unsprung-mass displacements are:
 
 The measured output is suspension travel, $y(t) = z_s(t) - z_u(t) = x_1(t)$, and
 it can be expressed in the frequency domain as $Y(s) = Z_s(s) - Z_u(s)$ by
-subtracting Equation \eqref{eq:Zu} from Equation \eqref{eq:Zs}:
+subtracting Equation \eqref{eq:Zu} from Equation \eqref{eq:Zs}.
 
 \begin{equation}
   Y(s) = \frac{\left[(m_s + m_u)s^2 + k_t\right]U(s) - m_s k_t s^2 Z_r(s)}{\Delta(s)}
   \label{eq:Ys}
 \end{equation}
 
-To obtain the actuator-force-to-suspension-travel transfer function, set the road
-input to zero, $Z_r(s) = 0$:
+First we hold the road flat, $Z_r(s)=0$, and vary the actuator force.
 
 \begin{equation}
   G_1(s) = \frac{Y(s)}{U(s)} = \frac{(m_s + m_u)s^2 + k_t}{\Delta(s)}
   \label{eq:G1}
 \end{equation}
 
-To obtain the road-displacement-to-suspension-travel transfer function, set the
-actuator input to zero, $U(s) = 0$:
+Then we switch off the actuator, $U(s)=0$, and vary the road height.
 
 \begin{equation}
   G_2(s) = \frac{Y(s)}{Z_r(s)} = \frac{-m_s k_t s^2}{\Delta(s)}
   \label{eq:G2}
 \end{equation}
 
-By linear superposition, simultaneous actuator and road inputs yield:
+When both inputs act, their contributions add.
 
 \begin{equation}
   Y(s) = G_1(s)U(s) + G_2(s)Z_r(s)
   \label{eq:superposition}
 \end{equation}
 
-For a two-degree-of-freedom active quarter-car suspension, $U(s)$ is the
-applied actuator force $F_a(s)$. Thus:
+The two transfer functions have the same poles. Their numerators tell us
+something different. To reduce the road contribution $G_2(s)Z_r(s)$, the
+actuator has to produce a change in travel through $G_1(s)$. Whatever
+force we choose, that contribution vanishes when
 
-\begin{itemize}[leftmargin=2em, itemsep=2pt]
-  \item $G_1(s)$ describes the mechanical travel response to the applied
-        actuator force;
-  \item $G_2(s)$ describes the passive travel response to road displacement
-        $Z_r(s)$.
-\end{itemize}
-
-Both share the fourth-order characteristic polynomial $\Delta(s)$ in
-Equation~\eqref{eq:delta-expanded}, consistently with the two mechanical degrees
-of freedom. Notably, the numerator of $G_1(s)$ vanishes at the purely imaginary
-conjugate pair
 \begin{equation}
   s = \pm j\omega_z, \qquad
   \omega_z = \sqrt{\frac{k_t}{m_s + m_u}},
   \label{eq:transmission-zeros}
 \end{equation}
-where the sprung and unsprung masses oscillate in phase on the tyre spring with
-zero relative suspension travel ($z_s = z_u$), rendering suspension travel
-locally uncontrollable from $F_a$ at frequency $f_z = \omega_z/(2\pi)$.
+At this frequency the two masses move together in response to the actuator.
+Their relative displacement due to the force is zero. The road can still
+produce travel through $G_2$. This distinction explains why the travel
+curves meet at a nonzero value in Section~\ref{sec:comparison}.
 
-\subsection{Numerical Parameters and Open-Loop Validation}
+\subsection{Parameters and checks against the passive suspension}
 \label{sec:parameters-validation}
 
-Table~\ref{tab:plant-parameters} lists the single parameter set used by the
-plant, every controller and every simulation. These are the values of the
-group's model file (\texttt{model1.m}), proposed on 13 December
-(\texttt{docs/DECISIONS.md}, D23); \texttt{params.m} is the single source of
-truth and no other file defines a plant number.
+We use the working parameters in Table~\ref{tab:plant-parameters} for all
+four configurations. They come from the group's \texttt{model1.m} and
+are now stored in \texttt{params.m}. The team proposed this set on
+13 December (D23). In the mass tests we change only the sprung mass
+and the corresponding static tyre load.
 
 \begin{table}[H]
   \centering
@@ -345,18 +294,18 @@ truth and no other file defines a plant number.
   \end{tabular}
 \end{table}
 
-The passive eigenvalues of $A$ (roots of $\Delta(s)=0$) identify a low-frequency
-body-bounce mode and a high-frequency wheel-hop mode. Numerical validation with
-\texttt{validate\_plant.m} gives the results in
-Table~\ref{tab:modal-validation}, where damping ratio is defined by
-$\zeta_i=-\operatorname{Re}(\lambda_i)/|\lambda_i|$. Evaluating
-Equation~\eqref{eq:transmission-zeros} yields the undamped force-to-travel
-transmission zero at $f_z = \SI{3.7513}{\hertz}$
-($\omega_z = \SI{23.570}{\radian\per\second}$). Both frequency responses and
-poles were also compared with the absolute-displacement cross-check model
-(\texttt{quarter\_car\_displacement.m}); the largest relative discrepancy was
-below $8\times10^{-15}$, which is floating-point round-off rather than a modelling
-difference.
+We checked the model in two ways. First, the eigenvalues of $A$ give
+the body and wheel modes in Table~\ref{tab:modal-validation}. We calculate
+each damping ratio as $\zeta_i=-\operatorname{Re}(\lambda_i)/|\lambda_i|$.
+Equation~\eqref{eq:transmission-zeros} gives a force-to-travel zero at
+\SI{3.7513}{\hertz} ($\omega_z=\SI{23.570}{\radian\per\second}$), between
+the two modes.
+
+Second, we repeated the calculation with absolute displacements and
+road height as input in \texttt{quarter\_car\_displacement.m}. The poles
+and the two frequency responses agreed to within $8\times10^{-15}$ in
+relative terms. This checks the change of coordinates. Validating the
+parameters against a vehicle would require measurements.
 
 \begin{table}[H]
   \centering

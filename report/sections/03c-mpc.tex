@@ -8,67 +8,58 @@
 \section{Predictive control and cost sensitivity}
 \label{sec:mpc}
 
-The PID measures travel and uses the difference between requested and applied
-force for anti-windup. The LQR (Strategy 2)
-uses the full state, but it still computes the force as if the actuator had no
-limit: the force is clipped afterwards. The question of this subsection is
-simple: \emph{what do we gain if the controller knows the limits and plans with
-them?} For this reason the MPC uses the same plant, the same measured signals
-and the same cost as the LQR. The cost is the group objective of
-\texttt{params.m} (weights $[0.65,\ 0.20,\ 0.05,\ 0.10]$ on travel, body
-acceleration, tyre load and force, travel scale \SI{5}{\milli\metre}), the same
-one the PID minimises; \texttt{weights.m} writes it as $Q$, $R$, $N$. The only
-new information is the limits: the actuator force
-$|u| \le \SI{2000}{\newton}$, the suspension travel $|x_1| \le \SI{80}{\milli\metre}$
-and the contact between tyre and road.
+On the nominal bump LQR asks for \SI{2494}{\newton} from an actuator
+rated at \SI{2000}{\newton}. What would we gain if the controller took
+that limit into account before deciding how much force to apply?
 
-\subsection{Structure and information used}
+To isolate this effect we give MPC and LQR the same plant, measurements
+and cost. We keep the weights $[0.65,0.20,0.05,0.10]$ on travel, body
+acceleration, tyre-load variation and force from \texttt{params.m}.
+We then include the force rating, the \SI{80}{\milli\metre} travel
+envelope and the predicted tyre load in the MPC calculation.
 
-The controller measures the full Rajamani state
-$x = [z_s - z_u,\ \dot z_s,\ z_u - z_r,\ \dot z_u]^T$ every sampling period and
-returns one actuator force. The road velocity $\dot z_r$ is an
-\emph{unmeasured} disturbance: in the prediction we assume it is zero. In other
-words, the MPC does not see the bump coming. It reacts to it through the new
-state at every step, like the LQR. A preview version (with a camera that sees
-the road ahead) is a possible extension and is not part of this study.
+\subsection{What the controller knows}
+
+Every \SI{10}{\milli\second} we supply the four states
+$x=[z_s-z_u,\ \dot z_s,\ z_u-z_r,\ \dot z_u]^T$. Neither controller sees
+the road ahead. For example, when the wheel reaches the top of a bump,
+MPC has no measurement telling it that the road is about to fall away.
+It assumes $\dot z_r=0$ in the prediction and corrects its estimate when
+the next state arrives. This is one reason to leave a margin on tyre load.
 
 \subsection{Discretisation and sampling time}
 
-The MPC is an algorithm that runs on a computer, so it needs a discrete model.
-We discretise $(A, B)$ with a zero-order hold, because the actuator force is
-held constant between two samples:
+The actuator holds the force constant between updates. With road velocity
+set to zero in the prediction, the exact discrete model is
+
 \begin{equation}
   x_{k+1} = A_d x_k + B_d u_k, \qquad
   A_d = e^{A T_s}, \qquad
   B_d = \int_0^{T_s} e^{A\tau}\,\mathrm{d}\tau\, B .
   \label{eq:mpc-zoh}
 \end{equation}
-With this assumption the conversion is exact, not an approximation. We use
-$T_s = \SI{10}{\milli\second}$. The wheel-hop mode at \SI{11.5}{\hertz} has a
-period of about \SI{87}{\milli\second}, so the controller takes about 9
-samples per oscillation. This is a little below the usual rule of ten samples
-per period, so the wheel mode is the weak point of this choice. We kept
-\SI{10}{\milli\second} because the brief allows \SIrange{5}{10}{\milli\second}
-and a faster sampling would double the number of steps for the same time
-horizon, and therefore the size of the optimisation problem at every step.
-Halving $T_s$ is the first thing to try if a faster processor is available.
+At \SI{11.5}{\hertz} one wheel oscillation lasts about
+\SI{87}{\milli\second}. With $T_s=\SI{10}{\milli\second}$ we obtain
+roughly nine samples per oscillation. Reducing $T_s$ to
+\SI{5}{\milli\second} would double that number. To keep the same one-second
+prediction we would also have to consider 200 steps instead of 100 and
+solve the problem twice as often. We kept the same 10 ms interval for
+both controllers.
 
-\subsection{Cost and LQR terminal cost}
+\subsection{Why the terminal cost matters}
 
-The stage cost is the same as the LQR one, $x^T Q x + u^T R u + 2 x^T N u$,
-with $Q$, $R$ and $N$ from \texttt{weights.m}. The cross term $N$ appears
-because the body acceleration $\ddot z_s = C_a x + D_a u$ depends also on the
-force. For the discrete problem the weights are multiplied by $T_s$
-(rectangle rule), exactly as in the discrete LQR.
+We use the LQR stage cost $x^T Q x + u^T R u + 2x^T N u$ from
+\texttt{weights.m}, including the cross term due to the direct effect
+of force on acceleration. We multiply the matrices by $T_s$ as in the
+discrete LQR design.
 
-An MPC with a finite horizon of $N_p$ steps is ``short-sighted'': it does not
-care where it leaves the system at the end of the horizon. We remove this
-problem with the solution of the discrete Riccati equation. With $(K, P)$ from
-\texttt{lqr\_design.m}, the quantity $x^T P x$ is the cost of the LQR from a state $x$
-to infinity. If we add $x_{N_c}^T P x_{N_c}$ at the end of the free moves and
-we use the LQR law $u = -Kx$ after them, the finite problem and the infinite
-one have the same solution (Bellman's principle of optimality). In short,
-without active constraints the MPC \emph{is} the LQR, for any horizon.
+If we stopped counting the cost after ten free moves, it could be
+convenient to postpone a large displacement until the eleventh.
+To account for the remaining motion we take $K$ and $P$ from
+\texttt{lqr\_design.m}. Starting at $x_{N_c}$, following $u=-Kx$
+indefinitely costs $x_{N_c}^T P x_{N_c}$. Adding this term to the cost
+of the free moves gives the infinite-horizon LQR solution whenever
+the constraints are inactive. That gives us a useful numerical check.
 
 \subsection{Prediction and quadratic programme}
 
@@ -86,9 +77,8 @@ Substituting this in the cost gives a quadratic function of $U$,
 $J = U^T H U + 2 x_0^T F^T U + \text{const}$, with $H$ positive definite.
 Without constraints its minimum is $U^\star = -H^{-1} F x_0$. Only the first
 move is applied, and the whole problem is solved again \SI{10}{\milli\second}
-later with the new measured state (receding horizon). This is like driving
-while looking \SI{100}{\metre} ahead: we plan the whole path, but we turn the
-wheel only for the present moment.
+later with the new measured state (receding horizon). If the wheel has just reached a bump,
+the new state changes the remaining plan immediately.
 
 \subsection{Constraints}
 
@@ -104,36 +94,31 @@ The constraints are linear in $U$, so the problem stays a quadratic programme
   \item \textbf{LQR tail, soft:} the predicted LQR force after $N_c$ must also
         stay inside the force limit up to the travel slack.
 \end{itemize}
-The two slack variables $\varepsilon_t, \varepsilon_c \ge 0$ have a large
-penalty. The travel and tyre limits are soft for a precise reason: the MPC does
-not know the road. After a big bump a hard limit can make the QP infeasible, and
-then the controller has no answer at all. The slacks keep the problem feasible. Their finite penalties allow violations when the reduction in the remaining cost outweighs the penalty.
+After a large disturbance the available force may be insufficient to
+satisfy every predicted limit. The two nonnegative slack variables
+$\varepsilon_t$ and $\varepsilon_c$ allow the controller to return a
+force in that case. We penalise both slacks. A finite penalty means
+that a smaller violation can also be worthwhile if it reduces the
+rest of the cost sufficiently.
 
-The tyre constraint needs a short explanation. In the plant the tyre pushes the
-wheel with the force $-k_t x_3$ (last row of $A$), so the total load between
-tyre and road is
+For the tyre we use the same sign convention as in the PID calculation.
 \begin{equation}
   F_t = F_{\mathrm{st}} - k_t\, x_3, \qquad x_3 = z_u - z_r ,
   \label{eq:mpc-tyre}
 \end{equation}
-and the wheel leaves the road when $k_t x_3 > F_{\mathrm{st}}$, that is when the
-wheel rises about \SI{17.7}{\milli\metre} above its equilibrium position
-relative to the road. Without this constraint the MPC lifts the wheel on the
-\SI{10}{\centi\metre} bump ($F_{t,\min} = \SI{-2357}{\newton}$): on the falling
-side of the bump the road goes down quickly, and at the same moment the
-travel-heavy cost makes the controller pull the wheel up towards the body. A
-constraint $F_t \ge 0$ in the prediction alone does not help, because the MPC
-assumes a flat road and does not see the ground going away. For this reason we
-ask a margin in the prediction: $F_t \ge 0.60\,F_{\mathrm{st}} \approx
-\SI{2649}{\newton}$. The margin covers the error of the flat-road prediction
-(``constraint tightening''). We chose \SI{60}{\percent} after a sweep from
-\SIrange{30}{70}{\percent} on the two bumps
-(Table~\ref{tab:mpc-margin}): a larger margin always gives more contact load on
-the big bump, but above \SI{60}{\percent} the MPC loses its travel advantage on
-the nominal bump (\SI{39.4}{\milli\metre} at \SI{70}{\percent}, more than the
-passive \SI{37.4}{\milli\metre}). We also checked that the penalty of the
-slack is not the problem: making it $10^4$ times larger changes nothing,
-so the limit comes from the force and from the unseen road.
+At the nominal mass the static load is about \SI{4415}{\newton}.
+Dividing it by the tyre stiffness gives just \SI{17.7}{\milli\metre}.
+That much upward wheel displacement relative to the road is enough
+to unload the tyre. It is easy to miss this limit if we check only
+the \SI{80}{\milli\metre} available between the wheel and the body.
+
+Table~\ref{tab:mpc-margin} shows why we chose a predicted minimum load
+of 60\% of the static value, about \SI{2649}{\newton}. Increasing it
+to 70\% improves the minimum calculated load on both bumps, but nominal
+travel reaches 39.4 mm, above the passive 37.4 mm. Even at 70\% the
+larger bump still fails the contact check. Increasing the slack penalty
+by a factor of $10^4$ did not change that outcome. The controller still
+has the same force available and the same incomplete road information.
 
 \begin{table}[H]
   \centering
@@ -174,9 +159,11 @@ variables are scaled by \SI{2000}{\newton} to keep the Hessian well conditioned.
   \end{tabular}
 \end{table}
 
-The gain is large: the travel term alone asks the full \SI{2000}{\newton} at a
-travel of only \SI{2.2}{\centi\metre}. This is the effect of the \SI{5}{\milli\metre} travel scale
-of the shared cost, and it explains most of the results below.
+The first gain in Table~\ref{tab:mpc-design} is about
+\SI{90054}{\newton\per\metre}. If the other three states are zero,
+a relative displacement of only \SI{22.2}{\milli\metre} would use the
+full \SI{2000}{\newton}. This gives us an idea of how strongly the
+\SI{5}{\milli\metre} scale influences the force request.
 
 \subsection{Check of equivalence with the LQR}
 
@@ -210,18 +197,18 @@ relative difference is zero in travel, acceleration and force.
 
 \subsection{Nominal bump}
 
-With the shared cost the active suspension is aggressive already on the
-\SI{5}{\centi\metre} bump: the LQR asks \SI{2494}{\newton} and is clipped for
-\SI{0.6}{\percent} of the window (Table~\ref{tab:mpc-bump}). It cuts the peak
-travel from \num{37.4} to \SI{31.5}{\milli\metre} and the settling time from
-\num{1.02} to \SI{0.52}{\second}, but it doubles the RMS body acceleration
-(\num{0.50} to \SI{0.99}{\metre\per\second\squared}) and leaves only
-\SI{245}{\newton} of tyre load: the wheel is very close to leaving the road on
-a normal bump. Without the tyre constraint the MPC gives exactly the LQR
-numbers. With the tyre constraint it gives up some travel
-(\SI{34.9}{\milli\metre}, still below the passive) and in exchange keeps
-\SI{1184}{\newton} of contact load, almost five times more, with the same
-comfort.
+On the \SI{50}{\milli\metre} bump, LQR reaches the force limit for
+only 0.6\% of the 10 s window (Table~\ref{tab:mpc-bump}). Yet the
+minimum tyre load falls from 2550 to \SI{245}{\newton}. Recovery takes
+0.52 s instead of 1.02 s and peak travel falls from 37.4 to 31.5 mm.
+RMS acceleration roughly doubles.
+
+To see which constraint makes a difference, we ran MPC twice. With the
+tyre condition removed, its results match clipped LQR to the precision
+shown in the table. Restoring that condition raises the minimum load
+to \SI{1184}{\newton} and peak travel to \SI{34.9}{\milli\metre}.
+In this case the gain comes from allowing the wheel to move farther
+relative to the body as the road falls away.
 
 \begin{table}[H]
   \centering
@@ -254,26 +241,22 @@ comfort.
   \label{fig:mpc-bump}
 \end{figure}
 
-\subsection{Saturation test: \SI{10}{\centi\metre} bump}
+\subsection{Doubling the bump height}
 
-This is the key test for the MPC, because here the limits matter
-(Table~\ref{tab:mpc-saturation}, Figure~\ref{fig:mpc-saturation}). The result
-is different from what we expected: the travel limit is \emph{not} the problem.
-Even the passive suspension stays inside \SI{80}{\milli\metre}
-(\SI{74.8}{\milli\metre}), because the damper of this plant is strong. The limits
-that bind are the force and the tyre contact. The LQR asks up to
-\SI{6273}{\newton}, three times the actuator rating, and after clipping it
-lifts the wheel badly ($F_{t,\min} = \SI{-2648}{\newton}$), while the passive
-car keeps \SI{686}{\newton} of contact load.
+A \SI{100}{\milli\metre} bump is higher than the available suspension
+travel. It is tempting to conclude that the suspension will run out of
+space. That would assume the body stayed still. Even the passive car
+uses only \SI{74.8}{\milli\metre} because the body moves as well
+(Table~\ref{tab:mpc-saturation} and Figure~\ref{fig:mpc-saturation}).
 
-The MPC plans with the force limit and with the tyre margin. It reduces the
-lift-off to \SI{-818}{\newton}, about a third of the LQR value, and it also
-improves comfort (RMS body acceleration \num{1.56} against
-\SI{1.74}{\metre\per\second\squared}) with the same travel. However, it does
-\emph{not} keep the wheel on the road: no margin between \num{30} and
-\SI{70}{\percent} was enough (Table~\ref{tab:mpc-margin}). With this cost and
-a \SI{2000}{\newton} actuator, on a \SI{10}{\centi\metre} bump the passive
-suspension is still the safest for road holding.
+The more immediate problem is tyre load. LQR requests up to
+\SI{6273}{\newton}, over three times the rating. After clipping, the
+minimum calculated load is \SI{-2648}{\newton}. MPC brings this value
+to \SI{-818}{\newton} and reduces simulated RMS acceleration from
+1.74 to \SI{1.56}{\metre\per\second\squared}. Both controllers fail the
+contact check. The passive suspension retains \SI{686}{\newton} at its
+minimum. We cannot infer the height or duration of wheel lift from
+these negative forces.
 
 \begin{table}[H]
   \centering
@@ -299,9 +282,9 @@ suspension is still the safest for road holding.
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.85\textwidth]{fig_mpc_saturation.pdf}
-  \caption{Saturation test, \SI{10}{\centi\metre} bump. Dotted red lines: travel
-  and force limits. No controller reaches the travel limit; the MPC reduces the
-  lift-off of the LQR but does not remove it.}
+  \caption{On the \SI{100}{\milli\metre} bump the active designs stay
+  within the travel envelope but cross zero tyre load. Dotted red lines
+  mark the travel and force limits.}
   \label{fig:mpc-saturation}
 \end{figure}
 
@@ -312,16 +295,17 @@ be compared directly.
 
 \subsection{Robustness to the sprung mass}
 
-We change the sprung mass to $0.8\,m_s$ and $1.3\,m_s$ in the plant and keep
-the controllers designed for the nominal mass (Table~\ref{tab:mpc-mass}). The
-unconstrained loop stays stable in all cases (largest pole magnitude
-\num{0.890}, \num{0.916} and \num{0.938}). The trends do not change with the
-mass: on the \SI{10}{\centi\metre} bump the MPC has a lower RMS and peak body
-acceleration than the LQR for all three masses, and it spends much less time at
-the force limit (\SIrange{0.6}{1.0}{\percent} against
-\SIrange{1.4}{3.3}{\percent}). The light body is the worst case for comfort:
-peak acceleration about \SI{18}{\metre\per\second\squared} for both
-controllers, because the same force acts on a smaller mass.
+We designed both controllers for 400 kg and repeated the runs at 320
+and 520 kg without changing their settings (Table~\ref{tab:mpc-mass}).
+The largest unconstrained pole magnitudes are 0.890, 0.916 and 0.938
+in order of increasing mass. All three linear systems are stable.
+
+The lightest case has the largest acceleration peak on the 100 mm bump,
+about \SI{18}{\metre\per\second\squared} for both controllers. The same
+force produces a larger acceleration on a lighter body. Across the three
+masses MPC spends 0.6--1.0\% of the window at the force limit, compared
+with 1.4--3.3\% for LQR. It also gives lower simulated RMS and peak
+acceleration in each of these severe cases.
 
 \begin{table}[H]
   \centering
@@ -344,29 +328,28 @@ controllers, because the same force acts on a smaller mass.
 \subsection{Results with a second cost (Bryson)}
 \label{sec:mpc-cost}
 
-The shared cost asks for a very small travel (scale \SI{5}{\milli\metre}), and
-the results above show that this pushes the force to its limit already on the
-nominal bump. To see if the conclusions depend on the cost, we repeated the
-equivalence check and the two bump tests with a Bryson cost: travel scale
-\SI{80}{\milli\metre} (the real limit), tyre load \SI{30}{\percent} of the
-static load, body acceleration \SI{1}{\metre\per\second\squared} and force
-\SI{2000}{\newton}, again with the same cost for LQR and MPC
-(\texttt{mpc\_cost\_sensitivity.m}, Table~\ref{tab:mpc-cost},
-Figure~\ref{fig:mpc-cost}). The tyre margin stays at \SI{60}{\percent}.
+We repeated the two bump tests with a different cost to check how much
+of the result depends on our initial choice of weights. For the Bryson
+case we use the full \SI{80}{\milli\metre} travel envelope as the scale,
+30\% of static load for the tyre, \SI{1}{\metre\per\second\squared} for
+acceleration and \SI{2000}{\newton} for force. We keep the same objective
+for both controllers and the same 60\% predicted load target in MPC
+(\texttt{mpc\_cost\_sensitivity.m}, Table~\ref{tab:mpc-cost} and
+Figure~\ref{fig:mpc-cost}). The unconstrained gain difference is
+$\num{1.9e-14}$ in relative terms.
 
-The picture changes completely. The equivalence still holds (gain difference
-$\num{1.9e-14}$). With the Bryson cost the active suspension improves comfort a
-lot: on the nominal bump the peak body acceleration goes from \num{4.47}
-(passive) to \SI{2.50}{\metre\per\second\squared} with the LQR, with a larger
-travel (\SI{46.1}{\milli\metre}) and more tyre load than the passive. On the
-\SI{10}{\centi\metre} bump the LQR does not see the travel limit and reaches
-\SI{89.5}{\milli\metre}, staying \SI{49}{\milli\second} outside the envelope:
-in a real car this means hitting the bump stop. The MPC plans with the limit and
-keeps \SI{80.4}{\milli\metre} (only \SI{7}{\milli\second} outside, allowed by the
-soft constraint), with the wheel on the road (\SI{665}{\newton}). The price is
-comfort: peak acceleration \num{9.49} against \SI{5.14}{\metre\per\second\squared}
-for the LQR. In other words, with the Bryson cost the MPC exchanges a hit on
-the bump stop for a hard push on the passengers.
+On the nominal bump we now obtain a lower peak acceleration with LQR
+than with passive suspension, 2.50 against
+\SI{4.47}{\metre\per\second\squared}. Peak travel reaches 46.1 mm.
+We can afford that extra movement on this bump.
+
+Doubling the height changes the decision. LQR reaches 89.5 mm and spends
+49 ms outside the envelope. MPC limits the peak to 80.4 mm and the
+exceedance to 7 ms, with a minimum tyre load of \SI{665}{\newton}.
+Peak acceleration rises from 5.14 to
+\SI{9.49}{\metre\per\second\squared}. If the mechanical stop is at
+80 mm, both designs need further work. The model has no bump stop,
+so it cannot calculate the impact force.
 
 \begin{table}[H]
   \centering
@@ -406,20 +389,18 @@ the bump stop for a hard push on the passengers.
 
 \subsection{Irregular road, with and without random bumps}
 
-The bumps above are single events at the limits. The irregular road tests the
-normal driving. The profile comes from \texttt{make\_random\_road.m}: 30 seconds
-of band-limited random road (\SIrange{0.5}{20}{\hertz}, RMS \SI{1}{\centi\metre},
-evaluation seed), with an amplitude that decreases as $1/f$, which is the shape
-of the ISO 8608 road profiles: long waves are large, short waves are small. We
-also use a second version of the same road with six random raised-cosine bumps
-on top, \SIrange{3.8}{8.7}{\centi\metre} high (the bumps are drawn between
-\num{2} and \SI{10}{\centi\metre}, the maximum bump of our design range).
+We generated 30 s of road with \texttt{make\_random\_road.m} using the
+evaluation seed. The frequency range is 0.5 to 20 Hz and the RMS height
+is 10 mm after the fade-in. Amplitude falls as $1/f$, so longer waves
+have larger amplitudes. For a second run we kept this road and added
+six raised-cosine bumps. We drew heights between 2 and 10 cm and obtained
+3.8 to 8.7 cm for this seed.
 
 \begin{table}[H]
   \centering
   \small
-  \caption{Irregular road (\texttt{mpc\_road\_metrics.csv}) and the same road with
-  random bumps (\texttt{mpc\_road\_bumps\_metrics.csv}), evaluation seed, \SI{30}{\second}.}
+  \caption{Irregular road (\texttt{mpc\_\allowbreak{}road\_\allowbreak{}metrics.csv}) and the same road with
+  random bumps (\texttt{mpc\_\allowbreak{}road\_\allowbreak{}bumps\_\allowbreak{}metrics.csv}), evaluation seed, \SI{30}{\second}.}
   \label{tab:mpc-road}
   \begin{tabular}{@{}lrrrr@{}}
     \toprule
@@ -442,33 +423,29 @@ on top, \SIrange{3.8}{8.7}{\centi\metre} high (the bumps are drawn between
   \end{tabular}
 \end{table}
 
-On the plain irregular road the force stays below \SI{1600}{\newton}
-and the predicted contact load remains positive. The tightened tyre constraint
-still affects the MPC, increasing peak acceleration from \num{6.73} to
-\SI{7.31}{\metre\per\second\squared}. The shared cost does what it is
-asked to do: the peak travel drops from \num{33.8} to \SI{21.1}{\milli\metre}
-(\SI{-38}{\percent}). However, the RMS body acceleration rises by
-\SI{39}{\percent} (\num{1.31} to \SI{1.82}{\metre\per\second\squared}), so on a
-normal road this active suspension is \emph{less} comfortable than the passive
-one.
+On the irregular road both controllers stay below \SI{1600}{\newton}.
+With the shared weights, peak travel falls from 33.8 to 21.1 mm and RMS
+acceleration increases by 39\% compared with passive. Including the tyre
+constraint raises peak acceleration from 6.73 to
+\SI{7.31}{\metre\per\second\squared}, even though neither controller
+reaches the force limit.
 
-The road with random bumps is where the MPC makes the difference. The force
-reaches its limit, and the clipped LQR (and the MPC without the tyre limit)
-lifts the wheel ($F_{t,\min} = \SI{-1504}{\newton}$). The MPC with the tyre limit
-keeps the wheel on the road (\SI{64}{\newton}, the passive car has only
-\SI{31}{\newton} on the same road), with a slightly lower RMS acceleration than
-the LQR. The price is travel: \SI{70.7}{\milli\metre} instead of
-\SI{61.4}{\milli\metre}, still inside the envelope. In other words, the tyre
-constraint is an insurance: it costs almost nothing on normal roads and it pays
-when the bumps are large.
+Adding the bumps brings both controllers to the force limit. Clipped
+LQR and MPC without the tyre constraint give a minimum calculated load
+of \SI{-1504}{\newton}. Restoring the constraint raises it to
+\SI{64}{\newton}, compared with \SI{31}{\newton} for the passive car.
+Peak travel increases from 61.4 mm with LQR to 70.7 mm with MPC.
+The extra 9.3 mm is useful on this road, but 64 N is less than 2\% of
+the static load. One road profile gives us little basis for assuming
+that this margin would be sufficient on the next one.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.85\textwidth]{fig_mpc_road_bumps.pdf}
-  \caption{Irregular road with random bumps (evaluation seed): road profile,
-  travel, body acceleration and total tyre load. The LQR and the MPC without
-  tyre limit overlap; only the MPC with the tyre limit keeps the wheel on the
-  road.}
+  \caption{Irregular road with six added bumps. The minimum calculated
+  tyre load stays positive for passive suspension and for MPC with the
+  tyre constraint. Clipped LQR and MPC without that constraint nearly
+  overlap.}
   \label{fig:mpc-road}
 \end{figure}
 
@@ -480,34 +457,18 @@ percentile was \SI{0.54}{\milli\second} and the maximum was
 \SI{1.2}{\milli\second}. These observations cover the solver call only.
 They do not establish a worst-case execution time on a vehicle controller.
 
-\subsection{Conclusions from the MPC study}
+\subsection{When would we use MPC?}
 
-\begin{enumerate}[nosep]
-  \item When no limit is active the MPC gives exactly the LQR (gain difference
-        $\num{3e-14}$). This confirms the implementation and means that the MPC
-        changes something only when a limit is reached.
-  \item With the shared cost (travel scale \SI{5}{\milli\metre}) the force
-        saturates already on the nominal bump and the binding limit is the
-        tyre contact, not the travel. The MPC keeps almost five times more
-        contact load than the LQR on the nominal bump, and on the road with
-        random bumps it is the only active controller that keeps the wheel on
-        the road.
-  \item On the \SI{10}{\centi\metre} bump the MPC reduces the predicted contact-load deficit
-        to about a third of the LQR value, but it cannot remove it: with a \SI{2000}{\newton} actuator and
-        no road preview, the passive suspension is still better for road
-        holding there.
-  \item The shared cost makes the active suspension less comfortable than the
-        passive one (\SI{+39}{\percent} RMS body acceleration on the irregular
-        road) in exchange for less travel. With a Bryson cost the trade-off is
-        the opposite: better comfort, more travel, and the MPC reduces time outside the travel
-        envelope from 49 to 7 ms on the larger bump. The size and the kind of MPC gain depend on
-        the cost more than on the MPC itself.
-  \item Keeping contact needed a tightened tyre constraint (\SI{60}{\percent}
-        margin), because the MPC does not see the road.
-  \item The MPC needs the full state, like the LQR. A real car would need an
-        observer, for example from body and wheel accelerometers and a travel
-        sensor.
-  \item Limits of this study: linear tyre (the model does not really lose
-        contact), no road preview, one evaluation seed for the irregular road,
-        $T_s$ slightly too long for the \SI{11.5}{\hertz} wheel mode.
-\end{enumerate}
+We would start by running LQR and checking which limit it approaches.
+With the shared weights on the nominal bump, removing the tyre constraint
+from MPC gives us essentially the LQR result. Putting it back recovers
+\SI{939}{\newton} of minimum load. With the alternative weights on the
+larger bump, the useful result is the reduction from 49 to 7 ms outside
+the travel envelope. The reason to use MPC changes with the tuning.
+
+Both designs still require the full state. On a car we would have to
+estimate some of it, for example from a travel sensor and accelerometers
+on the body and wheel. We would also repeat the tests at a shorter
+sampling interval and with more road profiles. The low margin on the
+road with added bumps makes this a more useful check than reporting
+another decimal place for the nominal gain.
