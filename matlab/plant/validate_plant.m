@@ -7,9 +7,9 @@ function res = validate_plant(p, tol)
 %
 %   The script implements the validation table of matlab/plant/README.md:
 %
-%       body mode (body bounce)   ~1.12 Hz, damping ratio ~0.20
-%       wheel mode (wheel hop)    ~9.26 Hz, damping ratio ~0.15
-%       force-to-travel zeros     ~3.7 Hz
+%       body mode (body bounce)   ~1.10 Hz, damping ratio ~0.32
+%       wheel mode (wheel hop)    ~11.5 Hz, damping ratio ~0.28
+%       force-to-travel zero      ~3.75 Hz
 %       Rajamani form vs displacement form
 %                                 same poles, same transfer functions
 %
@@ -57,8 +57,8 @@ poles = poles(order);
 f_mode = abs(poles) / (2*pi);           % Hz
 z_mode = -real(poles) ./ abs(poles);    % damping ratio
 
-target_f    = [1.12; 9.26];             % Hz
-target_zeta = [0.20; 0.15];
+target_f    = [1.10; 11.50];            % Hz  (model1 values, 13 Dec)
+target_zeta = [0.319; 0.281];
 
 err_f    = abs(f_mode(:) - target_f) ./ target_f;
 err_zeta = abs(z_mode(:) - target_zeta) ./ target_zeta;
@@ -77,7 +77,7 @@ if isempty(z_travel)
         'No non-zero zeros found in the force-to-travel channel.');
 end
 f_zero = min(abs(z_travel)) / (2*pi);
-target_zero = 3.7;
+target_zero = 3.75;
 err_zero = abs(f_zero - target_zero) / target_zero;
 
 % -------------------------------------------------------------------------

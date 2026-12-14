@@ -44,15 +44,17 @@ if isfield(overrides, 'ctrl') && ~isempty(overrides.ctrl)
     ctrl = overrides.ctrl;
 else
     cacheValid = evalin('base', ...
-        'exist(''slNominalParams'', ''var'') == 1 && exist(''ctrl'', ''var'') == 1');
+        'exist(''slNominalParams'', ''var'') == 1 && exist(''slNominalPID'', ''var'') == 1');
     if cacheValid
         cachedNominal = evalin('base', 'slNominalParams');
         cacheValid = isequal(cachedNominal, pNominal);
     end
     if cacheValid
-        ctrl = evalin('base', 'ctrl');
+        ctrl = evalin('base', 'slNominalPID');
     else
         ctrl = pid_design(pNominal);
+        assignin('base', 'slNominalPID', ctrl);
+        assignin('base', 'slNominalParams', pNominal);
     end
 end
 
@@ -97,7 +99,6 @@ assert(isscalar(ctrlMode) && any(ctrlMode == [0, 1, 2, 3]), ...
     mat2str(ctrlMode));
 
 assignin('base', 'p', p);
-assignin('base', 'slNominalParams', pNominal);
 assignin('base', 'ctrl', ctrl);
 assignin('base', 'slTaw', slTaw);
 assignin('base', 'road', road);

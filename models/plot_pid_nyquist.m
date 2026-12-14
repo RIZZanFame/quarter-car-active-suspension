@@ -45,7 +45,7 @@ for panel = 1:2
         plot(ax, -1, 0, 'x', 'Color', [0.67 0.08 0.15], 'MarkerSize', 10, 'LineWidth', 2);
         plot(ax, real(near), imag(near), 'ko', 'MarkerFaceColor', 'white');
         text(ax, -1, 0.10, sprintf('min |1 + L| = %.4f', data.minDistance), 'Color', 'black');
-        xlim(ax, [-1.2 0.65]);
+        xlim(ax, [-1.2 max(0.65, 1.1*max(real(z)))]);
         ylim(ax, [-1.1 1.1]);
         title(ax, 'Critical point and nearest approach', 'Color', 'black');
         lg = legend(ax, [pos neg], {'Positive frequency','Negative frequency'}, ...
@@ -55,7 +55,8 @@ for panel = 1:2
         pad = 1.12 * max(abs(imag(z)));
         ylim(ax, [-pad pad]);
         % Mark motion along the positive-frequency branch near each resonance.
-        for hz = [1.1 9.3]
+        poles = eig(plant.A);
+        for hz = abs(poles(imag(poles) > 0))'/(2*pi)
             at = return_ratio(2*pi*hz);
             ahead = return_ratio(2*pi*hz*1.01);
             step = 0.045 * (ahead - at) / abs(ahead - at);

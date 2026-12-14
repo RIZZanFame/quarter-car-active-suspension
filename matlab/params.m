@@ -23,12 +23,14 @@ function p = params()
 %   equilibrium, positive upwards. Measuring from equilibrium cancels gravity
 %   from the equations of motion.
 
-% --- Plant (MathWorks Active Suspension Control Design example) -----------
-p.ms = 300;        % kg     sprung mass (a quarter of the body)        [mb]
-p.mu = 60;         % kg     unsprung mass (wheel, hub, brake)         [mw]
-p.ks = 16000;      % N/m    suspension spring stiffness               [ks]
-p.bs = 1000;       % N*s/m  suspension damping (brief: b_s)           [bs]
-p.kt = 190000;     % N/m    tyre vertical stiffness                   [kt]
+% --- Plant: model1.m values of the PID team, D23 working values ---
+%   Replaces the MathWorks example set of D02 (300 kg / 60 kg / 16 kN/m /
+%   1 kN*s/m / 190 kN/m). Modes: body ~1.10 Hz, wheel ~11.5 Hz.
+p.ms = 400;        % kg     sprung mass (a quarter of the body)        [mb]
+p.mu = 50;         % kg     unsprung mass (wheel, hub, brake)         [mw]
+p.ks = 20000;      % N/m    suspension spring stiffness               [ks]
+p.bs = 2000;       % N*s/m  suspension damping (brief: b_s)           [bs]
+p.kt = 250000;     % N/m    tyre vertical stiffness                   [kt]
 p.g  = 9.81;       % m/s^2  gravity (static tyre load only)
 
 % --- State representation (frozen: build_plant, run_test and logs rely on it)
@@ -52,12 +54,26 @@ p.bump.height = 0.05;   % m     bump height
 p.bump.length = 0.25;   % s     bump duration
 p.bump.start  = 1.0;    % s     bump start time
 
+% --- Test protocol shared by every controller -----------------------------
+p.test.big_bump_height = 0.10;          % m   saturation test = largest bump of the design range
+p.test.mass_factors    = [0.8 1.0 1.3]; % -   sprung-mass robustness (unladen, nominal, laden)
+p.test.road_bump_height = [0.02 p.test.big_bump_height]; % m  random bumps on the irregular road
+
 % --- Irregular road: fixed seeds (never tune on the evaluation seed) -----
-p.road.speed          = 20;         % m/s vehicle speed used to scale the profile
+p.road.speed          = 20;         % m/s converts physical bump length to duration
 p.road.bandwidth      = [0.5 20];   % Hz  band-limited random signal
 p.road.rms            = 0.01;       % m   target RMS road displacement
 p.road.seed_tuning    = 20261203;   % fixed seed for design and tuning
 p.road.seed_eval      = 20261220;   % fixed seed for evaluation (do not tune on it)
+
+% --- Shared objective (the SAME for PID, LQR and MPC; group cost, 13 Dec) --
+%   J = w1*(travel/travel_scale)^2 + w2*(accel/accel_scale)^2
+%     + w3*(dFt/(tyre_scale_fraction*static load))^2 + w4*(Fa/force_max)^2
+%   PID: fminsearch cost. LQR and MPC: the same cost as Q, R, N (weights.m).
+p.cost.weights             = [0.65 0.20 0.05 0.10]; % travel, accel, tyre load, force
+p.cost.travel_scale        = 0.005;  % m      normalization only (limit = travel_max)
+p.cost.accel_scale         = 1;      % m/s^2  normalization only
+p.cost.tyre_scale_fraction = 0.15;   % -      fraction of the static tyre load
 
 % --- Filtered PID design and local simulation-based tuning ----------------
 p.pid.Tf = 0.01;                       % s    derivative-filter time constant
@@ -67,19 +83,14 @@ p.pid.gain_lower = [1 1 0.1];
 p.pid.gain_upper = [200000 200000 10000];
 p.pid.max_iterations = 200;
 p.pid.max_evaluations = 400;
-p.pid.weights = [0.20 0.60 0.10 0.10]; % travel, acceleration, tyre load, force
-p.pid.travel_scale = 0.005;            % m    objective normalization only
-p.pid.acceleration_scale = 1;          % m/s^2
-p.pid.tyre_scale_fraction = 0.15;      % fraction of static tyre load
 p.pid.run_antiwindup_demo = true;
 p.pid.save_results = true;
 
-% --- MPC baseline (provisional, DECISIONS.md D06) ------------------------
+% --- MPC baseline (DECISIONS.md D06) ------------------------
 p.mpc.Ts         = 0.01;   % s   sampling time (5-10 ms allowed)
 p.mpc.Np         = 100;    % -   prediction horizon in samples (1 s)
 p.mpc.Nc         = 10;     % -   control horizon in samples
-p.mpc.force_max  = p.force_max;
-p.mpc.travel_max = p.travel_max;
+p.mpc.tyre_min_fraction = 0.60; % -  tyre load >= this fraction of static load in the prediction (NaN = off)
 
 % --- Metrics thresholds --------------------------------------------------
 p.metrics.settle_threshold = 0.1;   % m/s^2  |accel| below this = recovered
@@ -88,6 +99,6 @@ p.metrics.settle_threshold = 0.1;   % m/s^2  |accel| below this = recovered
 p.static_load = (p.ms + p.mu) * p.g;   % N  total static tyre load
 
 % --- Provenance ----------------------------------------------------------
-p.version = '1.2';
-p.date    = '2026-12-08';
+p.version = '2.0';
+p.date    = '2026-12-13';
 end

@@ -59,7 +59,9 @@ ctrl.parameters = p;
 ctrl.evidence.controllability_rank = controllabilityRank;
 ctrl.evidence.controllable = controllabilityRank == numStates;
 ctrl.evidence.closed_loop_stable = closedLoopStable;
-ctrl.evidence.normalisation = w.normalisation;
+if isfield(w, 'normalisation')
+    ctrl.evidence.normalisation = w.normalisation;
+end
 ctrl.evidence.sensors = ['The simulation supplies all four states. ', ...
     'A real vehicle would need a travel sensor and state estimates ', ...
     'from available measurements such as body and wheel acceleration.'];

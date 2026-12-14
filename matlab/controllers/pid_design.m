@@ -8,6 +8,10 @@ if nargin < 1 || isempty(p)
 end
 
 cfg = p.pid;
+cfg.weights = p.cost.weights;               % shared objective (params.m)
+cfg.travel_scale = p.cost.travel_scale;
+cfg.acceleration_scale = p.cost.accel_scale;
+cfg.tyre_scale_fraction = p.cost.tyre_scale_fraction;
 model = simulation_model(p);
 road = make_bump(p);
 
@@ -135,7 +139,7 @@ y = x * model.C' + [applied, road.zr] * model.D';
 d = struct('name', name, 't', road.t, 'x', x, 'outputs', y, ...
     'travel', y(:, 1), 'accel', y(:, 2), 'dFt', y(:, 3), ...
     'uRequested', requested, 'u', applied);
-d.totalTyreLoad = (model.ms + model.mu) * model.g + d.dFt;
+d.totalTyreLoad = (model.ms + model.mu) * model.g - d.dFt;   % tyre force on wheel = -kt*x3, so contact load = static - kt*x3
 d.saturated = abs(requested - applied) > 1e-6 * max(model.Fmax, 1);
 end
 
@@ -228,7 +232,8 @@ response = struct('w', w, 'G1', g1, 'G2', g2, ...
 end
 
 function margins = loop_margins(model, c)
-w = logspace(-2, 5, 8000)';
+% Include the slow integral crossing near Ki/ks and both resonances.
+w = logspace(-7, 5, 16001)';
 loop = zeros(size(w));
 for k = 1:numel(w)
     loop(k) = loop_at(model, c, w(k));
@@ -272,6 +277,8 @@ else
     [margins.gm_dB, index] = min(gm_values);
     margins.wgm = wgm_values(index);
 end
+margins.gain_crossovers = wpm_values;
+margins.phase_margins = pm_values;
 if isempty(pm_values)
     margins.pm_deg = Inf;
     margins.wpm = NaN;

@@ -44,9 +44,9 @@ function plant = build_plant(p)
 %   keep the displacement form only as a validation cross-check.
 %
 %   VALIDATION TARGETS (check them here or in a validation script):
-%       body mode  ~1.12 Hz, zeta ~0.20   (uncoupled estimate 1.16 Hz)
-%       wheel mode ~9.26 Hz, zeta ~0.15   (uncoupled estimate 9.33 Hz)
-%       force-to-travel zeros at ~3.7 Hz
+%       body mode  ~1.10 Hz, zeta ~0.32   (model1 values, 13 Dec)
+%       wheel mode ~11.5 Hz, zeta ~0.28
+%       force-to-travel zeros at ~3.75 Hz
 %   See matlab/plant/README.md.
 %
 %   Owner: Person 1. Status: implemented (Rajamani form, 8 Dec 2026).

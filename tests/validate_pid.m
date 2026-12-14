@@ -44,6 +44,7 @@ assert(norm(limited.x(1, :)) == 0 && norm(limited.controllerStates(1, :)) == 0);
 assert(abs(limited.travel(1)) == 0 && abs(limited.accel(1)) == 0);
 assert(max(abs(limited.u)) <= p.force_max + 1e-9);
 assert(max(abs(passive.u)) == 0);
+assert(max(abs(limited.totalTyreLoad - (p.static_load - limited.dFt))) < 1e-9);
 assert(norm(limited.travel - repeated.travel, Inf) < 1e-12);
 assert(norm(limited.u - repeated.u, Inf) < 1e-12);
 

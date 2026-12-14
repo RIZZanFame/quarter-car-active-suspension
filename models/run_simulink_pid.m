@@ -6,9 +6,9 @@ function study = run_simulink_pid()
 %        (passive, PID unlimited, PID limited + AW, PID limited without AW),
 %        including post-bump settling/recovery time.
 %     2. Actuator-saturation and back-calculation anti-windup study under
-%        reduced actuator authority (Fmax = 0.25 * max|u_lin| = 81.38 N),
+%        reduced actuator authority (Fmax = 0.25 * max|u_lin|),
 %        comparing ctrlMode 1 (unlimited), ctrlMode 3 (no AW), ctrlMode 2
-%        with nominal Taw = 0.05 s, and ctrlMode 2 with tuned Taw = 0.50 s
+%        with nominal Taw = 0.05 s, and ctrlMode 2 with tuned Taw = 2.0 s
 %        to expose the internal Simulink integrator state I(t).
 %     3. Parametric sprung-mass robustness sweep (0.8*ms, 1.0*ms, 1.3*ms)
 %        with frozen nominal PID gains (ctrlMode 0 vs ctrlMode 2).
@@ -32,7 +32,8 @@ function study = run_simulink_pid()
 
 modelDir = fileparts(mfilename('fullpath'));
 projectRoot = fileparts(modelDir);
-addpath(genpath(projectRoot));
+addpath(genpath(fullfile(projectRoot, 'matlab')), ...
+    fullfile(projectRoot, 'models'), fullfile(projectRoot, 'tests'));
 
 modelFile = fullfile(modelDir, 'quarter_car.slx');
 if ~isfile(modelFile)
@@ -72,7 +73,7 @@ end
 nominalTable = struct2table(nominalRows);
 
 % =========================================================================
-% 2. Saturation & anti-windup internal-integrator study (Fmax = 81.38 N)
+% 2. Saturation & anti-windup internal-integrator study (Fmax = 0.25*max|u_lin|)
 % =========================================================================
 fSat = 0.25 * max(abs(nominalRuns{2}.u));
 pSat = pNom;
@@ -97,7 +98,7 @@ saturationTable = struct2table(satRows);
 % =========================================================================
 % 3. Sprung-mass parametric uncertainty sweep (0.8x, 1.0x, 1.3x ms)
 % =========================================================================
-massFactors = [0.8, 1.0, 1.3];
+massFactors = pNom.test.mass_factors;
 massRunsPassive = cell(1, numel(massFactors));
 massRunsPID = cell(1, numel(massFactors));
 massRows = [];
@@ -213,7 +214,7 @@ d.dFt = sample_ts(simOut.get('sim_tyre_load'), t);
 d.uRequested = sample_ts(simOut.get('sim_force_requested'), t);
 d.u = sample_ts(simOut.get('sim_force_applied'), t);
 d.integralForce = sample_ts(simOut.get('sim_integral_force'), t);
-d.totalTyreLoad = (pActive.ms + pActive.mu) * pActive.g + d.dFt;
+d.totalTyreLoad = (pActive.ms + pActive.mu) * pActive.g - d.dFt;   % tyre force on wheel = -kt*x3, so contact load = static - kt*x3
 d.saturated = abs(d.uRequested - d.u) > 1e-6 * max(pActive.force_max, 1);
 end
 
@@ -260,7 +261,7 @@ colors = [ ...
     0.45, 0.45, 0.45; ... % Unlimited reference (grey)
     0.85, 0.33, 0.10; ... % Limited, no AW (orange-red)
     0.00, 0.45, 0.74; ... % Limited + AW Taw = 0.05 s (blue)
-    0.00, 0.55, 0.30];    % Limited + AW Taw = 0.50 s (green)
+    0.00, 0.55, 0.30];    % Limited + AW Taw = 2.0 s (green)
 styles = {':', '-', '--', '-.'};
 widths = [1.2, 1.3, 1.35, 1.35];
 shortNames = { ...
