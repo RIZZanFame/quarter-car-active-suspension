@@ -1,36 +1,46 @@
-function w = weights(p)
-%WEIGHTS Normalised LQR cost matrices, shared by LQR and MPC.
+function w = weights(p, varargin)
+%WEIGHTS Normalised quarter-car cost shared by LQR and MPC.
 %
-%   w = weights(p) returns the quadratic cost used by BOTH the LQR and the
-%   MPC, so that the comparison is fair by construction
-%   (docs/WORKPLAN.md 3.2-3.3).
+%   w = weights(p) reproduces the provisional Bryson cost in mpc_design.m.
+%   w = weights(p, 'Comfort', 2, 'Force', 4) changes the named multipliers.
+%   Comfort, Travel and Tyre must be nonnegative; Force must be positive.
+%   All multipliers default to 1. The physical limits come from params.m.
 %
-%   State (Rajamani form): x = [zs-zu; zs_dot; zu-zr; zu_dot].
-%   The cost penalises
-%       x1 = suspension travel      (rattle space, envelope p.travel_max)
-%       x3 = tyre deflection        (road holding; dynamic tyre load = p.kt*x3)
-%       x2, x4 = velocities         (as needed for a well-posed problem)
-%       u = actuator force          (effort, limit p.force_max)
-%   and optionally the body acceleration, which is NOT a state:
-%       accel = Ca*x + Da*u
-%       Q += q*Ca'*Ca,  R += q*Da^2,  N = q*Ca'*Da
-%
-%   RETURNS struct (contract):
-%       w.Q            4x4  state weight matrix
-%       w.R            1x1  input weight
-%       w.N            4x1  state-input cross term (non-zero when body
-%                           acceleration is penalised)
-%       w.normalisation struct: for each term, the maximum acceptable value
-%                           used for Bryson normalisation (e.g. travel
-%                           0.08 m, force 2000 N, body accel 1 m/s^2)
-%       w.rationale    char: two or three sentences the report can quote
-%
-%   RULE: Q, R and N are frozen on 13 Dec. From then on, LQR and MPC use
-%   exactly these numbers; any change is a new decision entry.
-%
-%   Owner: Person 2 (LQR lead). Status: TODO - v0 due 6 Dec, final 13 Dec.
-%   Reference: docs/WORKPLAN.md sections 3.2, 4.
+%   State order: x = [zs-zu; zs_dot; zu-zr; zu_dot].
+%   Stage cost: x'*Q*x + 2*x'*N*u + u'*R*u, with u the actuator force.
 
-error('weights:TODO', ...
-    'Not implemented yet. Owner: Person 2. v0 due 6 Dec, final cost frozen 13 Dec.');
+parser = inputParser;
+parser.FunctionName = mfilename;
+parser.PartialMatching = false;
+isNonnegative = @(v) isnumeric(v) && isreal(v) && isscalar(v) && ...
+    isfinite(v) && v >= 0;
+addParameter(parser, 'Comfort', 1, isNonnegative);
+addParameter(parser, 'Travel', 1, isNonnegative);
+addParameter(parser, 'Tyre', 1, isNonnegative);
+addParameter(parser, 'Force', 1, @(v) isNonnegative(v) && v > 0);
+parse(parser, varargin{:});
+multipliers = parser.Results;
+
+plant = build_plant(p);
+scale.travel = p.travel_max;                         % m
+scale.tyre_deflection = 0.30 * plant.static_load / p.kt; % m
+scale.body_acceleration = 1;                         % m/s^2
+scale.force = p.force_max;                           % N
+
+% Travel (x1) and tyre deflection (x3) are states. Body acceleration is
+% Ca*x + Da*u, so squaring it contributes to Q, R and the cross term N.
+Qstate = diag([multipliers.Travel / scale.travel^2, 0, ...
+    multipliers.Tyre / scale.tyre_deflection^2, 0]);
+Rforce = multipliers.Force / scale.force^2;
+qAccel = multipliers.Comfort / scale.body_acceleration^2;
+
+w.Q = Qstate + qAccel * (plant.Ca' * plant.Ca);
+w.R = Rforce + qAccel * plant.Da^2;
+w.N = qAccel * plant.Ca' * plant.Da;
+w.normalisation = scale;
+w.multipliers = multipliers;
+w.rationale = ['The Bryson scales are the travel envelope, 30% of static ', ...
+    'tyre load converted to deflection, 1 m/s^2 body acceleration and the ', ...
+    'actuator force limit. Relative priorities are set by the four ', ...
+    'multipliers, and the same cost is used for LQR and MPC.'];
 end
