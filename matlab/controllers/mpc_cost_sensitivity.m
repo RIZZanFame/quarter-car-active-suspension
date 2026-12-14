@@ -45,6 +45,7 @@ disp(T)
 % figure: peak travel and peak acceleration on the 10 cm bump, both costs
 big = T(T.BumpHeight_m == p.test.big_bump_height & T.Case ~= "Passive", :);
 f = figure('Name', 'Cost sensitivity', 'Color', 'w', 'Position', [100 100 760 330]);
+if isprop(f,'Theme'), theme(f,'light'); end
 tl = tiledlayout(f, 1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 lab = categorical({'A: shared (5 mm)', 'B: Bryson (80 mm)'});
 lab = reordercats(lab, {'A: shared (5 mm)', 'B: Bryson (80 mm)'});

@@ -59,6 +59,17 @@ p.test.big_bump_height = 0.10;          % m   saturation test = largest bump of 
 p.test.mass_factors    = [0.8 1.0 1.3]; % -   sprung-mass robustness (unladen, nominal, laden)
 p.test.road_bump_height = [0.02 p.test.big_bump_height]; % m  random bumps on the irregular road
 
+% Mixed course in metres. Each row gives start, length and signed height.
+p.course.events = [25 12 .05; 105 4 .035; 111 4 .035; 185 5 -.04];
+p.course.edges = [0 80 160 240 360 480];
+p.course.sections = {'hump','pair','pothole','smooth','rough'};
+p.course.speeds = [15 20 30]; % m/s
+p.course.rms = [.003 .010];    % m before the boundary tapers
+p.test.mild_height = .01;
+% Separate design sweep. Each row scales travel, acceleration, tyre and force.
+p.test.multipliers = [1 1 1 1; 1 2 1 1; 1 4 1 1; 1 8 2 1; 1 16 2 2];
+p.test.pid_grid = [1 1 400; 1 1 1200; 5000 1000 800; 12000 3000 800];
+
 % --- Irregular road: fixed seeds (never tune on the evaluation seed) -----
 p.road.speed          = 20;         % m/s converts physical bump length to duration
 p.road.bandwidth      = [0.5 20];   % Hz  band-limited random signal

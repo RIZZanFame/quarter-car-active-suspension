@@ -1,4 +1,4 @@
-function m = compute_metrics(log, p)
+function m = compute_metrics(log, p, window)
 %COMPUTE_METRICS Metrics required by the comparison protocol.
 %
 %   m = compute_metrics(log, p) turns one run_test log into the numbers that
@@ -27,9 +27,39 @@ function m = compute_metrics(log, p)
 %   Windows: bump metrics on the full test window; the recovery time uses
 %   p.metrics.settle_threshold on |accel| after the bump ends.
 %
-%   Owner: Person 5 (test-bench owner). Status: TODO - week 1 deliverable.
-%   Reference: docs/WORKPLAN.md section 6 (metrics to report).
-
-error('compute_metrics:TODO', ...
-    'Not implemented yet. Owner: Person 5. See docs/WORKPLAN.md section 6.');
+%   Optional [start end] in seconds selects a window without resetting state.
+if nargin<3, window = [log.t(1),log.t(end)]; end
+idx = log.t>=window(1) & log.t<=window(2);
+t = log.t(idx);
+assert(numel(t)>1 && all(diff(t)>0),'Invalid metric window.');
+a = log.accel(idx); travel = abs(log.travel(idx));
+loadChange = p.kt*log.tyre_deflection(idx);
+force = abs(log.force_applied(idx));
+average = @(y) trapz(t,double(y))/(t(end)-t(1));
+m.rms_accel = sqrt(average(a.^2));
+m.peak_accel = max(abs(a));
+m.max_travel = max(travel);
+m.travel_exceedance = average(travel>p.travel_max)*(t(end)-t(1));
+m.rms_tyre_load = sqrt(average(loadChange.^2));
+m.peak_tyre_load = max(abs(loadChange));
+m.min_total_load = (p.ms+p.mu)*p.g - max(loadChange);
+m.contact_flag = m.min_total_load<=0;
+m.rms_force = sqrt(average(force.^2));
+m.peak_force = max(force);
+m.saturation_fraction = average(force>=p.force_max*(1-1e-6));
+m.recovery_time = NaN;
+if isfield(log.meta,'road') && strcmp(log.meta.test,'bump_raised_cosine')
+    finish = log.meta.road.start + log.meta.road.length;
+    if t(1)<=finish && finish<t(end)
+        last = find(t>=finish & abs(a)>p.metrics.settle_threshold,1,'last');
+        if isempty(last)
+            m.recovery_time = 0;
+        elseif last<numel(t)
+            m.recovery_time = t(last+1)-finish;
+        else
+            m.recovery_time = Inf; % not recovered by end of observation
+        end
+    end
+end
+m.ok = ~m.contact_flag && m.max_travel<=p.travel_max && m.peak_force<=p.force_max+1e-6;
 end

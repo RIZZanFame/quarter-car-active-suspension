@@ -48,6 +48,7 @@ eqTab = table(gainErr, max(abs(eqM.force_requested)), 1e3*max(abs(eqM.travel)), 
 writetable(eqTab, fullfile(tabDir, 'mpc_equivalence.csv'));
 disp(eqTab)
 f = figure('Name', 'MPC = LQR, 1 cm bump', 'Color', 'w', 'Position', [100 100 760 520]);
+if isprop(f,'Theme'), theme(f,'light'); end
 plot_runs(f, {eqL, eqM}, {'LQR', 'MPC'}, {'-', '--'}, {[0.18 0.43 0.71], [0.88 0.48 0]}, p, false);
 save_fig(f, figDir, resDir, 'fig_mpc_equivalence');
 
@@ -64,6 +65,7 @@ for i = 1:2
     writetable(T, fullfile(tabDir, [names{i} '.csv']));
     fprintf('\nBump %.2f m\n', H(i)); disp(T)
     f = figure('Name', sprintf('Bump %.2f m', H(i)), 'Color', 'w', 'Position', [100 100 760 520]);
+    if isprop(f,'Theme'), theme(f,'light'); end
     plot_runs(f, lg, {'Passive', 'LQR (force clipped)', 'MPC, no tyre limit', 'MPC'}, {':', '-', '--', '-'}, ...
         {[0.54 0.56 0.60], [0.18 0.43 0.71], [0.95 0.75 0.45], [0.88 0.48 0]}, p, true);
     save_fig(f, figDir, resDir, figs{i});
@@ -107,6 +109,7 @@ for i = 1:2
     writetable(Tr, fullfile(tabDir, [rNames{i} '.csv']));
     fprintf('\nRoad: %s, seed %d, %d bumps\n', rr.meta.type, rr.meta.seed, numel(rr.meta.bumps)); disp(Tr)
     f = figure('Name', rr.meta.type, 'Color', 'w', 'Position', [100 100 760 620]);
+    if isprop(f,'Theme'), theme(f,'light'); end
     plot_road(f, rr, lg, {'Passive', 'LQR (force clipped)', 'MPC, no tyre limit', 'MPC'}, {':', '-', '--', '-'}, ...
         {[0.54 0.56 0.60], [0.18 0.43 0.71], [0.95 0.75 0.45], [0.88 0.48 0]}, p);
     save_fig(f, figDir, resDir, rFigs{i});

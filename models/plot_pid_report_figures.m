@@ -14,6 +14,7 @@ styles = {'k-', '-', '--'};
 cols = {[0 0 0], [0.18 0.43 0.71], [0.88 0.48 0]};
 
 f1 = figure('Color', 'w', 'Position', [100 60 820 900]);
+if isprop(f1,'Theme'), theme(f1,'light'); end
 tl = tiledlayout(f1, 4, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
 fields = {'travel', 'accel', 'totalTyreLoad', 'u'};
 scale = [1000 1 1 1];
@@ -47,6 +48,7 @@ end
 modes = abs(eig(m.A))/(2*pi);  modes = unique(round(modes, 4));
 fz = sqrt(p.kt/(p.ms + p.mu))/(2*pi);
 f2 = figure('Color', 'w', 'Position', [100 100 820 620]);
+if isprop(f2,'Theme'), theme(f2,'light'); end
 tl2 = tiledlayout(f2, 2, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
 lab = {'|Y/Z_r| (-)', '|body acc./Z_r| (1/s^2)'};
 for j = 1:2
