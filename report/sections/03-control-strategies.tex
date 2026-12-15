@@ -35,69 +35,56 @@ motion alone.
 \begin{figure}[H]
   \centering
   \begin{tikzpicture}[
-      >=Latex,
-      block/.style={draw, thick, rounded corners=2pt, fill=gray!10,
-                    minimum height=0.95cm, minimum width=2.05cm, align=center, font=\small},
-      sum/.style={draw, thick, circle, fill=white, inner sep=0pt, minimum size=5.5mm, font=\scriptsize},
-      branch/.style={circle, fill=black, inner sep=0pt, minimum size=1.3mm}
+      >={Latex[length=1.8mm]}, thick, font=\small,
+      block/.style={draw, rounded corners=2pt, align=center,
+                    minimum height=1.1cm, inner sep=4pt},
+      sum/.style={draw, circle, inner sep=0pt, minimum size=5.5mm},
+      tap/.style={circle, fill, inner sep=0pt, minimum size=1.3mm},
+      sign/.style={font=\scriptsize, inner sep=1pt}
     ]
-    \node (ref) at (0,0) {\small $r(t)=0$};
-    \node[sum] (esum) at (1.55,0) {};
-    \node[block, minimum width=2.55cm, fill=blue!8] (pid) at (4.1,0)
-      {Filtered PID\\[-1pt]\footnotesize $K_p+\dfrac{K_i}{s}+\dfrac{K_d s}{T_f s+1}$};
-    \node[block, minimum width=1.65cm, fill=orange!10] (sat) at (7.05,0)
-      {Saturation\\[-1pt]\footnotesize $\pm F_{\max}$};
-    \node[block, minimum width=1.85cm, fill=green!10] (g1) at (9.7,0)
-      {Force path\\[-1pt]\footnotesize $G_1(s)$};
-    \node[sum] (ysum) at (11.65,0) {};
-    \node (out) at (13.65,0) {\small $y=z_s-z_u$};
+    \node[anchor=west, inner sep=0pt] (ref) at (0,0) {$r=0$};
+    \node[sum] (err) at (1.65,0) {};
+    \node[block, fill=blue!8, minimum width=2.8cm] (pid) at (4.1,0)
+      {Filtered PID\\[3pt] $u_r=v+I$\\[2pt] $\dot I=K_i e+c_{aw}$};
+    \node[block, fill=orange!10, minimum width=1.9cm] (sat) at (7.6,0)
+      {Actuator limit\\[3pt] $\pm F_{\max}$};
+    \node[block, fill=green!10, minimum width=1.95cm] (force) at (10.9,0)
+      {Force path\\[3pt] $G_1(s)$};
+    \node[sum] (travel) at (12.75,0) {};
+    \node[anchor=west, inner sep=0pt] (out) at (14.05,0) {$y=z_s-z_u$};
 
-    % Road disturbance path at output superposition
-    \node[block, minimum width=1.85cm, fill=green!10] (g2) at (11.65,1.65)
-      {Road path\\[-1pt]\footnotesize $G_2(s)$};
-    \node (zr) at (11.65,2.9) {\small $z_r(t)$};
+    \draw[->, shorten <=2pt] (ref) -- node[sign, near end, above=2pt] {$+$} (err);
+    \draw[->] (err) -- node[above] {$e$} (pid);
+    \draw[->] (pid) -- node[tap, pos=0.42] (request) {} node[above] {$u_r$} (sat);
+    \draw[->] (sat) -- node[tap, pos=0.42] (applied) {} node[above] {$u$} (force);
+    \draw[->] (force) -- node[sign, near end, above=2pt] {$+$} (travel);
+    \draw[->, shorten >=2pt] (travel) -- node[tap, pos=0.42] (measured) {} (out);
 
-    % Back-calculation anti-windup loop
-    \node[sum] (awsum) at (7.05,-1.45) {};
-    \node[block, minimum width=1.95cm, minimum height=0.75cm, fill=blue!8] (aw) at (4.65,-1.45)
-      {\footnotesize Back-calc.\ $1/T_{aw}$};
+    \node[block, fill=green!10, minimum width=1.95cm] (road) at (10.9,1.65)
+      {Road path\\[3pt] $G_2(s)$};
+    \draw[->] (8.5,1.65) node[left] {$z_r(t)$} -- (road);
+    \draw[->] (road) -| node[sign, pos=0.91, right=2pt] {$+$} (travel);
 
-    % Forward connections
-    \draw[->, thick] (ref) -- node[pos=0.78, above] {\scriptsize $+$} (esum);
-    \draw[->, thick] (esum) -- node[above] {\small $e$} (pid);
-    \draw[->, thick] (pid) -- node[above, pos=0.38] {\small $u_r$} (sat);
-    \draw[->, thick] (sat) -- node[above, pos=0.45] {\small $u=F_a$} (g1);
-    \draw[->, thick] (g1) -- node[pos=0.78, above] {\scriptsize $+$} (ysum);
-    \draw[->, thick] (ysum) -- (out);
-
-    % Road disturbance connections
-    \draw[->, thick] (zr) -- (g2);
-    \draw[->, thick] (g2) -- node[pos=0.75, right] {\scriptsize $+$} (ysum);
-
-    % Anti-windup taps
-    \node[branch] (tapur) at (5.82,0) {};
-    \node[branch] (tapu)  at (8.25,0) {};
-    \draw[->, thick] (tapur) |- node[pos=0.82, above] {\scriptsize $-$} (awsum.west);
-    \draw[->, thick] (tapu)  |- node[pos=0.82, above] {\scriptsize $+$} (awsum.east);
-    \draw[->, thick] (awsum.south) -- ++(0,-0.25) -| (aw.south);
-    \draw[->, thick] (aw.west) -| (3.55,-0.48);
-
-    % Measurement feedback
-    \node[branch] (tapy) at (12.45,0) {};
-    \draw[->, thick] (tapy) -- ++(0,-2.35) -|
-      node[pos=0.93, right] {\scriptsize $-$} (esum.south);
+    % The two limiters have the same rating. Only the full request drives the plant.
+    \node[block, fill=blue!8, minimum width=5.9cm] (aw) at (6.95,-2.15)
+      {Back-calculation\\[4pt] $\displaystyle
+       c_{aw}=\frac{(u-u_r)-(\operatorname{sat}(v)-v)}{T_{aw}}$};
+    \coordinate (pd) at ([xshift=7mm]pid.south);
+    \draw[->] (pd) -- node[right] {$v$} (pd |- aw.north);
+    \draw[->] (request) -- (request |- aw.north);
+    \draw[->] (applied) -- (applied |- aw.north);
+    \draw[->] (aw.west) -| node[pos=0.75, left] {$c_{aw}$} ([xshift=-8mm]pid.south);
+    \draw[->] (measured) -- (measured |- 0,-3.4) -|
+      node[sign, pos=0.96, right=2pt] {$-$} (err.south);
   \end{tikzpicture}
-  \caption{Quarter-car filtered-PID regulation structure matching
-  Equations~\eqref{eq:superposition}--\eqref{eq:back-calculation}, including
-  road-disturbance superposition $Y(s)=G_1(s)U(s)+G_2(s)Z_r(s)$, actuator
-  saturation $\pm F_{\max}$ and back-calculation anti-windup $1/T_{aw}$. The
-  anti-windup path is simplified: the excess that the proportional and
-  derivative terms would cause alone is subtracted first, as in
-  Equation~\eqref{eq:back-calculation}.}
+  \caption{Travel feedback with the actuator limit and anti-windup enabled.
+  The proportional and filtered derivative terms give $v$. We add the
+  integral force $I$ to request $u_r$. Only the applied force $u=F_a$
+  acts on the car. The correction $c_{aw}$ changes the rate at which $I$ builds up.}
   \label{fig:quarter-car-feedback}
 \end{figure}
 
-In the unsaturated linear regime ($u = u_r$), substituting
+With both $v$ and $u_r$ within the force limit, substituting
 $U(s) = C(s)[R(s) - Y(s)]$ into Equation~\eqref{eq:superposition} yields
 \begin{equation}
   \left[1 + G_1(s)C(s)\right]Y(s)
@@ -132,12 +119,12 @@ response in Figure~\ref{fig:pid-frequency}.
 \subsection{Implementable filtered PID and anti-windup}
 \label{sec:pid-transfer-function}
 
-An ideal derivative term $K_d s$ is improper and amplifies high-frequency
-sensor noise. The implemented controller therefore places a first-order low-pass
-filter on the derivative channel \citep{astrom2006}:
+An ideal derivative amplifies high-frequency sensor noise. We therefore
+filter the derivative term \citep{astrom2006}. While both requests stay
+within the limit, the controller has the transfer function
 \begin{equation}
   C(s) = \frac{U_r(s)}{E(s)}
-  = K_p + \frac{K_i}{s} + \frac{K_d s}{T_f s + 1},
+  = K_p + \frac{K_i}{s} + \frac{K_d s}{T_f s + 1}.
   \label{eq:filtered-pid}
 \end{equation}
 We set $T_f=\SI{0.01}{\second}$. The filter corner is
@@ -157,8 +144,9 @@ MATLAB and Simulink.
   \dot I &= K_i e + \frac{(u - u_r) - (\operatorname{sat}(v) - v)}{T_{aw}}.
   \label{eq:back-calculation}
 \end{align}
-When the actuator can deliver the force requested, $u=u_r$ and only
-$K_i e$ changes the integral force. The usual back-calculation feeds the
+When both $v$ and $u_r$ lie within the force limit, the correction $c_{aw}$
+in Figure~\ref{fig:quarter-car-feedback} is zero and $\dot I=K_i e$.
+The usual back-calculation feeds the
 whole difference $u-u_r$ into the integrator \citep{astrom2006}. Our
 controller is almost a filtered damper, so the derivative term alone can
 exceed the limit. The usual rule would then load the integrator with an
@@ -166,11 +154,15 @@ error it did not cause, and the slow integral pole would keep that offset
 for hours. We therefore subtract $\operatorname{sat}(v)-v$, the excess that
 the proportional and derivative terms would cause without the integral.
 
-When $|v|\le F_{\max}$ this reduces to the usual rule. For example, if the
-integral alone is responsible for an excess of \SI{100}{\newton},
-$T_{aw}=\SI{0.05}{\second}$ contributes \SI{-2000}{\newton\per\second} to
-$\dot I$. When $v$ saturates by itself, the correction can only return $I$
-towards zero. We test the effect in Section~\ref{sec:pid-simulink-study}.
+Consider two ways of asking for \SI{2100}{\newton} from a
+\SI{2000}{\newton} actuator. If $v=\SI{2100}{\newton}$ and $I=0$,
+both differences in Equation~\eqref{eq:back-calculation} are
+\SI{-100}{\newton}. They cancel. If instead $v=\SI{1900}{\newton}$
+and $I=\SI{200}{\newton}$, only the full request exceeds the limit.
+With $T_{aw}=\SI{0.05}{\second}$, the correction is then
+$-100/0.05=\SI{-2000}{\newton\per\second}$. The actuator delivers
+the same force in both cases, but only in the second do we need to
+reduce the integral force.
 
 \subsection{Numerical tuning method}
 \label{sec:pid-tuning}
@@ -296,62 +288,80 @@ anti-windup recovery in the nonlinear model.
   \end{tabular}
 \end{table}
 
-\subsection{Simulink architecture and four-mode cross-validation}
+\subsection{How the Simulink PID responds to a bump}
 \label{sec:pid-simulink}
 
-Figure~\ref{fig:pid-simulink-overview} shows the PID loop in
-\path{models/quarter_car.slx}. The plant takes the applied force $u$
-and the road velocity $\dot z_r$ (\texttt{roadVelInput}). To rebuild
-the diagram we use \path{build_simulink_model.m}. The initialisation
-script \path{quarter_car_pid_init.m} loads the parameters at the
-start of each run.
+As the wheel starts to climb the bump, it rises faster than the body.
+Travel $x_1=z_s-z_u$ becomes negative, so the \emph{Travel Error} block
+gives a positive error. The filtered derivative responds to the increasing
+error and the actuator pushes the body upwards and the wheel downwards.
+The force opposes the relative motion, but it also accelerates the
+body. We can therefore reduce travel and still give the passenger
+a harder ride.
 
-The choice of outputs matters here. We set $C=I_4$ and $D=0$ so the
-plant block returns the four states. Travel $x_1$ feeds the PID directly.
-We calculate $k_t x_3$ and $C_a x+D_a u$ separately. The instantaneous
-force contribution to acceleration therefore stays outside the travel
-loop. We can run the model without inserting a delay to break an
-algebraic loop. The scope shows travel, acceleration, tyre-load variation
-and applied force. We also log the states and controller signals.
+We build the model in Figure~\ref{fig:pid-simulink-overview} with
+\path{models/build_simulink_model.m}. At the start of each run,
+\path{quarter_car_pid_init.m} loads the plant, gains and road.
+We use \texttt{slOverrides} to change the force limit, $T_{aw}$, mass
+or bump height without retuning the controller.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.98\textwidth]{fig_pid_simulink_overview.png}
-  \caption{Top-level Simulink model \texttt{models/quarter\_car.slx} on the
-  Rajamani quarter-car plant, showing orthogonal feedback routing, road-velocity
-  excitation and the four-channel response scope.}
+  \caption{The upper line returns measured travel to the PID in
+  \texttt{models/quarter\_car.slx}. The scope shows travel, body acceleration,
+  dynamic tyre load and applied force. Only travel closes the loop.}
   \label{fig:pid-simulink-overview}
 \end{figure}
 
-Inside \emph{Filtered PID}, a base-workspace selector \texttt{ctrlMode} switches
-cleanly among four operating configurations without rewiring the diagram:
-\texttt{ctrlMode = 0} (passive baseline, error gated to zero),
-\texttt{ctrlMode = 1} (unlimited linear PID, saturation bypassed and anti-windup
-disabled), \texttt{ctrlMode = 2} (force-limited PID with back-calculation
-anti-windup, default), and \texttt{ctrlMode = 3} (force-limited PID with
-anti-windup disabled). An optional \texttt{slOverrides} structure allows
-\texttt{models/run\_simulink\_pid.m} to sweep actuator limits, tracking constant
-$T_{aw}$, sprung mass $m_s$ and bump height $h$ while holding the nominal tuned
-gains fixed.
+Figure~\ref{fig:quarter-car-feedback} uses road height $z_r$.
+Why does Figure~\ref{fig:pid-simulink-overview} use road velocity?
+The plant already keeps track of tyre deflection $x_3=z_u-z_r$.
+To update it we need $\dot x_3=x_4-\dot z_r$, so we feed
+\texttt{roadVelInput} to the plant and log the height separately.
+The controller has no advance information about the bump.
 
-Table~\ref{tab:pid-simulink-validation} summarizes the automated regression
-\texttt{tests/validate\_simulink\_pid.m}, which verifies zero algebraic loops,
-strictly orthogonal signal routing, and numerical agreement between the
-Rajamani-form Simulink diagram and the displacement-form base-MATLAB solvers
-across all four modes as well as under a reduced \SI{484.71}{\newton} saturation
-limit. Maximum travel residuals remain below \SI{3.2}{\micro\metre} and force
-residuals below \SI{0.18}{\newton} (\SI{0.009}{\percent} of the
-\SI{1939}{\newton} peak; the large derivative path $K_d/T_f \approx
-\SI{2.6e5}{\newton\per\metre}$ makes the residual larger than before, so the
-test accepts \SI{0.01}{\percent} of the peak force), confirming cross-formulation
-equivalence up to solver interpolation tolerances.
+Inside \emph{Filtered PID}, the same error feeds three branches.
+The proportional branch gives $K_p e$. The filtered derivative gives
+$K_d(e-q)/T_f$, so it falls to zero if the error stays constant long
+enough for $q$ to catch up. The third branch integrates $K_i e+c_{aw}$
+to give a force $I$. The \emph{Force Request} block adds all three.
+The \emph{Actuator Limit} clips this sum. A second block, \emph{PD Limit},
+clips just the first two terms to calculate the correction in
+Equation~\eqref{eq:back-calculation}. Only the first limiter can change
+the force sent directly to the plant.
+
+We can see the effect of each block by changing \texttt{ctrlMode} with
+the same road and gains. Mode~0 sets the error to zero and gives the
+passive response. Mode~1 applies the full request. Comparing it with
+mode~3 isolates the effect of clipping. Comparing modes~3 and~2 then
+isolates back-calculation, since both use the same force limit and only
+mode~2 enables the correction. We use mode~2 by default.
+
+The state-space block returns the four states with $C=I_4$ and $D=0$.
+Changing $u$ changes acceleration immediately through $C_a x+D_a u$,
+but the suspension has to move before $x_1$ changes. We calculate
+acceleration and $k_t x_3$ outside the feedback path, so the loop
+needs no artificial delay.
+
+In \path{tests/validate_simulink_pid.m} we check for algebraic loops
+and compare the logged signals with a MATLAB model driven by road
+height. We repeat the comparison at \SI{484.71}{\newton} because the
+nominal bump never reaches the \SI{2000}{\newton} limit. Without this
+second run, even a disconnected limiter could pass the comparison.
+
+The largest force difference in Table~\ref{tab:pid-simulink-validation}
+is \SI{0.169}{\newton}. We allow \SI{0.01}{\percent} of the unlimited
+peak, or about \SI{0.194}{\newton}. The largest travel difference is
+\SI{3.14}{\micro\metre} against a tolerance of \SI{10}{\micro\metre}.
 
 \begin{table}[H]
   \centering
   \small
   \caption{Maximum absolute discrepancies between \texttt{quarter\_car.slx}
-  (Rajamani plant, $\dot z_r$ input) and the MATLAB displacement-form reference
-  (\texttt{pid\_simulink\_validation.csv}).}
+  and the MATLAB displacement model. The first four rows use the nominal
+  bump data in \texttt{pid\_simulink\_validation.csv}. The last two repeat
+  the travel and force checks with a lower limit. AW denotes anti-windup.}
   \label{tab:pid-simulink-validation}
   \setlength{\tabcolsep}{3pt}
   \begin{tabular}{@{}lrrrr@{}}
@@ -447,8 +457,14 @@ recovery and larger initial acceleration are therefore consistent.
 \paragraph{What happens to the integral force when the actuator clips?}
 The nominal bump asks for less than \SI{2000}{\newton}, so it tells us
 little about anti-windup. We use \texttt{models/run\_simulink\_pid.m} to
-repeat it at one quarter of the peak demand, \SI{484.71}{\newton}.
-We then compare the integral force at the end of the same 10 s window
+repeat the same bump with the force limit set to one quarter of the
+unlimited peak, \SI{484.71}{\newton}. We keep the gains fixed. In mode~2 the peak request now reaches
+\SI{2268.8}{\newton}, even though the actuator delivers at most
+\SI{484.71}{\newton}. Once the force clips, the wheel and body move
+differently, changing the travel seen by the PID. Simply trimming the
+unlimited force trace would miss this effect.
+
+We compare the integral force at the end of the same 10 s window
 (Figure~\ref{fig:pid-simulink-saturation} and
 Table~\ref{tab:pid-simulink-saturation}).
 
@@ -457,7 +473,8 @@ spends 1.86\% of the window at its limit. RMS force is \SI{86.40}{\newton}
 and RMS travel is \SI{5.003}{\milli\metre}. The integral gain is so small
 that very little error accumulates.
 
-Back-calculation leaves these results unchanged to the digits shown. The
+With back-calculation, RMS force, RMS travel and the time spent at the
+limit agree to the digits shown. The
 final integral force stays below \SI{0.01}{\newton} with either
 $T_{aw}=\SI{0.05}{\second}$ or \SI{2}{\second}. The derivative term causes
 the clipping, so Equation~\eqref{eq:back-calculation} assigns almost none

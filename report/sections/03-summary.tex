@@ -23,10 +23,11 @@ we denote the filtered error by $q$ and the requested force by $u_r$.
  \dot I=K_i e+\bigl[(u-u_r)-(\operatorname{sat}(v)-v)\bigr]/T_{aw}.
 \]
 We limit the applied force $u$ to $\pm\SI{2000}{\newton}$. When the
-actuator saturates, back-calculation with $T_{aw}=\SI{50}{\milli\second}$
-corrects the integral term. It uses only the part of the excess $u-u_r$
-that the integral causes, because the derivative term $v$ can reach the
-limit on its own.
+actuator saturates, the proportional and filtered derivative terms $v$
+may already exceed the limit on their own. In Simulink we therefore
+apply the same limit to $v$ and to $v+I$. Back-calculation uses the
+difference between the two clipping errors to correct $I$ with
+$T_{aw}=\SI{50}{\milli\second}$ (Section~\ref{sec:pid-simulink}).
 
 The search stopped at 200 iterations without converging. The best feasible
 gains were $(K_p,K_i,K_d)=(1.00029,1.03393,2627.65)$ in SI units. The first
