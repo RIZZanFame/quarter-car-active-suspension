@@ -11,7 +11,7 @@ cd report
 latexmk -pdf main.tex
 ```
 
-This builds `main.pdf` with placeholders for the students. To prepare the private copy, run `cp -n metadata.example.tex metadata.tex` once, fill in the five records and rebuild. If your file already has three students, add the D and E commands from the example. Keep `metadata.tex` and the PDF with personal details out of Git. The repository is public.
+This builds `main.pdf` from the committed `metadata.tex`, so the title page lists all five students; the built PDF is committed at `report/main.pdf` (D25). To replace the list, edit `metadata.tex` and give each student a distinct field letter A–E: `\studentA`, `\studentAID`, `\studentAEmail`, then B, and so on. Reusing a letter overwrites the earlier student. `metadata.example.tex` holds the blank placeholders.
 
 The working target is 12–16 pages for chapters 1–6, plus appendices. P1 edits the report. The team still needs to confirm the length and template with the lecturer. See the [review record](../docs/REVIEW.md) and the [course requirements](../docs/REQUIREMENTS.md).
 

@@ -27,7 +27,8 @@ Closes #
 - [ ] If results/figures changed: produced by a script, fixed seeds, saved in the right folder
       (`results/` ignored, `report/figures/` / `report/tables/` committed).
 - [ ] Interface unchanged — or changed deliberately and announced to the affected people.
-- [ ] No personal data, student IDs, lecturer material, licence files or secrets.
+- [ ] No personal data or student IDs outside the approved title page (`report/metadata.tex`,
+      `report/main.pdf`); no lecturer material, licence files or secrets.
 - [ ] Docs updated if a decision or a number changed (`docs/DECISIONS.md`).
 
 ## How to check it

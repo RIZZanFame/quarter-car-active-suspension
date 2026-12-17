@@ -9,12 +9,10 @@
 %  Chapter 3 documents the filtered PID, the discrete LQR and the MPC
 %  (03c-mpc); the common comparison follows in Chapters 4--6.
 %
-%  PERSONAL DATA -- READ BEFORE COMMITTING
-%  The title page student list is read from metadata.tex, which is listed in
-%  .gitignore and must never be committed (DECISIONS.md D09 and D17: the
-%  repository is public and carries no names, student IDs or e-mail addresses).
-%  A fresh clone has no metadata.tex and falls back to the placeholders
-%  defined below. Do not commit a PDF built with the real metadata either.
+%  TITLE-PAGE DATA
+%  The title-page student list is read from metadata.tex; metadata.tex and
+%  the built report/main.pdf are committed (DECISIONS.md D25). If metadata.tex
+%  is missing, the build falls back to the placeholders defined below.
 % ---------------------------------------------------------------------------
 \documentclass[11pt,a4paper]{article}
 
@@ -69,7 +67,7 @@
 \newcommand{\courseTeacher}{}
 
 \IfFileExists{metadata.tex}{%
-  \input{metadata.tex}%                     local only, never committed
+  \input{metadata.tex}%                     committed student list (D25)
 }{%
   \renewcommand{\studentA}{\ph{Student A}}%
   \renewcommand{\studentB}{\ph{Student B}}%

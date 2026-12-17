@@ -162,7 +162,8 @@ Allowed scopes: `plant`, `roads`, `pid`, `lqr`, `mpc`, `testbench`, `metrics`, `
 `slides`, `docs`, `repo`, `params`.
 
 Never commit: `results/*.mat`, `*.slx.autosave`, `slprj/`, `*.asv`, MATLAB crash dumps, personal
-notes, lecturer e-mails, student IDs.
+notes, lecturer e-mails, or student IDs outside the approved title page in `report/metadata.tex`
+and `report/main.pdf` (D25).
 
 ### 3.3 Pull requests
 
@@ -245,10 +246,12 @@ for gate fixes — record that in `docs/DECISIONS.md`.
 
 This repository is public. That is fine for the code and the report, but:
 
-* **Never commit** personal data: real names beyond a GitHub handle, student IDs, e-mail addresses,
-  phone numbers, grades, private lecturer correspondence.
-* Use **Person 1 … Person 5** in issues, docs and the report draft; the name↔handle mapping in
-  [docs/TEAM.md](docs/TEAM.md) is optional and needs everyone's consent.
+* **Never commit** personal data beyond the five approved title-page student records in
+  `report/metadata.tex` and `report/main.pdf` (D25): no other names, student IDs, e-mail addresses,
+  phone numbers, grades or private lecturer correspondence.
+* Use **Person 1 … Person 5** in issues and planning docs; the report title page uses the approved
+  student list. The name↔handle mapping in [docs/TEAM.md](docs/TEAM.md) is optional and needs
+  everyone's consent.
 * Do not paste the lecturer's private material (unpublished handouts, other groups' work) into the
   repository.
 * No API keys, tokens, MATLAB license files (`license.lic`) or `*.slxc` caches.

@@ -17,7 +17,7 @@ MPC uses the same measurements and weights as LQR. It can account for the tyre l
 
 The choice of weights matters just as much. In a [separate test](report/tables/mpc_cost_sensitivity.csv) we gave LQR more freedom to use the available travel. On the same 50 mm bump it used 46.1 mm and brought RMS acceleration down to 0.227 m/s². That result is worth checking on other roads before choosing a controller.
 
-[Full results](report/tables/comparison.csv) · [Test conditions](docs/guides/comparison.md) · [Report](report/README.md) · [Slides](slides/main.pdf) · [Open decisions](docs/REVIEW.md)
+[Full results](report/tables/comparison.csv) · [Test conditions](docs/guides/comparison.md) · [Report PDF](report/main.pdf) · [Report build notes](report/README.md) · [Slides](slides/main.pdf) · [Open decisions](docs/REVIEW.md)
 
 ## Reproduce the comparison
 
