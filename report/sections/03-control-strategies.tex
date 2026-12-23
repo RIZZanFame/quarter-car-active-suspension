@@ -4,33 +4,37 @@
 \subsection{Feedback structure, invariant zeros and road-disturbance response}
 \label{sec:pid-application}
 
-The PID strategy uses suspension travel $y(t) = z_s(t) - z_u(t) = x_1(t)$ as its
-only measured feedback signal. For regulation about static equilibrium, the
-reference deflection is zero and the tracking error is
+The PID measures only one signal, the suspension travel
+$y(t) = z_s(t) - z_u(t) = x_1(t)$. We want the suspension to stay at its
+static equilibrium, so the reference travel is zero and the tracking error is
 \begin{equation}
   e(t) = r(t) - y(t) = -x_1(t) = -(z_s - z_u), \qquad r(t) = 0.
   \label{eq:pid-error}
 \end{equation}
-The controller computes a requested actuator force $u_r(t)$, which is clipped by
-the physical actuator saturation limit $\pm F_{\max}$ to yield the applied force
-$u(t) \equiv F_a(t)$, as illustrated in Figure~\ref{fig:quarter-car-feedback}.
+From this error the controller computes the requested force $u_r(t)$. The
+actuator cannot give more than $\pm F_{\max}$, so the requested force is clipped
+at this limit, and what remains is the applied force $u(t) \equiv F_a(t)$.
+Figure~\ref{fig:quarter-car-feedback} shows the full loop.
 With the sign convention of Equations~\eqref{eq:eom-sprung}--\eqref{eq:eom-unsprung},
-the proportional, integral and derivative gains carry units of
+the units of the proportional, integral and derivative gains are
 \si{\newton\per\metre}, \si{\newton\per\metre\per\second} and
-\si{\newton\second\per\metre}, respectively \citep{ctmspid}. Substituting an
-unsaturated proportional--derivative control law
-$u = -K_p(z_s - z_u) - K_d(\dot z_s - \dot z_u)$ into the sprung-mass equation
-\eqref{eq:eom-sprung} yields
+\si{\newton\second\per\metre}, respectively \citep{ctmspid}.
+
+To understand what the gains do, we can take a simple proportional--derivative
+law without saturation,
+$u = -K_p(z_s - z_u) - K_d(\dot z_s - \dot z_u)$, and put it into the
+sprung-mass equation \eqref{eq:eom-sprung}. The result is
 \begin{equation}
   m_s\ddot z_s + (b_s + K_d)(\dot z_s - \dot z_u) + (k_s + K_p)(z_s - z_u) = 0.
   \label{eq:virtual-passive}
 \end{equation}
-We can read Equation~\eqref{eq:virtual-passive} as a mechanical change.
-Increasing $K_p$ is equivalent to fitting a stiffer spring. Increasing
-$K_d$ adds damping between the wheel and the body. If both move upwards
-at the same velocity, the derivative term contributes no force, however
-fast the body is moving. This is the limitation of measuring relative
-motion alone.
+We can read Equation~\eqref{eq:virtual-passive} as a mechanical change. If we
+increase $K_p$, it is like using a stiffer spring. If we increase $K_d$, it is
+like adding a stronger damper between the wheel and the body. On the other
+hand, if the wheel and the body both move upwards at the same velocity, the
+derivative term gives no force, even if the body is moving really fast. This
+is the limit of the PID: it measures only the relative motion, so it can react
+only to the relative motion.
 
 \begin{figure}[H]
   \centering
@@ -84,58 +88,63 @@ motion alone.
   \label{fig:quarter-car-feedback}
 \end{figure}
 
-With both $v$ and $u_r$ within the force limit, substituting
-$U(s) = C(s)[R(s) - Y(s)]$ into Equation~\eqref{eq:superposition} yields
+When both $v$ and $u_r$ are within the force limit, the loop is linear. In this
+case we can put $U(s) = C(s)[R(s) - Y(s)]$ into
+Equation~\eqref{eq:superposition}, and we get
 \begin{equation}
   \left[1 + G_1(s)C(s)\right]Y(s)
   = G_1(s)C(s)R(s) + G_2(s)Z_r(s).
   \label{eq:closed-loop}
 \end{equation}
-With $R(s) = 0$, the closed-loop road-to-travel disturbance sensitivity is
+The reference is zero, so $R(s) = 0$, and the closed-loop response from the
+road to the travel is
 \begin{equation}
   T_{c1}(s) = \frac{Y(s)}{Z_r(s)}
   = \frac{G_2(s)}{1 + G_1(s)C(s)}.
   \label{eq:Tc1}
 \end{equation}
-Evaluating Equation~\eqref{eq:Tc1} at the purely imaginary transmission zeros of
-$G_1(s)$ from Equation~\eqref{eq:transmission-zeros},
+Now we can look at one special frequency. From
+Equation~\eqref{eq:transmission-zeros}, $G_1(s)$ has two purely imaginary
+transmission zeros at
 $\omega_z = \sqrt{k_t/(m_s + m_u)} = \SI{23.570}{\radian\per\second}$
-($f_z = \SI{3.751}{\hertz}$), gives $G_1(j\omega_z) = 0$ and therefore
+($f_z = \SI{3.751}{\hertz}$). At this frequency $G_1(j\omega_z) = 0$, so
+Equation~\eqref{eq:Tc1} becomes
 \begin{equation}
   T_{c1}(j\omega_z) = G_2(j\omega_z) \qquad \forall\, C(j\omega_z)\text{ finite.}
   \label{eq:invariant-point}
 \end{equation}
-At \SI{3.75}{\hertz} the actuator cannot change the relative displacement
-of the two masses. The road can still move them relative to each other.
-Even if we increase the PID gains, the road-to-travel response at this
-frequency stays equal to the passive response. The acceleration can
-change because the force still acts on the body.
+This means that at \SI{3.75}{\hertz} the actuator cannot change the travel
+between the two masses, while the road can still change it. We can increase the
+PID gains as much as we want, but at this frequency the travel response to the
+road stays equal to the passive one. The body acceleration is different: it can
+change, because the force still acts on the body.
 
-This matters for the bump we chose. One cycle of the raised cosine takes
-\SI{0.25}{\second}, corresponding to \SI{4}{\hertz}, close to the zero.
-A single bump contains a range of frequencies, so we check the full
-response in Figure~\ref{fig:pid-frequency}.
+This is important for the bump we chose. One cycle of the raised cosine takes
+\SI{0.25}{\second}, which corresponds to \SI{4}{\hertz}, so it is really close
+to the zero. However, a single bump contains many frequencies and not only one,
+so we check the full response in Figure~\ref{fig:pid-frequency}.
 
 \subsection{Implementable filtered PID and anti-windup}
 \label{sec:pid-transfer-function}
 
-An ideal derivative amplifies high-frequency sensor noise. We therefore
-filter the derivative term \citep{astrom2006}. While both requests stay
-within the limit, the controller has the transfer function
+An ideal derivative amplifies the high-frequency noise of the sensor, so we
+cannot use it directly and we have to filter it \citep{astrom2006}. When both
+$v$ and $u_r$ are within the force limit, the transfer function of the
+controller is
 \begin{equation}
   C(s) = \frac{U_r(s)}{E(s)}
   = K_p + \frac{K_i}{s} + \frac{K_d s}{T_f s + 1}.
   \label{eq:filtered-pid}
 \end{equation}
-We set $T_f=\SI{0.01}{\second}$. The filter corner is
+We use $T_f=\SI{0.01}{\second}$, so the filter corner is at
 $f_f=1/(2\pi T_f)=\SI{15.92}{\hertz}$, or \SI{100}{\radian\per\second}.
-This limits the high-frequency gain to $K_d/T_f$. At the wheel mode
-of \SI{11.50}{\hertz}, the filter already costs about \SI{36}{\degree}
-of phase relative to an ideal derivative.
+With this filter the high-frequency gain of the derivative term cannot go above
+$K_d/T_f$. The filter also has a cost. For example, at the wheel mode of
+\SI{11.50}{\hertz} we already lose about \SI{36}{\degree} of phase compared
+with an ideal derivative.
 
-We use the same filtered error $q(t)$ and integral force $I(t)$ in
-MATLAB and Simulink.
-
+MATLAB and Simulink use the same two controller states, the filtered error
+$q(t)$ and the integral force $I(t)$. The equations are
 \begin{align}
   \dot q &= \frac{e - q}{T_f}, \\
   v &= K_p e + \frac{K_d}{T_f}(e - q), \qquad u_r = v + I, \\
@@ -144,75 +153,87 @@ MATLAB and Simulink.
   \dot I &= K_i e + \frac{(u - u_r) - (\operatorname{sat}(v) - v)}{T_{aw}}.
   \label{eq:back-calculation}
 \end{align}
-When both $v$ and $u_r$ lie within the force limit, the correction $c_{aw}$
-in Figure~\ref{fig:quarter-car-feedback} is zero and $\dot I=K_i e$.
-The usual back-calculation feeds the
-whole difference $u-u_r$ into the integrator \citep{astrom2006}. Our
-controller is almost a filtered damper, so the derivative term alone can
-exceed the limit. The usual rule would then load the integrator with an
-error it did not cause, and the slow integral pole would keep that offset
-for hours. We therefore subtract $\operatorname{sat}(v)-v$, the excess that
-the proportional and derivative terms would cause without the integral.
+When both $v$ and $u_r$ are within the force limit, the correction $c_{aw}$
+in Figure~\ref{fig:quarter-car-feedback} is zero and we have only
+$\dot I=K_i e$.
 
-Consider two ways of asking for \SI{2100}{\newton} from a
-\SI{2000}{\newton} actuator. If $v=\SI{2100}{\newton}$ and $I=0$,
-both differences in Equation~\eqref{eq:back-calculation} are
-\SI{-100}{\newton}. They cancel. If instead $v=\SI{1900}{\newton}$
-and $I=\SI{200}{\newton}$, only the full request exceeds the limit.
-With $T_{aw}=\SI{0.05}{\second}$, the correction is then
-$-100/0.05=\SI{-2000}{\newton\per\second}$. The actuator delivers
-the same force in both cases, but only in the second do we need to
-reduce the integral force.
+The usual back-calculation sends the whole difference $u-u_r$ to the
+integrator \citep{astrom2006}. For our controller this is a problem. Our PID is
+almost a filtered damper, so the derivative term alone can go above the limit.
+With the usual rule, the integrator would be corrected for an error that it did
+not cause, and because the integral pole is very slow, this wrong offset
+would stay there for hours. For this reason we subtract
+$\operatorname{sat}(v)-v$, which is the part of the clipping that the
+proportional and derivative terms would cause also without the integral.
+
+For example, we can ask for \SI{2100}{\newton} from a \SI{2000}{\newton}
+actuator in two different ways. In the first case $v=\SI{2100}{\newton}$ and
+$I=0$. Both differences in Equation~\eqref{eq:back-calculation} are
+\SI{-100}{\newton}, so they cancel and the integral force is not corrected. In
+the second case $v=\SI{1900}{\newton}$ and $I=\SI{200}{\newton}$, so only the
+full request is above the limit. With $T_{aw}=\SI{0.05}{\second}$, the
+correction is $-100/0.05=\SI{-2000}{\newton\per\second}$. The actuator gives the
+same force in both cases, but only in the second case the integral force is part
+of the problem, so only in the second case we reduce it.
 
 \subsection{Numerical tuning method}
 \label{sec:pid-tuning}
 
-The function \path{matlab/controllers/pid_design.m} tunes the gains using a
-local \texttt{fminsearch} over $\log[K_p,K_i,K_d]$, subject to positive gain
-bounds $[1,\,1,\,0.1] \le [K_p,\,K_i,\,K_d] \le [\num{2e5},\,\num{2e5},\,\num{1e4}]$
-and fixed $T_f = \SI{0.01}{\second}$. For each candidate, the unsaturated
-sixth-order closed loop is assembled from the four plant states plus $I$ and
-$q$; unstable candidates ($\max \operatorname{Re}(\lambda_i) \ge -10^{-8}$) are
-rejected, and stable candidates are propagated over the nominal bump using a
-matrix exponential.
+We tune the gains with the function \path{matlab/controllers/pid_design.m}. It
+uses \texttt{fminsearch}, which is a local search, over $\log[K_p,K_i,K_d]$. The
+gains must be positive and stay inside the bounds
+$[1,\,1,\,0.1] \le [K_p,\,K_i,\,K_d] \le [\num{2e5},\,\num{2e5},\,\num{1e4}]$,
+while the filter time is fixed at $T_f = \SI{0.01}{\second}$.
 
-We score each candidate by averaging the squared, normalised signals over
-the run and adding a penalty for constraint violations.
+For each set of gains we do the same steps. First we build the closed loop
+without saturation. It has six states: the four states of the plant, plus $I$
+and $q$. Then we check the poles, and if the loop is unstable
+($\max \operatorname{Re}(\lambda_i) \ge -10^{-8}$) we reject the gains. If the
+loop is stable, we simulate it over the nominal bump with a matrix exponential.
+
+In the end each set of gains gets a score. We divide each signal by its scale,
+we take the average of its square over the run, and we add a penalty if a
+constraint is violated.
 \begin{equation}
   J = \sum_{j=1}^{4} w_j \left[\frac{1}{T}\int_0^T
   \left(\frac{v_j(t)}{v_{j,\mathrm{scale}}}\right)^2\,dt\right]
   + J_{\mathrm{constraint}}.
   \label{eq:pid-objective}
 \end{equation}
-The four evaluated signals are suspension travel, body acceleration, dynamic
-tyre load and actuator force, normalised by \SI{0.005}{\metre},
-\SI{1}{\metre\per\second\squared}, $0.15(m_s+m_u)g$ and $F_{\max}$, with weights
-$w = [0.65,\,0.20,\,0.05,\,0.10]$. These are the group's shared weights
-(\texttt{params.m}, \texttt{p.cost}): the LQR and the MPC minimise the same
-objective written as $Q$, $R$, $N$, so the three controllers are compared on
-one cost. The penalty $J_{\mathrm{constraint}}$ guards
-against travel exceeding $\pm\SI{0.08}{\metre}$, force exceeding
-$\pm\SI{2000}{\newton}$ and non-positive total tyre load. Suspension travel
-carries the largest weight ($0.65$), and Equation~\eqref{eq:virtual-passive}
-constrains positive-gain travel feedback to stiffen or damp relative motion
-only; the local search does not establish global optimality across unrestricted
-controller structures.
+The four signals are suspension travel, body acceleration, dynamic tyre load and
+actuator force. Their scales are \SI{0.005}{\metre},
+\SI{1}{\metre\per\second\squared}, $0.15(m_s+m_u)g$ and $F_{\max}$, and their
+weights are $w = [0.65,\,0.20,\,0.05,\,0.10]$. These are the shared weights of
+the group (\texttt{params.m}, \texttt{p.cost}). The LQR and the MPC minimise the
+same objective, written as $Q$, $R$, $N$, so we compare the three controllers on
+the same cost. The penalty $J_{\mathrm{constraint}}$ is used when the travel
+goes above $\pm\SI{0.08}{\metre}$, when the force goes above
+$\pm\SI{2000}{\newton}$, or when the total tyre load is not positive.
+
+This method has two limits. The first one is the controller itself. The travel
+has the largest weight ($0.65$), but from Equation~\eqref{eq:virtual-passive} we
+know that a travel feedback with positive gains can only make the relative motion
+stiffer or more damped. The second one is the search. It is a local search, so it
+does not prove that these gains are the best possible, and it says nothing about
+controllers with a different structure.
 
 \subsection{Selected gains, loop sensitivity and linear stability}
 \label{sec:pid-design-results}
 
-We stopped after 200 iterations. The search had yet to converge, so
-Table~\ref{tab:pid-gains} gives the best feasible candidate we found.
-The gains $K_p$ and $K_i$ are close to their lower bounds of 1.
-The derivative gain of \SI{2627.65}{\newton\second\per\metre} is about
-131\% of the mechanical damping coefficient. At frequencies well below
-the filter corner it adds more relative damping than the original damper.
+We stopped the search after 200 iterations. It did not converge yet, so
+Table~\ref{tab:pid-gains} gives the best feasible gains that we found, and not a
+proven optimum. The gains $K_p$ and $K_i$ are close to their lower bound of 1, so
+they do almost nothing. The derivative gain is the important one. Its value of
+\SI{2627.65}{\newton\second\per\metre} is about 131\% of the mechanical damping
+coefficient, so at frequencies well below the filter corner the PID adds more
+relative damping than the original damper.
 
-With the earlier weights $[0.20,0.60,0.10,0.10]$, the search favoured
-gains near their lower bounds and the response was close to passive.
-The body mode already has a damping ratio of 0.32. Increasing the
-relative damping makes sense for reducing travel, but the same change
-can increase the force transmitted to the body.
+The weights are very important for this result. With the earlier weights
+$[0.20,0.60,0.10,0.10]$, the search preferred gains near their lower bounds and
+the response was close to the passive one. The body mode already has a damping
+ratio of 0.32 without control. If we want less travel, it makes sense to add
+more relative damping, but the same damping can also send more force to the
+body.
 
 \begin{table}[H]
   \centering
@@ -231,36 +252,42 @@ can increase the force transmitted to the body.
   \end{tabular}
 \end{table}
 
-Table~\ref{tab:pid-poles} groups the six unsaturated closed-loop eigenvalues by
-their physical interpretation. All real parts are strictly negative: relative
-derivative action raises body-mode damping from $\zeta = \num{0.319}$ to
-$\num{0.838}$ and wheel-hop damping from $\zeta = \num{0.281}$ to
-$\num{0.468}$. However, the small integral gain places a real pole at
-$\lambda_I \approx \SI{-5.2e-5}{\per\second}$ ($\tau_I \approx \SI{19000}{\second}$),
-meaning integral offsets decay negligible amounts over a \SI{10}{\second} test.
+Table~\ref{tab:pid-poles} shows the six closed-loop poles without saturation,
+grouped by their physical meaning. All the real parts are negative, so the linear
+loop is stable. The derivative action increases the damping of both modes: the
+body mode goes from $\zeta = \num{0.319}$ to $\num{0.838}$, and the wheel mode
+goes from $\zeta = \num{0.281}$ to $\num{0.468}$. On the other hand, the integral
+gain is very small, so there is a very slow real pole at
+$\lambda_I \approx \SI{-5.2e-5}{\per\second}$ ($\tau_I \approx \SI{19000}{\second}$).
+This means that during a test of \SI{10}{\second} an offset in the integral force
+stays almost the same.
 
-Figure~\ref{fig:pid-nyquist} shows the return ratio $L(s)=G_1(s)C(s)$
-around the suspension-travel feedback loop in \texttt{quarter\_car.slx}.
-The road velocity is zero and the actuator follows the requested force
-(\texttt{ctrlMode}~1). The characteristic equation is $1+L(s)=0$.
-At low frequency the force-to-travel compliance tends to $1/k_s$, so the
-integrator gives $L(j\omega)\simeq K_i/(j\omega k_s)$. This accounts for the
-nearly vertical branches in the left panel and places a first unity-gain crossing
-at approximately \SI{5.2e-5}{\radian\per\second}, with a phase margin of
-\SI{90.0}{\degree}. The margin scan includes this crossing.
+Figure~\ref{fig:pid-nyquist} shows the return ratio $L(s)=G_1(s)C(s)$ of the
+suspension-travel feedback loop in \texttt{quarter\_car.slx}. Here the road
+velocity is zero and the actuator gives exactly the requested force
+(\texttt{ctrlMode}~1). The characteristic equation is $1+L(s)=0$, so the critical
+point is $-1$.
 
-The mechanical response crosses the unit circle four more times, near
-\SIlist{5.18;8.72;64.94;78.91}{\radian\per\second}. The smallest phase
-margin in this band is \SI{127.6}{\degree}, at the last crossing.
-The force-to-travel transmission
-zero at \SI{3.751}{\hertz} brings the locus back to the origin between the modes.
-The dotted segment in the left panel measures the shortest distance to the
-critical point, $\min_\omega |1+L(j\omega)|=\num{0.8745}$ at
-\SI{24.8}{\hertz}. Its reciprocal gives the peak sensitivity
-$M_s=\num{1.144}$ (\SI{1.16}{\decibel}). This bounds the amplification of
-a disturbance added at the travel output in the nominal linear loop.
-Section~\ref{sec:pid-simulink-study} examines actuator clipping and
-anti-windup recovery in the nonlinear model.
+We can start from the low frequencies. Here the travel caused by a unit force
+tends to $1/k_s$, so the integrator gives $L(j\omega)\simeq K_i/(j\omega k_s)$.
+This is the reason for the almost vertical branches in the left panel. It also
+gives the first unity-gain crossing, at approximately
+\SI{5.2e-5}{\radian\per\second}, with a phase margin of \SI{90.0}{\degree}. The
+margin scan includes this crossing.
+
+At higher frequencies the mechanical response crosses the unit circle four more
+times, near \SIlist{5.18;8.72;64.94;78.91}{\radian\per\second}. In this band the
+smallest phase margin is \SI{127.6}{\degree}, at the last crossing. Between the
+two modes the curve goes back to the origin, because of the same transmission
+zero at \SI{3.751}{\hertz} that we found before.
+
+The dotted segment in the left panel is the shortest distance from the critical
+point, $\min_\omega |1+L(j\omega)|=\num{0.8745}$ at \SI{24.8}{\hertz}. If we take
+its reciprocal, we get the peak sensitivity $M_s=\num{1.144}$
+(\SI{1.16}{\decibel}). So, in the nominal linear loop, a disturbance added at the
+travel output is never amplified more than this value. All of this is valid only
+without saturation. Section~\ref{sec:pid-simulink-study} shows what happens in
+the nonlinear model, when the actuator clips and the anti-windup has to work.
 
 \begin{figure}[H]
   \centering

@@ -13,34 +13,39 @@ of \SI{1}{\metre\per\second\squared} contributes 0.2. We are asking the
 controller to reduce travel long before it runs out of space.
 
 \subsection{Filtered PID on travel}
-We measure $x_1$ and set the reference travel to zero. The error is
-$e=-x_1$. With a derivative filter time $T_f=\SI{10}{\milli\second}$,
-we denote the filtered error by $q$ and the requested force by $u_r$.
+We measure only the suspension travel $x_1$, and we want it to stay at zero,
+so the error is $e=-x_1$. The derivative term needs a filter, and we use a
+filter time $T_f=\SI{10}{\milli\second}$. We call $q$ the filtered error and
+$u_r$ the force requested by the controller.
 \[
  u_r=v+I,\quad v=K_p e+K_d(e-q)/T_f,\quad T_f\dot q=e-q,
 \]
 \[
  \dot I=K_i e+\bigl[(u-u_r)-(\operatorname{sat}(v)-v)\bigr]/T_{aw}.
 \]
-We limit the applied force $u$ to $\pm\SI{2000}{\newton}$. When the
-actuator saturates, the proportional and filtered derivative terms $v$
-may already exceed the limit on their own. In Simulink we therefore
-apply the same limit to $v$ and to $v+I$. Back-calculation uses the
-difference between the two clipping errors to correct $I$ with
+The actuator has a limit, so the applied force $u$ always stays within
+$\pm\SI{2000}{\newton}$. The proportional and filtered derivative terms
+together give $v$, and sometimes $v$ alone is already above the limit. For
+this reason, in Simulink we apply the same limit two times, one time to $v$
+and one time to $v+I$. The back-calculation uses the difference between
+these two clipping errors to correct $I$, with
 $T_{aw}=\SI{50}{\milli\second}$ (Section~\ref{sec:pid-simulink}).
 
-The search stopped at 200 iterations without converging. The best feasible
-gains were $(K_p,K_i,K_d)=(1.00029,1.03393,2627.65)$ in SI units. The first
-two are close to their lower bounds. In practice the controller mainly
-opposes the relative velocity of the wheel and body. That helps explain why
-the suspension settles quickly but transmits a larger acceleration peak.
+The search stopped at 200 iterations and it did not converge, so we use the
+best feasible gains that it found. These gains are
+$(K_p,K_i,K_d)=(1.00029,1.03393,2627.65)$ in SI units. The first two are
+close to their lower bounds, so in practice the controller works mainly with
+the derivative term, and it opposes the relative velocity between the wheel
+and the body. This helps to explain why the suspension settles quickly, while
+the body gets a larger acceleration peak.
 
-All six linear poles lie in the left half-plane. The minimum phase margin
-is $90.0^\circ$ and the scan found no finite gain margin. The first $-3$ dB
-crossing of $L/(1+L)$ occurs at only \SI{5.17e-5}{\radian\per\second}.
-This describes slow integral tracking of a reference. To judge how the
-body responds to bumps we examine the road input separately
-(Appendix~\ref{sec:pid}).
+All six linear poles are in the left half-plane, so the linear loop is
+stable. The minimum phase margin is $90.0^\circ$ and the scan found no finite
+gain margin. The first $-3$ dB crossing of $L/(1+L)$ is at only
+\SI{5.17e-5}{\radian\per\second}. This value is very low, but it only tells
+us that the integral term follows a reference slowly. It does not tell us how
+the body responds to a bump. To understand that, we have to look at the road
+input, and we do it separately in Appendix~\ref{sec:pid}.
 
 \input{sections/03b-lqr}
 \subsection{Predictive control with explicit limits}
