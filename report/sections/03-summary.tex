@@ -18,6 +18,7 @@ of a constrained optimisation problem over a finite prediction horizon.
 
 \subsection{Proportional--Integral--Derivative (PID) control}
 \label{sec:pid-design-overview}
+\noindent\textcolor{red}{\textit{Draft note for the PID author.}}\quad
 We measure only the suspension travel $x_1$, and we want it to stay at zero,
 so the error is $e=-x_1$. The derivative term needs a filter, and we use a
 filter time $T_f=\SI{10}{\milli\second}$. We call $q$ the filtered error and
@@ -34,7 +35,7 @@ together give $v$, and sometimes $v$ alone is already above the limit. For
 this reason, in Simulink we apply the same limit two times, one time to $v$
 and one time to $v+I$. The back-calculation uses the difference between
 these two clipping errors to correct $I$, with
-$T_{aw}=\SI{50}{\milli\second}$ (Appendix~\ref{sec:pid-simulink}).
+$T_{aw}=\SI{50}{\milli\second}$ (Section~\ref{sec:pid-simulink}).
 
 The search stopped at 200 iterations and it did not converge, so we use the
 best feasible gains that it found. These gains are
@@ -55,6 +56,7 @@ input, and we do it separately in Appendix~\ref{sec:pid}.
 \input{sections/03b-lqr}
 \subsection{Model Predictive Control (MPC)}
 \label{sec:mpc-design-overview}
+\noindent\textcolor{red}{\textit{Draft note for the MPC author.}}\quad
 If LQR asks for \SI{2494}{\newton}, clipping discards the last
 \SI{494}{\newton} after the controller has chosen the force. MPC accounts
 for the \SI{2000}{\newton} limit while making that choice. Every

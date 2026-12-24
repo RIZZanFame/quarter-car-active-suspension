@@ -1,10 +1,14 @@
 # Report revision record — 24 December 2026
 
-The report was revised from the 35-page December draft to the 46-page rewrite supplied
-by the report author and then edited into its final 46-page form. The source is
-[`report/main.tex`](../report/main.tex) with the sections in
-[`report/sections/`](../report/sections). This file replaces the earlier page-division
-plan; that plan remains in the git history.
+The report in [`report/`](../report) is the 46-page version supplied by the report
+author on 24 December 2026 and is committed unchanged. `main.tex`, the files in
+`sections/`, `metadata.tex` and `main.pdf` match the supplied files; the PDF SHA-256 is
+`7749d9c86c40dbee37285a5e54bd17e95a1da283fd014ce6d6a5f2f30d209e6b`.
+
+An earlier editorial cleanup (removing the author's draft notes, completing the
+abstract, removing the teacher row, reducing the contents depth) was reverted at the
+author's request. The red draft notes in the source are part of the supplied version.
+Do not edit the report text without the author's agreement.
 
 ## Revised structure
 
@@ -20,35 +24,21 @@ plan; that plan remains in the git history.
 | Appendix C — Code and reproduction | `sections/05-code.tex` | Reproduction commands and plant locus |
 | References | `main.tex` | Rajamani and the course references |
 
-The old 35-page version had six sections plus appendices. The rewrite groups the three
-controllers into Section 3 and keeps the long PID and MPC studies in Appendices A and B.
-
-## Changes made in this pass
-
-- Adopted the rewritten sections and rebuilt `report/main.pdf` (46 pages).
-- Removed every author note and red draft markup from the source and PDF.
-- Completed the abstract (replaced the draft note) and added six keywords.
-- Added the missing report guide for Appendices A–C to Section 1.
-- Added lead-in paragraphs to Sections 4.2–4.5, labelled the mixed-course figure and
-  the frequency-response figure, and added the travel/contact summary in Section 4.5.4.
-- Removed the unused, empty `Teacher` row and its `\courseTeacher` definition.
-- Set the title-page date to 24 December 2026. Keep the original three-level table of
-  contents, including all subsubsections.
-- Corrected the appendix cross-reference in Section 3.1 and the Section 4 pointer in
-  Appendix C.
-- No simulation table or figure was regenerated; the numbers and generated evidence are
-  unchanged.
+The previous 35-page edition had six sections plus appendices. This version groups
+the three controllers into Section 3 and keeps the long PID and MPC studies in
+Appendices A and B.
 
 ## Checks
 
-- `cd report && latexmk -pdf main.tex` builds without warnings or undefined references.
+- `cd report && latexmk -pdf main.tex` builds 46 pages.
+- The table of contents has 76 entries and its page numbers match the supplied
+  `main.pdf`.
 - `python3 tests/check_exports.py` passes for all 24 CSV tables and the generated
   comparison rows.
-- A spot-check of the revised prose against `comparison.csv`, `frequency.csv`,
-  `tuning_sweep.csv`, `mpc_cost_sensitivity.csv` and `params.m` found no changed numbers.
+- No simulation table or figure was regenerated.
 
 ## Section ownership
 
-The revision follows the contribution record: P1 edited the report and the model
+The report follows the contribution record: P1 edited the report and the model
 sections; P2 the LQR material; P3 the MPC material and Appendix B; P4 the PID material
 and Appendix A; P5 the comparison, robustness and reproduction material.

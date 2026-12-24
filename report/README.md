@@ -2,7 +2,7 @@
 
 Start with the comparison in Section 4. On the same 50 mm bump, LQR uses 31.5 mm of suspension travel with our shared weights and 46.1 mm with the alternative weights in Appendix B. The second setting gives a much smoother ride. Before comparing controllers, check which of those two objectives the figures refer to.
 
-The report was revised on 24 December 2026 and is [main.pdf](main.pdf) (46 PDF pages). The previous page-division plan is kept in [`docs/REPORT_REVISION.md`](../docs/REPORT_REVISION.md); its revision has been completed.
+The report is the 46-page version supplied by the report author on 24 December 2026, committed unchanged; see the [revision record](../docs/REPORT_REVISION.md). The file is [main.pdf](main.pdf).
 
 ## Build the report
 
@@ -21,7 +21,7 @@ The report is 46 PDF pages: title page, contents, Sections 1â€“5, Appendices Aâ€
 
 | Part | Source | Content |
 |---|---|---|
-| 1 Introduction and project objectives | [01-objective.tex](sections/01-objective.tex) | Research question, four objectives and report guide |
+| 1 Introduction and project objectives | [01-objective.tex](sections/01-objective.tex) | Research question, four objectives and report organisation |
 | 2 Quarter-car dynamics and numerical simulation methodology | [02-modelling.tex](sections/02-modelling.tex) | Reduction from the full car, equations, state space, parameters, road inputs, numerical settings and model checks |
 | 3 Control strategies and theoretical formulation | [03-summary.tex](sections/03-summary.tex), [03b-lqr.tex](sections/03b-lqr.tex) | Filtered PID, discrete LQR and constrained MPC defined on the common cost |
 | 4 Comparative performance and robustness | [04-comparison.tex](sections/04-comparison.tex) | Test matrix, indices, time and frequency results, tuning, mass and speed sensitivity, saturation and limits |

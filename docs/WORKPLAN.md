@@ -10,10 +10,11 @@
 > – Work Plan`, 3 December 2026, shared in the group chat): dates, gates, roles and tasks.
 >
 > **Status — 24 December 2026.** The shared model, controllers, comparison and report are
-> complete. The report was revised to its 46-page final form ([revision record](REPORT_REVISION.md)),
-> and the suspension CAD animation was added under [`matlab/cad/`](../matlab/cad/README.md). The
-> plan below is retained as the execution record; where its page target or section numbers differ
-> from the report, the report and its [README](../report/README.md) are current.
+> complete. The repository carries the supplied 46-page report version
+> ([revision record](REPORT_REVISION.md)), and the suspension CAD animation was added
+> under [`matlab/cad/`](../matlab/cad/README.md). The plan below is retained as the
+> execution record; where its page target or section numbers differ from the report,
+> the report and its [README](../report/README.md) are current.
 
 | | |
 |---|---|

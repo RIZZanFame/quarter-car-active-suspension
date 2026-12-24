@@ -2,10 +2,12 @@
 
 ## 24 December 2026 — report revision and CAD integration
 
-The 46-page report rewrite was merged and edited into its final 46-page form; see the
-[revision record](REPORT_REVISION.md). `cd report && latexmk -pdf main.tex` builds
-without warnings, and `python3 tests/check_exports.py` still passes for all 24 CSV
-tables and the generated comparison rows.
+The 46-page report supplied by the report author on 24 December 2026 is committed
+unchanged; see the [revision record](REPORT_REVISION.md). `report/main.pdf` is
+byte-identical to the supplied file (SHA-256 `7749d9c8…`). An earlier editorial cleanup
+was reverted at the author's request. `cd report && latexmk -pdf main.tex` builds the
+46-page source, and `python3 tests/check_exports.py` still passes for all 24 CSV tables
+and the generated comparison rows.
 
 The suspension CAD package was added under [`matlab/cad/`](../matlab/cad/README.md).
 It does not change any simulation result. In MATLAB R2026b Update 1 the CAD
