@@ -1,18 +1,23 @@
-\section{Controller design}
+\section{Control strategies and theoretical formulation}
 \label{sec:control-strategies}
-Before choosing the controller we have to decide how much each quantity
-matters. We divide travel, body acceleration, tyre-load variation and force
-by \SI{5}{\milli\metre}, \SI{1}{\metre\per\second\squared}, 15\% of static
-load and \SI{2000}{\newton}, respectively. We square the resulting ratios
-and give them weights of $[0.65,0.20,0.05,0.10]$.
 
-The difference between the \SI{5}{\milli\metre} scale and the
-\SI{80}{\milli\metre} limit is important. At just \SI{10}{\milli\metre},
-travel already contributes $0.65\times 2^2=2.6$ to the cost. An acceleration
-of \SI{1}{\metre\per\second\squared} contributes 0.2. We are asking the
-controller to reduce travel long before it runs out of space.
+This section presents the theoretical foundations and operating principles
+of the three control strategies adopted for the active suspension system.
+For each controller, the mathematical formulation, feedback architecture
+and control law are introduced, together with the corresponding design
+parameters and approach to actuator constraints.
 
-\subsection{Filtered PID on travel}
+Section~\ref{sec:pid-design-overview} introduces
+Proportional--Integral--Derivative (PID) control, including derivative
+filtering and anti-windup mechanisms. Section~\ref{sec:lqr} presents the
+Linear Quadratic Regulator (LQR), based on optimal full-state feedback
+and the minimisation of a quadratic cost function. Finally,
+Section~\ref{sec:mpc-design-overview} introduces Model Predictive Control
+(MPC), which determines the control action through the online solution
+of a constrained optimisation problem over a finite prediction horizon.
+
+\subsection{Proportional--Integral--Derivative (PID) control}
+\label{sec:pid-design-overview}
 We measure only the suspension travel $x_1$, and we want it to stay at zero,
 so the error is $e=-x_1$. The derivative term needs a filter, and we use a
 filter time $T_f=\SI{10}{\milli\second}$. We call $q$ the filtered error and
@@ -29,7 +34,7 @@ together give $v$, and sometimes $v$ alone is already above the limit. For
 this reason, in Simulink we apply the same limit two times, one time to $v$
 and one time to $v+I$. The back-calculation uses the difference between
 these two clipping errors to correct $I$, with
-$T_{aw}=\SI{50}{\milli\second}$ (Section~\ref{sec:pid-simulink}).
+$T_{aw}=\SI{50}{\milli\second}$ (Appendix~\ref{sec:pid-simulink}).
 
 The search stopped at 200 iterations and it did not converge, so we use the
 best feasible gains that it found. These gains are
@@ -48,7 +53,8 @@ the body responds to a bump. To understand that, we have to look at the road
 input, and we do it separately in Appendix~\ref{sec:pid}.
 
 \input{sections/03b-lqr}
-\subsection{Predictive control with explicit limits}
+\subsection{Model Predictive Control (MPC)}
+\label{sec:mpc-design-overview}
 If LQR asks for \SI{2494}{\newton}, clipping discards the last
 \SI{494}{\newton} after the controller has chosen the force. MPC accounts
 for the \SI{2000}{\newton} limit while making that choice. Every

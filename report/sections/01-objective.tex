@@ -1,31 +1,59 @@
-\section{How much suspension travel do we need to save?}
+\section{Introduction and project objectives}
 \label{sec:objective}
 
-If a wheel goes over a bump, we would like it to follow the road while
-the body moves as little as possible. To do that, the wheel has to move
-relative to the body. The suspension therefore needs some travel to
-isolate the passenger from the road.
+When a vehicle encounters a road disturbance, the suspension must
+allow the wheel to follow the road profile while minimising the motion
+transmitted to the vehicle body. However, isolating the body from road
+disturbances requires relative displacement between the wheel and the body,
+introducing a fundamental trade-off between ride comfort and suspension travel.
 
-Consider a \SI{50}{\milli\metre} bump. In our model the passive suspension
-uses \SI{37.4}{\milli\metre} of the available \SI{80}{\milli\metre}.
-Before adding an actuator to recover a few more millimetres, we need to
-know what we gain by doing so. How much of the disturbance reaches the
-body? How much load remains on the tyre? Can the actuator supply the
-force we ask for?
+An active suspension uses an actuator between the wheel assembly and
+the vehicle body to influence their relative motion. This project
+compares three control strategies with a passive suspension to answer
+the following research question.
 
-We use the root mean square (RMS) of body acceleration as a measure of
-ride comfort. We also compare peak suspension travel, tyre-load variation,
-minimum contact load and actuator force. A low RMS value can hide a short
-loss of contact, so we check the minimum load separately.
+\medskip
+\noindent\emph{Under which road and loading conditions can active control
+reduce suspension travel relative to a passive suspension, and how does
+that reduction affect ride comfort, tyre contact and actuator effort?}
 
-We first compare a proportional--integral--derivative controller (PID)
-using only travel with a linear quadratic regulator (LQR) using all four
-states. We then give model predictive control (MPC) the same states and
-cost as LQR. This second comparison isolates the value of accounting for
-constraints when choosing the force.
+\medskip
+\noindent The study has four objectives.
+\begin{enumerate}[leftmargin=*,itemsep=0.4em,parsep=0pt]
+\item \textbf{Mathematical modelling and numerical simulation.}
+Derive the equations of motion of a two-degree-of-freedom quarter-car
+model, analyse its dynamic response and implement a common simulation
+framework in MATLAB, with an independent check in Simulink.
 
-The nominal bump is one of the inputs we use for tuning. We therefore
-repeat the comparison on an independent irregular road and a mixed
-course. We also vary the sprung mass without redesigning the controllers.
-This is what happens, for example, when we load the car and drive over
-the same stretch of road.
+\item \textbf{Controller design and theoretical formulation.}
+Derive three control laws. Proportional--integral--derivative (PID)
+control uses suspension travel. The linear quadratic regulator (LQR)
+and model predictive controller (MPC) use full-state feedback.
+MPC accounts for constraints over a finite prediction horizon.
+
+\item \textbf{Comparative performance and robustness.}
+Quantify the trade-offs between ride comfort, road holding, suspension
+travel and actuator effort under deterministic and stochastic road
+excitation. Assess how controller tuning, sprung mass and vehicle speed
+influence these trade-offs.
+
+\item \textbf{Engineering assessment and practical implications.}
+Identify when active control offers an advantage over passive suspension
+and determine how model assumptions, sensing requirements and actuator
+limitations affect controller selection.
+\end{enumerate}
+
+\noindent\textbf{Organisation of the report.}
+Section~\ref{sec:modelling} presents the quarter-car model, road profiles
+and numerical simulation framework. Section~\ref{sec:control-strategies}
+explains the operating principles and mathematical formulation of each
+controller. Section~\ref{sec:comparison} defines the comparison methodology,
+presents the time-domain and frequency-domain results and examines the
+effects of tuning and operating conditions. Section~\ref{sec:conclusions}
+summarises the findings, discusses their engineering implications and
+recommends further work.
+
+Appendix~\ref{sec:pid} derives the filtered PID controller and checks it in
+Simulink, Appendix~\ref{sec:mpc} presents the predictive controller and the
+cost-sensitivity study, and Appendix~\ref{sec:code} gives the commands
+needed to reproduce the results.

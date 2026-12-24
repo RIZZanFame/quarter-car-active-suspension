@@ -200,13 +200,9 @@ constraint is violated.
   + J_{\mathrm{constraint}}.
   \label{eq:pid-objective}
 \end{equation}
-The four signals are suspension travel, body acceleration, dynamic tyre load and
-actuator force. Their scales are \SI{0.005}{\metre},
-\SI{1}{\metre\per\second\squared}, $0.15(m_s+m_u)g$ and $F_{\max}$, and their
-weights are $w = [0.65,\,0.20,\,0.05,\,0.10]$. These are the shared weights of
-the group (\texttt{params.m}, \texttt{p.cost}). The LQR and the MPC minimise the
-same objective, written as $Q$, $R$, $N$, so we compare the three controllers on
-the same cost. The penalty $J_{\mathrm{constraint}}$ is used when the travel
+The signals $v_j$, scales and weights follow Section~\ref{sec:baseline-objective}
+and are stored in \texttt{p.cost} in \texttt{params.m}. The penalty
+$J_{\mathrm{constraint}}$ is used when the travel
 goes above $\pm\SI{0.08}{\metre}$, when the force goes above
 $\pm\SI{2000}{\newton}$, or when the total tyre load is not positive.
 

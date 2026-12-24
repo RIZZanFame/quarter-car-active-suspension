@@ -1,5 +1,5 @@
 % ---------------------------------------------------------------------------
-%  Quarter-car active suspension -- technical report (draft)
+%  Quarter-car active suspension -- technical report
 %
 %  Compile:  latexmk -pdf main.tex        (clean: latexmk -C)
 %  Owner:    Person 1 (report editor)
@@ -7,7 +7,7 @@
 %
 %  Chapters 1 and 2 include the working plant parameters and validation.
 %  Chapter 3 documents the filtered PID, the discrete LQR and the MPC
-%  (03c-mpc); the common comparison follows in Chapters 4--6.
+%  (03c-mpc); Section 4 compares performance and Section 5 presents the conclusions.
 %
 %  TITLE-PAGE DATA
 %  The title-page student list is read from metadata.tex; metadata.tex and
@@ -64,7 +64,6 @@
 \newcommand{\studentE}{Student~E}
 \newcommand{\studentEID}{0000000}
 \newcommand{\studentEEmail}{student.e@example.edu}
-\newcommand{\courseTeacher}{}
 
 \IfFileExists{metadata.tex}{%
   \input{metadata.tex}%                     committed student list (D25)
@@ -78,7 +77,6 @@
   \renewcommand{\studentAEmail}{\ph{student.a@example.edu}}%
   \renewcommand{\studentBEmail}{\ph{student.b@example.edu}}%
   \renewcommand{\studentCEmail}{\ph{student.c@example.edu}}%
-  \renewcommand{\courseTeacher}{\ph{to be confirmed}}%
 }
 
 % Header and footer, matching the original draft (course name + page number).
@@ -124,8 +122,7 @@ suspension travel and tyre load}\\[1.8cm]
 
 \begin{tabular}{@{}rl@{}}
 Course: & Project for Fundamentals of Control Engineering\\
-Teacher: & \courseTeacher\\
-Date: & Draft revised 14 December 2026\\
+Date: & 24 December 2026\\
 \end{tabular}
 
 \vspace{1cm}
@@ -151,9 +148,12 @@ On a bump twice as high, the same design exceeded the travel limit.
 We would therefore choose the tuning according to the travel available
 and check it on the most demanding road the suspension has to handle.
 
+\noindent\textbf{Keywords:} quarter-car model, active suspension, PID control,
+linear quadratic regulator, model predictive control, ride comfort,
+tyre contact.
 \end{abstract}
 
-\setcounter{tocdepth}{1}
+\setcounter{tocdepth}{2}
 \tableofcontents
 \newpage
 \pagenumbering{arabic}

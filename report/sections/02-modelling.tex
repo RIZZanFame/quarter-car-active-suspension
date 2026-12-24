@@ -1,11 +1,24 @@
 % ---------------------------------------------------------------------------
-%  Chapter 2 -- Mechanical system modelling and dynamic analysis
+%  Chapter 2 -- Quarter-car dynamics and numerical simulation methodology
 %  Parameters and validation values are generated from params.m.
 % ---------------------------------------------------------------------------
-\section{Mechanical system modelling and dynamic analysis}
+\section{Quarter-car dynamics and numerical simulation methodology}
 \label{sec:modelling}
 
-\subsection{From four wheels to one}
+The quarter-car model describes how road excitation and actuator force
+affect suspension travel, body acceleration and tyre contact load.
+Sections~\ref{sec:system-description} and~\ref{sec:assumptions} explain
+how the full vehicle is reduced to two degrees of freedom and identify
+the assumptions behind this approximation. Section~\ref{sec:derivation}
+derives the equations of motion, the state-space model for controller
+design and the transfer functions for frequency-domain analysis.
+Sections~\ref{sec:parameters-validation}--\ref{sec:bench} specify the
+physical parameters, initial conditions, road profiles and numerical
+settings. Section~\ref{sec:passive-verification} examines the passive
+modes and verifies the model against an equivalent formulation in
+absolute displacements.
+
+\subsection{Reduction of the full-vehicle model to two degrees of freedom}
 \label{sec:system-description}
 
 A bump under the front left wheel can lift the body, pitch it backwards
@@ -45,30 +58,33 @@ damper or tyre stiffness $k_t$.
   \label{fig:quarter-car}
 \end{figure}
 
-\subsection{What the model can tell us}
+\subsection{Modelling assumptions and domain of validity}
 \label{sec:assumptions}
 
-Both masses are rigid and move vertically. We treat the suspension spring
-and damper as linear and neglect tyre damping. This gives a fourth-order
-model. We can calculate how one corner responds to a bump, but we lose
-the pitch, roll and interaction between wheels that would follow if only
-one side of the car crossed it. We also exclude longitudinal and lateral
-motion.
+To establish a mathematical model suitable for linear control synthesis
+and comparative performance analysis, the following assumptions are adopted:
+\begin{itemize}[leftmargin=*,nosep]
+  \item The sprung and unsprung masses are modelled as rigid bodies
+    undergoing exclusively vertical translational motion.
+  \item The suspension spring and damper exhibit linear constitutive
+    behaviour, with constant stiffness and damping coefficients.
+  \item The tyre is represented by a linear elastic element, with tyre
+    damping neglected.
+  \item The actuator is modelled as an ideal force source with an
+    instantaneous response, subject to a prescribed force saturation
+    limit of $\pm\SI{2000}{\newton}$.
+  \item All displacements are defined relative to the static equilibrium
+    configuration, allowing gravitational terms to be eliminated from
+    the governing equations of motion.
+  \item Continuous contact between the tyre and the road surface is assumed.
+  \item Longitudinal and lateral vehicle dynamics, pitch and roll motions,
+    and interactions between individual wheels are neglected.
+\end{itemize}
 
-We assume the actuator can deliver any force within its rating immediately.
-For example, if a controller asks for \SI{2494}{\newton}, the plant receives
-\SI{2000}{\newton}. The simulation accounts for that difference. It gives
-no information about the time a real actuator would take to reach the limit.
-
-The tyre spring assumes continuous contact with the road. Once the
-calculated load reaches zero, the model has reached its physical limit.
-A negative value tells us which test failed the contact check. It cannot
-tell us how far the wheel leaves the road.
-
-\subsection{Equations of motion}
+\subsection{Equations of motion of the active suspension}
 \label{sec:derivation}
 
-\subsubsection{Forces on the body and wheel}
+\subsubsection{State-space formulation and output equations}
 \label{sec:time-domain}
 
 We measure both displacements from static equilibrium. The spring forces
@@ -159,7 +175,7 @@ terms. Travel and tyre deflection depend on the states alone. This
 difference matters when we design a controller to limit both travel
 and acceleration.
 
-\subsubsection{How the road and actuator affect travel}
+\subsubsection{Transfer functions and force-to-travel transmission zeros}
 \label{sec:laplace-domain}
 
 We follow the procedure in \citet{ctms} with the suspension damper included
@@ -266,14 +282,14 @@ Their relative displacement due to the force is zero. The road can still
 produce travel through $G_2$. This distinction explains why the travel
 curves meet at a nonzero value in Section~\ref{sec:comparison}.
 
-\subsection{Parameters and checks against the passive suspension}
+\subsection{Physical parameters, initial conditions and constraints}
 \label{sec:parameters-validation}
+\subsubsection{Mechanical parameters of the quarter-car model}
 
 We use the working parameters in Table~\ref{tab:plant-parameters} for all
 four configurations. They come from the group's \texttt{model1.m} and
 are now stored in \texttt{params.m}. The team proposed this set on
-13 December (D23). In the mass tests we change only the sprung mass
-and the corresponding static tyre load.
+13 December 2026.
 
 \begin{table}[H]
   \centering
@@ -288,11 +304,270 @@ and the corresponding static tyre load.
     $k_s$ & Suspension stiffness & \num{20000} & \si{\newton\per\metre} \\
     $b_s$ & Suspension damping & \num{2000} & \si{\newton\second\per\metre} \\
     $k_t$ & Tyre vertical stiffness & \num{250000} & \si{\newton\per\metre} \\
+    $m_s+m_u$ & Total quarter-car mass & \num{450} & \si{\kilogram} \\
+    $b_t$ & Tyre damping coefficient & \num{0} & \si{\newton\second\per\metre} \\
+    $g$ & Gravitational acceleration & \num{9.81} & \si{\metre\per\second\squared} \\
+    $F_{t,0}$ & Static tyre contact load & \num{4414.5} & \si{\newton} \\
     $F_{\max}$ & Actuator force magnitude limit & \num{2000} & \si{\newton} \\
     $x_{1,\max}$ & Suspension-travel envelope & \num{0.08} & \si{\metre} \\
     \bottomrule
   \end{tabular}
 \end{table}
+
+The nominal sprung mass of \SI{400}{\kilogram} represents one corner.
+Equal loading at all four corners would give a full-vehicle sprung mass
+of \SI{1600}{\kilogram}. At equilibrium the tyre supports both masses,
+so the nominal contact load is
+\[
+ F_{t,0}=(m_s+m_u)g=(400+50)\times 9.81\,\mathrm{N}
+ =\SI{4414.5}{\newton}.
+\]
+
+\subsubsection{Initial state at static equilibrium}
+Each run starts at rest on a level road. Displacements are measured
+relative to the static equilibrium for the selected sprung mass.
+\begin{table}[H]
+\centering\small
+\caption{Initial conditions for the nominal quarter-car model.}
+\begin{tabular}{@{}llrl@{}}
+\toprule
+Quantity & Symbol & Value & Unit \\
+\midrule
+Sprung mass displacement & $z_s(0)$ & 0 & m \\
+Unsprung mass displacement & $z_u(0)$ & 0 & m \\
+Sprung mass vertical velocity & $\dot z_s(0)$ & 0 & m/s \\
+Unsprung mass vertical velocity & $\dot z_u(0)$ & 0 & m/s \\
+Suspension travel & $x_1(0)$ & 0 & m \\
+Tyre deflection & $x_3(0)$ & 0 & m \\
+Road displacement & $z_r(0)$ & 0 & m \\
+Road velocity & $\dot z_r(0)$ & 0 & m/s \\
+Actuator force & $F_a(0)$ & 0 & N \\
+Tyre contact load & $F_t(0)$ & 4414.5 & N \\
+\bottomrule
+\end{tabular}
+\end{table}
+The initial state used in the simulations and the Laplace-domain
+derivation is therefore
+\[
+\boxed{x(0)=
+\begin{bmatrix}z_s(0)-z_u(0)\\ \dot z_s(0)\\ z_u(0)-z_r(0)\\ \dot z_u(0)\end{bmatrix}
+=\begin{bmatrix}0\\0\\0\\0\end{bmatrix}.}
+\]
+
+\subsubsection{Actuator saturation, suspension travel and tyre contact}
+\begin{table}[H]
+\centering\small
+\caption{Physical constraints and operating limits at nominal load.}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Quantity & Condition & Limit \\
+\midrule
+Active actuator force & $\lvert F_a\rvert\leq F_{\max}$ & 2000 N \\
+Suspension travel & $\lvert z_s-z_u\rvert\leq x_{1,\max}$ & 80 mm \\
+Minimum tyre contact load & $F_t\geq 0$ & 0 N \\
+Passive actuator force & $F_a=0$ & 0 N \\
+Tyre deflection at unloading & $x_3\leq F_{t,0}/k_t$ & 17.658 mm \\
+\bottomrule
+\end{tabular}
+\end{table}
+The simulation enforces actuator saturation and records any excursions
+beyond the travel envelope. The contact condition determines the range
+of validity of the linear tyre model. At nominal load,
+\[
+ F_t=(m_s+m_u)g-k_tx_3\geq 0
+ \quad\Longrightarrow\quad
+ x_3\leq\frac{(m_s+m_u)g}{k_t}
+ =\frac{4414.5}{250000}\,\mathrm{m}=\SI{0.017658}{\metre}.
+\]
+At zero contact load the model reaches its physical limit and cannot
+describe wheel separation or recontact. The MPC controller also uses a
+soft lower bound of 60\% of the static load on the predicted contact
+force (Section~\ref{sec:control-strategies}).
+
+\subsection{Parametrisation of road excitation}
+\subsubsection{Isolated raised-cosine bump}
+For a bump of height $h$ starting at $t_0$ and lasting $T_b$, the road
+displacement and its analytical derivative are
+\[
+ z_r(t)=\begin{cases}
+ \displaystyle\frac{h}{2}\left[1-\cos\left(\frac{2\pi(t-t_0)}{T_b}\right)\right],
+ &t_0\leq t\leq t_0+T_b,\\[5pt]
+ 0,&\text{otherwise},
+ \end{cases}
+\]
+\[
+ \dot z_r(t)=\begin{cases}
+ \displaystyle\frac{\pi h}{T_b}\sin\left(\frac{2\pi(t-t_0)}{T_b}\right),
+ &t_0\leq t\leq t_0+T_b,\\[5pt]
+ 0,&\text{otherwise}.
+ \end{cases}
+\]
+The state-space model uses $\dot z_r(t)$ as the disturbance input.
+\begin{table}[H]
+\centering\small
+\caption{Timing and excitation amplitudes for the isolated bump tests.}
+\begin{tabular}{@{}llrl@{}}
+\toprule
+Parameter & Symbol & Value & Unit \\
+\midrule
+Start time & $t_0$ & 1 & s \\
+Duration & $T_b$ & 0.25 & s \\
+End time & $t_0+T_b$ & 1.25 & s \\
+Mild bump & $h_{\mathrm{mild}}$ & 10 & mm \\
+Nominal bump & $h_{\mathrm{nom}}$ & 50 & mm \\
+Severe bump & $h_{\mathrm{stress}}$ & 100 & mm \\
+Simulation duration & $T_{\mathrm{sim}}$ & 10 & s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Band-limited stochastic road excitation}
+The irregular profile is a sum of $N$ sinusoidal components with
+frequencies $f_i$ and independent phases $\phi_i$ uniformly distributed
+over $[0,2\pi)$. The amplitude of each component is proportional to $1/f_i$.
+\[
+ z_r(t)=K w(t)\sum_{i=1}^{N}\frac{1}{f_i}
+ \cos(2\pi f_i t+\phi_i).
+\]
+The half-cosine window $w(t)$ increases from zero to unity over the
+first second. The factor $K$ sets the RMS height after this interval.
+\begin{table}[H]
+\centering\small
+\caption{Stochastic road parameters for the 30 s profile.}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Parameter & Value \\
+\midrule
+Simulation duration & 30 s \\
+Reference speed & 20 m/s (72 km/h) \\
+Excitation frequency range & 0.5--20 Hz \\
+RMS displacement after fade-in & 10 mm \\
+Fade-in duration & 1 s \\
+Spectral amplitude dependence & $1/f$ \\
+Frequency spacing & $1/30$ Hz \\
+Number of components & 586 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Spatial profile of the mixed road course}
+The \SI{480}{\metre} course combines raised-cosine obstacles with two
+stretches of stochastic roughness. At constant speed $v$, the distance
+travelled is $s(t)=vt$ and an obstacle of length $L_b$ lasts $T_b=L_b/v$.
+\begin{table}[H]
+\centering\small
+\caption{Mixed-course geometry and target RMS heights before tapering.}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Feature & Start (m) & Length (m) & Height or RMS (mm) \\
+\midrule
+Hump & 25 & 12 & $+50$ \\
+First paired bump & 105 & 4 & $+35$ \\
+Second paired bump & 111 & 4 & $+35$ \\
+Pothole & 185 & 5 & $-40$ \\
+Smooth irregular road & 240 & 120 & 3 RMS \\
+Rough irregular road & 360 & 120 & 10 RMS \\
+\bottomrule
+\end{tabular}
+\end{table}
+The two roughness levels correspond to 0.3 and 1 times the reference
+amplitude. Each irregular section has a \SI{10}{\metre} half-cosine
+taper at both ends.
+
+\begin{figure}[H]
+\centering\includegraphics[width=.88\linewidth]{fig_course.pdf}
+\caption{Mixed road course at \SI{20}{\metre\per\second}. Vertical lines
+separate the five evaluation windows.}
+\label{fig:course}
+\end{figure}
+\subsection{Numerical simulation framework}
+\label{sec:bench}
+\subsubsection{Time integration and controller sampling}
+The Rajamani equations use road velocity $\dot z_r(t)$ as the disturbance input.
+\begin{table}[H]
+\centering\small
+\caption{Numerical settings for the quarter-car model.}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Parameter & Value \\
+\midrule
+Simulation environment & MATLAB \\
+Independent implementation check & Simulink \\
+Integration method & Fourth-order Runge--Kutta (RK4) \\
+Integration step and frequency & 0.001 s (1000 Hz) \\
+Initial time & 0 s \\
+Initial state & $[0,0,0,0]^T$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+The PID filter and integrator are updated at every Runge--Kutta stage.
+LQR and MPC hold each force for ten integration steps, giving a sampling
+period of \SI{10}{\milli\second} and an update frequency of \SI{100}{\hertz}.
+
+\subsubsection{Sprung-mass and vehicle-speed variations}
+The static tyre load varies with the sprung mass. The unsprung mass,
+spring and tyre stiffnesses and damping coefficient remain fixed.
+\begin{table}[H]
+\centering\small
+\caption{Quarter-car masses and corresponding static tyre loads.}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Load & Factor & $m_s$ (kg) & $m_s+m_u$ (kg) & $F_{t,0}$ (N) \\
+\midrule
+Reduced & 0.8 & 320 & 370 & 3629.7 \\
+Nominal & 1.0 & 400 & 450 & 4414.5 \\
+Increased & 1.3 & 520 & 570 & 5591.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+At fixed geometry, the first hump takes 0.8 s to cross at 15 m/s and 0.4 s at 30 m/s.
+\begin{table}[H]
+\centering\small
+\caption{Vehicle speeds and traversal times for the 480 m course.}
+\begin{tabular}{@{}rrr@{}}
+\toprule
+Speed (m/s) & Speed (km/h) & Course duration (s) \\
+\midrule
+15 & 54 & 32 \\
+20 & 72 & 24 \\
+30 & 108 & 16 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Common quadratic performance objective}
+\label{sec:baseline-objective}
+The three active controllers share the following baseline weights
+and normalisation scales for the nominal design.
+\begin{table}[H]
+\centering\small
+\caption{Normalisation scales and weights for the baseline controller designs.}
+\begin{tabular}{@{}llr@{}}
+\toprule
+Performance variable & Normalisation scale & Weight \\
+\midrule
+Suspension travel $x_1$ & 5 mm & 0.65 \\
+Body acceleration $\ddot z_s$ & $1\,\mathrm{m/s^2}$ & 0.20 \\
+Tyre-load variation $\Delta F_t$ & $0.15 F_{t,0}$ & 0.05 \\
+Actuator force $F_a$ & 2000 N & 0.10 \\
+\bottomrule
+\end{tabular}
+\end{table}
+With all quantities expressed in SI units, the instantaneous cost is
+\[
+\begin{aligned}
+ J={}&0.65\left(\frac{x_1}{0.005}\right)^2
+ +0.20\left(\frac{\ddot z_s}{1}\right)^2\\
+ &+0.05\left(\frac{\Delta F_t}{0.15 F_{t,0}}\right)^2
+ +0.10\left(\frac{F_a}{2000}\right)^2 .
+\end{aligned}
+\]
+The \SI{5}{\milli\metre} scale determines the contribution of travel
+to the cost. The physical travel envelope remains \SI{80}{\milli\metre}.
+
+
+\subsection{Passive modal analysis and numerical model verification}
+\label{sec:passive-verification}
 
 We checked the model in two ways. First, the eigenvalues of $A$ give
 the body and wheel modes in Table~\ref{tab:modal-validation}. We calculate

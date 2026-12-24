@@ -1,4 +1,6 @@
 \section{Code and reproduction}
+\label{sec:code}
+
 To check a result, start from a clean clone. The commands below replace
 the simulation tables and figures. We used MATLAB R2026b with Simulink
 and ran them from the repository root. With base MATLAB alone use
@@ -12,10 +14,8 @@ validate_controllers(true)
 T = run_all();
 \end{verbatim}
 
-For example, suppose we want to know how the original LQR behaves when
-the sprung mass increases from 400 to 520 kg. We calculate the gain first
-and change the mass afterwards. Reversing those two steps would test a
-controller redesigned for the heavier vehicle.
+The following example reproduces the \SI{520}{\kilogram} LQR case
+from Section~\ref{sec:robustness-results} on the irregular road.
 
 \begin{verbatim}
 p = params();
@@ -29,10 +29,8 @@ m = compute_metrics(log,p);
 
 The file \texttt{comparison.csv} records the case, controller, window,
 speed, seed and mass for each row. \texttt{linear\_poles.csv} flags discrete
-poles separately. The controller-specific tables retain their original
-sample-average and last-threshold-exceedance conventions. The common
-tables integrate over time and report the following sample for recovery.
-This explains small RMS differences and a 1 ms timing offset.
+poles separately. Section~\ref{sec:comparison-indices} explains how to
+interpret the reported RMS values and recovery times.
 
 \begin{figure}[H]
 \centering\includegraphics[width=.96\linewidth]{fig_plant_locus.pdf}
