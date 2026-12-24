@@ -93,6 +93,6 @@ This entry records test results only. The calendar above lists planned meetings.
 
 ## 24 December 2026 · Report revision and CAD integration
 
-- **Report revision.** The 46-page rewrite was merged and edited into the final 45-page report (see [the revision record](REPORT_REVISION.md)). The draft notes and red markup are gone, the abstract and keywords are complete, and Section 1 now introduces Appendices A–C. `latexmk` builds cleanly and `tests/check_exports.py` passes.
+- **Report revision.** The 46-page rewrite was merged and edited into the final 46-page report (see [the revision record](REPORT_REVISION.md)). The draft notes and red markup are gone, the abstract and keywords are complete, and Section 1 now introduces Appendices A–C. `latexmk` builds cleanly and `tests/check_exports.py` passes.
 - **CAD package.** The suspension CAD animation was added under [`matlab/cad/`](../matlab/cad/README.md). The closed-loop CAD routine ran for passive, PID, LQR and MPC on the nominal bump; the LQR result matches the common comparison to within 4.2e-17 m in travel. The saved Simulink model ran 3001 samples for LQR. The Simscape Multibody builder remains unverified (add-on not installed).
 - **Pending.** The 14 December [review actions](REVIEW.md) and the independent reproduction and submission approvals remain open.

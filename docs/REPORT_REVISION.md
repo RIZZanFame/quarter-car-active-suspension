@@ -1,7 +1,7 @@
 # Report revision record — 24 December 2026
 
 The report was revised from the 35-page December draft to the 46-page rewrite supplied
-by the report author and then edited into its final 45-page form. The source is
+by the report author and then edited into its final 46-page form. The source is
 [`report/main.tex`](../report/main.tex) with the sections in
 [`report/sections/`](../report/sections). This file replaces the earlier page-division
 plan; that plan remains in the git history.
@@ -25,14 +25,15 @@ controllers into Section 3 and keeps the long PID and MPC studies in Appendices 
 
 ## Changes made in this pass
 
-- Adopted the rewritten sections and rebuilt `report/main.pdf` (45 pages).
+- Adopted the rewritten sections and rebuilt `report/main.pdf` (46 pages).
 - Removed every author note and red draft markup from the source and PDF.
 - Completed the abstract (replaced the draft note) and added six keywords.
 - Added the missing report guide for Appendices A–C to Section 1.
 - Added lead-in paragraphs to Sections 4.2–4.5, labelled the mixed-course figure and
   the frequency-response figure, and added the travel/contact summary in Section 4.5.4.
 - Removed the unused, empty `Teacher` row and its `\courseTeacher` definition.
-- Set the title-page date to 24 December 2026 and the table of contents to subsections.
+- Set the title-page date to 24 December 2026. Keep the original three-level table of
+  contents, including all subsubsections.
 - Corrected the appendix cross-reference in Section 3.1 and the Section 4 pointer in
   Appendix C.
 - No simulation table or figure was regenerated; the numbers and generated evidence are

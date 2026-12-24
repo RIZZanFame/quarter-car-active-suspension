@@ -2,7 +2,7 @@
 
 Start with the comparison in Section 4. On the same 50 mm bump, LQR uses 31.5 mm of suspension travel with our shared weights and 46.1 mm with the alternative weights in Appendix B. The second setting gives a much smoother ride. Before comparing controllers, check which of those two objectives the figures refer to.
 
-The report was revised on 24 December 2026 and is [main.pdf](main.pdf) (45 PDF pages). The previous page-division plan is kept in [`docs/REPORT_REVISION.md`](../docs/REPORT_REVISION.md); its revision has been completed.
+The report was revised on 24 December 2026 and is [main.pdf](main.pdf) (46 PDF pages). The previous page-division plan is kept in [`docs/REPORT_REVISION.md`](../docs/REPORT_REVISION.md); its revision has been completed.
 
 ## Build the report
 
@@ -15,7 +15,7 @@ latexmk -pdf main.tex
 
 This builds `main.pdf` from the committed `metadata.tex`, so the title page lists all five students; the built PDF is committed at `report/main.pdf` (D25). To replace the list, edit `metadata.tex` and give each student a distinct field letter A–E: `\studentA`, `\studentAID`, `\studentAEmail`, then B, and so on. Reusing a letter overwrites the earlier student. `metadata.example.tex` holds the blank placeholders.
 
-The report is 45 PDF pages: title page, contents, Sections 1–5, Appendices A–C and references.
+The report is 46 PDF pages: title page, contents, Sections 1–5, Appendices A–C and references.
 
 ## What is in the report
 

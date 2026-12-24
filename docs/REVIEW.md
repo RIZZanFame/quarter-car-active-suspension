@@ -2,7 +2,7 @@
 
 ## 24 December 2026 — report revision and CAD integration
 
-The 46-page report rewrite was merged and edited into its final 45-page form; see the
+The 46-page report rewrite was merged and edited into its final 46-page form; see the
 [revision record](REPORT_REVISION.md). `cd report && latexmk -pdf main.tex` builds
 without warnings, and `python3 tests/check_exports.py` still passes for all 24 CSV
 tables and the generated comparison rows.
