@@ -8,6 +8,12 @@
 >
 > **Schedule source.** Transcribed from the agreed work plan PDF (`Active Suspension Control Project
 > – Work Plan`, 3 December 2026, shared in the group chat): dates, gates, roles and tasks.
+>
+> **Status — 24 December 2026.** The shared model, controllers, comparison and report are
+> complete. The report was revised to its 45-page final form ([revision record](REPORT_REVISION.md)),
+> and the suspension CAD animation was added under [`matlab/cad/`](../matlab/cad/README.md). The
+> plan below is retained as the execution record; where its page target or section numbers differ
+> from the report, the report and its [README](../report/README.md) are current.
 
 | | |
 |---|---|
@@ -395,6 +401,7 @@ project/
   models/   quarter_car.slx
   matlab/roads/    make_bump.m      make_random_road.m (fixed seeds)
   matlab/controllers/ pid_design.m  lqr_design.m   mpc_design.m
+  matlab/cad/       CAD animation, STL meshes and sospensione_cad.slx
   tests/    run_test.m       (controller, road, options -> log struct)   run_all.m
   matlab/metrics/  compute_metrics.m
   matlab/plots/    make_figures.m

@@ -17,6 +17,7 @@ Closes #
 - [ ] `matlab/controllers/pid_design.m` (P4–P5)
 - [ ] `matlab/roads/` / `tests/` / `matlab/metrics/` / `matlab/plots/` (P5)
 - [ ] `models/` (Simulink model and builder)
+- [ ] `matlab/cad/` (CAD animation and meshes)
 - [ ] `report/` / `slides/`
 - [ ] `docs/` / repository organisation
 

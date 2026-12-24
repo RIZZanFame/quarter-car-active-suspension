@@ -20,17 +20,17 @@
 
 ## 2. Required study structure and where it is addressed
 
-The brief organises the study in five points. The report chapters and the work packages follow them.
+The brief organises the study in five points. The report sections and the work packages follow them.
 
 | # | Official requirement | Addressed by | Owner |
 |---|---|---|---|
-| 1 | Mechanical system modelling and dynamic analysis | report ch. 2; `matlab/plant/`, `params.m` | P1 |
-| 2 | Design and development of three control strategies (PID, LQR, MPC) | report ch. 3; `matlab/controllers/` | P4–P5, P2, P3 |
-| 3 | Numerical implementation and simulation in a common MATLAB/Simulink framework | report ch. 4; `tests/`, `matlab/plots/` | P5 + P1 |
-| 4 | Comparative performance and robustness analysis (ride comfort, road holding, suspension travel, actuator effort; parametric uncertainties and physical constraints) | report ch. 5; `matlab/metrics/` | P5 + all |
-| 5 | Conclusions and engineering implications | report ch. 6 | all |
+| 1 | Mechanical system modelling and dynamic analysis | report §2; `matlab/plant/`, `params.m` | P1 |
+| 2 | Design and development of three control strategies (PID, LQR, MPC) | report §3 and Appendices A–B; `matlab/controllers/` | P4–P5, P2, P3 |
+| 3 | Numerical implementation and simulation in a common MATLAB/Simulink framework | report §2.6 and §4.1; `tests/`, `matlab/plots/` | P5 + P1 |
+| 4 | Comparative performance and robustness analysis (ride comfort, road holding, suspension travel, actuator effort; parametric uncertainties and physical constraints) | report §4.2–4.5; `matlab/metrics/` | P5 + all |
+| 5 | Conclusions and engineering implications | report §5 | all |
 
-Report chapter table: [`report/README.md`](../report/README.md).
+Report guide: [`report/README.md`](../report/README.md).
 
 ## 3. Model representation prescribed by the brief
 

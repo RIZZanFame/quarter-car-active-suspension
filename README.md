@@ -17,7 +17,7 @@ MPC uses the same measurements and weights as LQR. It can account for the tyre l
 
 The choice of weights matters just as much. In a [separate test](report/tables/mpc_cost_sensitivity.csv) we gave LQR more freedom to use the available travel. On the same 50 mm bump it used 46.1 mm and brought RMS acceleration down to 0.227 m/s². That result is worth checking on other roads before choosing a controller.
 
-[Full results](report/tables/comparison.csv) · [Test conditions](docs/guides/comparison.md) · [Report PDF](report/main.pdf) · [Report build notes](report/README.md) · [Slides](slides/main.pdf) · [Open decisions](docs/REVIEW.md)
+[Full results](report/tables/comparison.csv) · [Test conditions](docs/guides/comparison.md) · [Report PDF](report/main.pdf) · [Report build notes](report/README.md) · [Report revision](docs/REPORT_REVISION.md) · [Slides](slides/main.pdf) · [Review record](docs/REVIEW.md)
 
 ## Reproduce the comparison
 
@@ -75,6 +75,18 @@ Follow the upper feedback line back to **Filtered PID**. The controller measures
 
 Run `plot_pid_nyquist()` to inspect the unsaturated loop. The left panel of the [Nyquist diagram](report/figures/fig_pid_simulink_nyquist.pdf) shows the minimum distance to the critical point. The arrows on the right follow increasing frequency.
 
+## Animate the suspension CAD
+
+The [CAD package](matlab/cad/README.md) draws the Mono_ZF damper from its STL meshes and moves it with the quarter-car travel. From the repository root in MATLAB, run
+
+```matlab
+addpath(genpath('matlab'), 'models', 'tests')
+cd('matlab/cad')
+avvia_collegamento
+```
+
+Set `controllo` in [avvia_collegamento.m](matlab/cad/avvia_collegamento.m) to `'passivo'`, `'PID'`, `'LQR'` or `'MPC'`. The default LQR run shows the 31.5 mm bump response. The saved [sospensione_cad.slx](matlab/cad/sospensione_cad.slx) animates the same motion in Simulink; [crea_modello_simulink.m](matlab/cad/crea_modello_simulink.m) rebuilds it after the saved file is removed. The optional Simscape Multibody variant is untested because that add-on is not installed. The damper stroke, mid-stroke equilibrium and lever ratio are assumptions; see the [CAD notes](matlab/cad/README.md).
+
 ## Reproduce the PID checks
 
 ```matlab
@@ -95,6 +107,7 @@ Only the last line needs Simulink. It checks the four `ctrlMode` settings at nom
 | How the comparison runs | [Tests](tests/), [metrics](matlab/metrics/) and [plots](matlab/plots/) |
 | Where the time histories go | [Local results](results/) |
 | How to change a Simulink diagram | [Models](models/) and the [PID model builder](models/build_simulink_model.m) |
+| How the damper CAD is animated | [CAD package](matlab/cad/README.md) and [saved Simulink model](matlab/cad/sospensione_cad.slx) |
 | How to build the documents | [Report instructions](report/README.md) and [slide instructions](slides/README.md) |
 
 After editing the PID layout in the builder, run `build_simulink_model()` to regenerate the saved model.

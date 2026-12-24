@@ -3,6 +3,9 @@
 Five people, two teams, one shared repository. This file is the single place to answer "who owns
 this?" and "who do I ask?".
 
+Report section numbers quoted below refer to the work plan's original chapter layout. The
+final report has Sections 1–5 and Appendices A–C; see the [report guide](../report/README.md).
+
 ---
 
 ## 1. The two teams
@@ -58,6 +61,7 @@ everyone to reproduce the other team's results, so cross-review starts on day on
   report §6–§7 and the README by 23 Dec.
 - **Decision rights:** the `run_test` interface, the log struct and the metrics definitions. Changes
   here are announced because everyone re-runs.
+- **Also:** contributed the suspension CAD animation package in `matlab/cad/` (24 December).
 
 ---
 

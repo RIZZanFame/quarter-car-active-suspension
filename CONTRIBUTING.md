@@ -71,6 +71,7 @@ work gets lost.
 | `matlab/plant/` | Person 1 | Interface frozen by **6 Dec** (gate). After that, signature changes need all users' agreement. |
 | `matlab/roads/` | Person 5 | Fixed seeds; a road used for tuning must never be silently changed — add a new road instead. |
 | `matlab/controllers/pid_design.m` | Persons 4–5 | PID team. |
+| `matlab/cad/` | Person 5 | CAD animation and its STL/URDF assets; assumptions are recorded in its README and `dati_ammortizzatore.m`. |
 | `matlab/controllers/weights.m` | Person 2 | Shared cost (Q, R, N) for LQR **and** MPC; frozen on **13 Dec**. |
 | `matlab/controllers/lqr_design.m` | Person 2 | LQR lead freezes Q and R on **13 Dec**; they are shared with MPC. |
 | `matlab/controllers/mpc_design.m` | Person 3 | Uses the same Q/R as LQR. |
@@ -158,8 +159,8 @@ test(metrics): add saturation percentage to compute_metrics
 chore(repo): add issue templates
 ```
 
-Allowed scopes: `plant`, `roads`, `pid`, `lqr`, `mpc`, `testbench`, `metrics`, `plots`, `report`,
-`slides`, `docs`, `repo`, `params`.
+Allowed scopes: `plant`, `roads`, `pid`, `lqr`, `mpc`, `testbench`, `metrics`, `plots`, `cad`,
+`report`, `slides`, `docs`, `repo`, `params`.
 
 Never commit: `results/*.mat`, `*.slx.autosave`, `slprj/`, `*.asv`, MATLAB crash dumps, personal
 notes, lecturer e-mails, or student IDs outside the approved title page in `report/metadata.tex`
@@ -303,4 +304,3 @@ Two fixes:
 
 Check with `git ls-remote origin`: it should print `refs/heads/main` and return without hanging.
 The repository owner's machine is already configured with the proxy route.
-

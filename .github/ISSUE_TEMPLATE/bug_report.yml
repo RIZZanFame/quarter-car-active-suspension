@@ -46,6 +46,7 @@ body:
         - LQR
         - MPC
         - test bench / metrics
+        - CAD animation
         - report / slides
         - repository / GitHub
     validations:
