@@ -3,6 +3,7 @@
 
 *.m        text eol=lf
 *.md       text eol=lf
+*.urdf     text eol=lf
 *.mat      binary
 *.slx      binary
 *.mdl      binary
@@ -10,6 +11,7 @@
 *.pdf      binary
 *.png      binary
 *.jpg      binary
+*.stl      binary
 *.xlsx     binary
 *.docx     binary
 *.pptx     binary

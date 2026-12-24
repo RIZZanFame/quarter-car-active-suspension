@@ -65,6 +65,10 @@ __pycache__/
 # Generated on demand by build_lqr_model (contains local model metadata)
 models/quarter_car_lqr.slx
 
+# CAD animation output and the on-demand Simscape Multibody model
+matlab/cad/*.mp4
+matlab/cad/sospensione_simscape.slx
+
 # Beamer auxiliary files
 slides/*.nav
 slides/*.snm
