@@ -1,5 +1,13 @@
 # Quarter-car active suspension
 
+
+
+https://github.com/user-attachments/assets/ab078e6a-3f9b-44d8-9755-97ccbb58f602
+
+
+*Passive, LQR and MPC on the irregular road with six random bumps (evaluation seed), drawn with the Mono_ZF damper CAD. Only the LQR loses tyre contact (minimum load −1504 N); MPC keeps 64 N.*
+
+
 On a 50 mm bump, we can save almost 6 mm of suspension travel with a linear quadratic regulator (LQR). The problem is what happens to the person sitting in the car. The RMS acceleration of the body doubles, and the minimum load on the tyre drops from 2,550 N to 245 N.
 
 Would we make that exchange? With 80 mm of travel available and the passive suspension using only 37.4 mm, we would keep the passive setup for this test. If space were the limiting factor, the answer could change.
