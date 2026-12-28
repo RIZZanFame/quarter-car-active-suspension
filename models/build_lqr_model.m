@@ -1,10 +1,13 @@
-function modelFile = build_lqr_model()
+function modelFile = build_lqr_model(comfort)
 %BUILD_LQR_MODEL Create the standalone quarter-car LQR Simulink model.
 %   modelFile = build_lqr_model() writes quarter_car_lqr.slx beside this
 %   function and returns its path. An existing model file is reused.
 %   Owner: LQR team. Use validate_simulink_lqr for the comparison test.
 
+% Pass true for a separate model with the nonlinear comfort law.
+if nargin<1, comfort = false; end
 mdl = 'quarter_car_lqr';
+if comfort, mdl = 'quarter_car_lqr_comfort'; end
 modelDir = fileparts(mfilename('fullpath'));
 modelFile = fullfile(modelDir, [mdl '.slx']);
 if isfile(modelFile)
@@ -15,7 +18,7 @@ end
 root = fileparts(modelDir);
 addpath(genpath(fullfile(root, 'matlab')));
 p = params();
-ctrl = lqr_design(p);
+if comfort, ctrl = lqr_comfort(p); else, ctrl = lqr_design(p); end
 plant = ctrl.plant;
 road = make_bump(p);
 
@@ -79,7 +82,11 @@ connect('Road Velocity/1', 'Plant Inputs/2');
 connect('Plant Inputs/1', 'Quarter Car/1');
 set_param(connect('Quarter Car/1', 'Sample States/1'), 'Name', 'x');
 connect('Sample States/1', 'LQR Feedback/1');
-set_param(connect('LQR Feedback/1', 'Force Limit/1'), 'Name', 'u requested');
+if comfort
+    add_comfort_feedback(mdl,ctrl.comfort);
+else
+    set_param(connect('LQR Feedback/1', 'Force Limit/1'), 'Name', 'u requested');
+end
 set_param(connect('Force Limit/1', 'Plant Inputs/1'), 'Name', 'u applied');
 connect('Quarter Car/1', 'Suspension Travel/1');
 connect('Quarter Car/1', 'Acceleration from States/1');

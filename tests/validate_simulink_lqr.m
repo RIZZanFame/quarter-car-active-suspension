@@ -1,4 +1,4 @@
-function results = validate_simulink_lqr()
+function results = validate_simulink_lqr(reviewComfort)
 %VALIDATE_SIMULINK_LQR Compare the LQR block model with the MATLAB simulation.
 %   results = validate_simulink_lqr() builds the model if needed and checks
 %   travel, body acceleration and applied force on the nominal road bump.
@@ -6,6 +6,8 @@ function results = validate_simulink_lqr()
 %   changing the saved model. Returns one metrics row per case.
 %   Owner: LQR team. Requires Simulink and the toolbox-free LQR design.
 
+% Pass true to append a separate guarded Comfort check on the stress bump.
+if nargin<1, reviewComfort = false; end
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(fullfile(root, 'matlab')), fullfile(root, 'models'));
 modelFile = build_lqr_model();
@@ -19,6 +21,14 @@ defaultCtrl = lqr_design(p);
 controllers = {defaultCtrl, lqr_design(p, weights(p, 'Comfort', 4))};
 caseNames = {'Default', 'Comfort 4'};
 
+if reviewComfort
+    [~,comfortMdl] = fileparts(build_lqr_model(true));
+    load_system(comfortMdl);
+    assert(~bdIsDirty(comfortMdl),'Save or close edits to the comfort model first.');
+    controllers{end+1} = lqr_comfort(p);
+    caseNames{end+1} = 'Guarded Comfort';
+end
+
 % Relative error per channel, measured against its reference peak.
 % An identical solver and sample grid should agree within this tolerance.
 tolerance = 1e-3;
@@ -26,7 +36,13 @@ metrics = zeros(numel(controllers), 6);
 for k = 1:numel(controllers)
     ctrl = controllers{k};
     simIn = Simulink.SimulationInput(mdl);
-    if k > 1
+    if isfield(ctrl,'comfort')
+        road = make_bump(p,struct('height',p.test.big_bump_height));
+        simIn = Simulink.SimulationInput(comfortMdl);
+        simIn = setVariable(simIn,'lqrRoadVel',[road.t road.zr_dot],'Workspace',comfortMdl);
+        simIn = setVariable(simIn,'lqrK',ctrl.K,'Workspace',comfortMdl);
+        simIn = setVariable(simIn,'guard',ctrl.comfort,'Workspace',comfortMdl);
+    elseif k > 1
         simIn = setVariable(simIn, 'lqrK', ctrl.K, 'Workspace', mdl);
     end
     simOut = sim(simIn);
@@ -56,5 +72,5 @@ end
 results = array2table(metrics, 'RowNames', caseNames, 'VariableNames', ...
     {'AccelRMS_m_s2', 'PeakTravel_m', 'PeakForce_N', ...
      'TravelRelError', 'AccelRelError', 'ForceRelError'});
-disp('PASS: both Simulink runs match the MATLAB reference.');
+disp('PASS: all requested Simulink runs match the MATLAB reference.');
 end
