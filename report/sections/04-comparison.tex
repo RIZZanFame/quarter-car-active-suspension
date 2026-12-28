@@ -213,13 +213,16 @@ and interpret subsequent motion only as a linear simulation
 \subsection{Comparative time-domain performance}
 \label{sec:road-results}
 
-\noindent\textcolor{red}{\textit{Draft for the author.}}
+In this section we look at how the four suspensions respond over time,
+using the baseline controllers with the shared weights at
+\SI{400}{\kilogram}. We start with the single bumps, then move to the
+irregular road and finally to the mixed course. Table~\ref{tab:shared}
+collects the main results.
 
 \begin{table}[H]
 \centering\small
-\caption{Shared designs at 400 kg. The course speed is 20 m/s. Acceleration
-is in m/s$^2$, travel in mm and all forces in N. The tyre columns give RMS
-variation and minimum total load.}
+\caption{Baseline controllers at 400 kg (course at 20 m/s). Acceleration in
+m/s$^2$, travel in mm, forces in N.}
 \label{tab:shared}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}llrrrrrrr@{}}
@@ -234,187 +237,394 @@ Test & Control & \multicolumn{2}{c}{Body acceleration} & Travel & \multicolumn{2
 
 \subsubsection{Response to isolated bump excitations}
 
-If we ranked the controllers by peak travel alone, we would choose LQR
-on the nominal bump (Table~\ref{tab:shared}). It saves 5.95 mm compared
-with passive. But RMS acceleration doubles and the minimum load drops to
-245 N, about 6\% of the static load. MPC uses 3.46 mm more travel than LQR
-and raises this minimum to 1184 N. With PID it is 516 N.
+On the nominal \SI{50}{\milli\metre} bump, all three controllers reduce the
+peak suspension travel. LQR is the best one: it goes from 37.4 to
+\SI{31.5}{\milli\metre}, so it saves \SI{5.95}{\milli\metre}. However, this
+has a price. The RMS body acceleration doubles, and the minimum tyre load
+drops to \SI{245}{\newton}, which is only about 6\% of the static load.
+This means that the tyre is close to leaving the road.
+
+MPC uses \SI{3.46}{\milli\metre} more travel than LQR, but it keeps the
+minimum tyre load at \SI{1184}{\newton}. This happens because MPC knows that
+the tyre load has a lower limit and takes it into account before choosing
+the force. PID is in between for travel (\SI{34.0}{\milli\metre}), with a
+minimum load of \SI{516}{\newton}.
+
+Figure~\ref{fig:bump-accel} shows why the RMS acceleration is higher. The
+active controllers bring the body back to rest faster, but their first
+peaks are about twice the passive one.
+
+\begin{figure}[H]
+\centering\includegraphics[width=.86\linewidth]{fig_bump_accel_all.pdf}
+\caption{Body acceleration on the 50 mm bump: active control settles faster
+but has higher peaks.}
+\label{fig:bump-accel}
+\end{figure}
+
+On the mild \SI{10}{\milli\metre} bump no limit is reached, so LQR and MPC
+give exactly the same response. This is what we expect, because without
+active constraints they solve the same problem. On the
+\SI{100}{\milli\metre} bump the situation is much harder: all three active
+controllers reach the force limit and lose tyre contact
+(Section~\ref{sec:robustness-results}).
 
 \subsubsection{Response to stochastic road excitation}
 
-On the irregular road the three active designs give almost the same RMS
-acceleration. We aimed to reduce it by 20\% relative to passive. Instead
-it increases by about 39\%. To understand why, we can separate the
-frequencies that make up the road profile.
+The irregular road tests the controllers with many frequencies at the same
+time. Here the active controllers reduce the peak travel from 33.8 to about
+21--\SI{22}{\milli\metre}. However, their RMS body acceleration is almost the
+same for all three (about \SI{1.82}{\metre\per\second\squared}) and it is
+about 39\% higher than the passive one
+(Figure~\ref{fig:random-rms}). This is the price in comfort of the travel reduction. Section~\ref{sec:frequency-results}
+explains the reason by looking at the single frequencies.
+
+\begin{figure}[H]
+\centering\includegraphics[width=.9\linewidth]{fig_road_rms_all.pdf}
+\caption{RMS values on the irregular road: the three active controllers are
+very similar.}
+\label{fig:random-rms}
+\end{figure}
 
 \subsubsection{Response to the mixed road course}
 
-The paired bumps
-illustrate why a single average is insufficient. With shared weights, LQR
-gave 1.744 RMS on that section and 0.456 on the smoother stretch.
+The mixed course has five different parts, so one average value for the
+whole run can hide important differences. For this reason
+Table~\ref{tab:course-windows} shows each part separately.
+
+\begin{table}[H]
+\centering\small
+\caption{RMS body acceleration (m/s$^2$) in each part of the course
+(20 m/s, 400 kg).}
+\label{tab:course-windows}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Part of the course & Passive & PID & LQR & MPC \\
+\midrule
+Hump & 0.708 & 0.775 & 0.797 & 0.797 \\
+Paired bumps & 0.806 & 1.544 & 1.744 & 1.734 \\
+Pothole & 0.629 & 1.131 & 1.285 & 1.285 \\
+Smooth road & 0.325 & 0.471 & 0.456 & 0.456 \\
+Rough road & 1.409 & 1.937 & 1.972 & 1.973 \\
+\midrule
+Whole course & 0.883 & 1.306 & 1.383 & 1.381 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The passive suspension is the most comfortable in every part. The hump is
+the best case for active control: LQR reduces the peak travel from 40.3 to
+\SI{17.4}{\milli\metre} and the acceleration increases only a little. The
+paired bumps are the opposite case, because the acceleration of LQR and MPC
+is more than double the passive one.
 
 \subsection{Frequency-domain performance analysis}
 \label{sec:frequency-results}
 
-\noindent\textcolor{red}{\textit{Draft for the author.}}
+The time responses tell us \emph{what} happens, while the frequency
+responses help us understand \emph{why}. Figure~\ref{fig:bode} shows how much
+each suspension amplifies a sinusoidal road input. We first look at the
+suspension travel and then at the body acceleration. The most interesting
+frequencies are the body mode (\SI{1.10}{\hertz}), the transmission zero
+(\SI{3.75}{\hertz}) and the wheel mode (\SI{11.50}{\hertz}).
 
 \begin{figure}[H]
 \centering\includegraphics[width=.88\linewidth]{fig_freq_bode_all.pdf}
-\caption{Road displacement to travel and acceleration, referenced to unity
-in SI units. LQR and unconstrained MPC overlap. The sampled curves use the
-state and new force at each update instant.}
+\caption{Frequency response from road to travel (top) and to body acceleration
+(bottom). LQR and MPC without constraints overlap.}
+\label{fig:bode}
 \end{figure}
 
 \subsubsection{Suspension travel transmissibility}
 
-At 3.75 Hz the travel gains are all about 1.125, as the zero in
-Equation~\eqref{eq:transmission-zeros} suggests.
+At the body mode the active control works very well: the travel gain is 1.51
+for the passive suspension, 0.66 for PID and 0.41 for LQR and MPC. At the
+wheel mode all controllers still reduce it, from 1.72 to 0.87 with PID and
+to 1.13 with LQR and MPC.
+
+At \SI{3.75}{\hertz}, instead, all gains are about 1.125. This is the
+transmission zero of Equation~\eqref{eq:transmission-zeros}: at this
+frequency the actuator force cannot change the suspension travel, so no
+controller can do better than the passive suspension.
 
 \subsubsection{Body acceleration frequency response}
 
-At 1.10 Hz we obtain the result we wanted. The acceleration gain falls
-from 91.9 s$^{-2}$ for passive to 62.9 for PID and 50.9 for LQR and
-unconstrained MPC. If we stopped at the body resonance we would conclude
-that all three improve the ride.
+At \SI{1.10}{\hertz} we get the result that we wanted. The acceleration gain
+goes from \SI{91.9}{\per\second\squared} (passive) to 62.9 with PID and 50.9
+with LQR and MPC. If we looked only at the body mode, we would say that all
+three controllers improve comfort.
 
-At 3.75 Hz the acceleration gain
-rises from 144 s$^{-2}$ for passive to 312 for PID and 366 for state
-feedback. At 11.50 Hz the corresponding values are 626, 630 and 605.
-The ranking therefore depends on which frequencies the road excites.
+At \SI{3.75}{\hertz} the result is the opposite: the gain goes from
+\SI{144}{\per\second\squared} (passive) to 312 with PID and 366 with LQR and
+MPC. The travel cannot change, but the actuator force still pushes on the
+body. At \SI{11.50}{\hertz} the values are very close (626, 630 and 605).
+So the best suspension depends on which frequencies are present in the
+road, and this explains why the irregular road gives a worse comfort with
+active control.
 
 \subsection{Influence of controller tuning on performance}
 \label{sec:tuning-results}
 
-\noindent\textcolor{red}{\textit{Draft for the author.}}
+The results can change a lot if we change the gains or the weights. Here we
+first explain which parameters were selected and then we test them on a road
+that was not used to choose them. The procedure is the one described in
+Section~\ref{sec:comparison-tuning}.
 
 \subsubsection{Controller parameter selection}
 
-The selection procedure in Section~\ref{sec:comparison-tuning} retained
-the original PID gains and doubled the acceleration weight for LQR and MPC.
+For PID the best of the five candidates is the original one. For LQR and MPC
+the best candidate has a weight on body acceleration two times larger than
+the original one.
 
-The trade-off is already visible on the tuning course. Reducing the PID
-derivative gain to \SI{400}{\newton\second\per\metre} with both other
-gains at one reduces acceleration from 1.269 to 0.927 RMS but increases
-peak travel from 27.2 to 37.2 mm. The common cost ranks that candidate
-below the bump design. For LQR the difference in score between the first
-two candidates is only 0.006, so the ranking is sensitive to the chosen
-road and cost scales.
+The trade-off between travel and comfort is clear already in this phase.
+For example, if we reduce the PID derivative gain to
+\SI{400}{\newton\second\per\metre} (with the other two gains equal to one),
+the RMS acceleration on the tuning course goes down from 1.269 to
+\SI{0.927}{\metre\per\second\squared}, but the peak travel goes up from 27.2
+to \SI{37.2}{\milli\metre}. Figure~\ref{fig:lqr-tuning} shows the same
+behaviour for LQR. The scores of the first two LQR candidates differ by only
+0.006, so the choice depends on the road and on the scales that we used in
+the cost.
 
 \begin{figure}[H]
-\centering\includegraphics[width=.84\linewidth]{fig_lqr_tuning.pdf}
-\caption{Five LQR candidates on the tuning course. The marked candidate
-minimises the combined bump and course score.}
+\centering\includegraphics[width=.78\linewidth]{fig_lqr_tuning.pdf}
+\caption{Five LQR candidates: less travel means more acceleration.}
+\label{fig:lqr-tuning}
 \end{figure}
 
 \subsubsection{Performance evaluation on an independent road realisation}
 
-At 20 m/s the change in acceleration weight reduced LQR acceleration from 1.383 to
-\SI{1.111}{\metre\per\second\squared} RMS, with peak travel increasing from
-25.9 to 27.3 mm. MPC gave the same rounded result. The passive reference
-remained smoother at 0.883, with 40.3 mm peak travel.
+On the evaluation course at \SI{20}{\metre\per\second}, the new weight
+reduces the RMS acceleration of LQR from 1.383 to
+\SI{1.111}{\metre\per\second\squared}. The peak travel increases only a
+little, from 25.9 to \SI{27.3}{\milli\metre}, and MPC gives the same rounded
+result. The minimum tyre load of LQR also improves, from 1068 to
+\SI{1529}{\newton}. The passive suspension is still more comfortable
+(\SI{0.883}{\metre\per\second\squared}), but it uses
+\SI{40.3}{\milli\metre} of travel (Figure~\ref{fig:course-tuning}).
+
+The new weights are not better in every condition. At
+\SI{30}{\metre\per\second} and \SI{400}{\kilogram}, the retuned LQR loses
+tyre contact (minimum load $-241$ N), while the original one does not
+(\SI{133}{\newton}). Therefore a tuning must also be checked at the other
+speeds.
 
 \begin{figure}[H]
-\centering\includegraphics[width=.86\linewidth]{fig_course_tuning.pdf}
-\caption{Held-out course at 400 kg and 20 m/s. The individual search
-retains the PID candidate and changes both state-feedback designs.}
+\centering\includegraphics[width=.82\linewidth]{fig_course_tuning.pdf}
+\caption{Evaluation course before and after tuning (400 kg, 20 m/s).}
+\label{fig:course-tuning}
 \end{figure}
 
 \subsection{Robustness and physical constraint assessment}
 \label{sec:robustness-results}
 
-\noindent\textcolor{red}{\textit{Draft for the author.}}
+A real car does not always have the same load or the same speed. In this
+section we keep the baseline controllers fixed and change the sprung mass
+and the speed. Then we check what happens when the actuator saturates and
+whether the travel and tyre contact limits are respected.
 
 \subsubsection{Sensitivity to sprung-mass variations}
 
-All three masses give stable linear poles, with the MPC check applying to
-its unconstrained law. With a 320 kg body, the nominal PID bump predicts
-a minimum tyre load of $-369$ N.
+With all three masses the closed-loop poles are stable (for MPC this check
+is valid only without constraints). Table~\ref{tab:mass} shows that a
+lighter body is the most critical case: the accelerations are higher and the
+tyre load is lower. With \SI{320}{\kilogram} on the nominal bump, PID and
+LQR predict a loss of contact, while MPC keeps
+\SI{403}{\newton}. So stability alone does not tell us that a controller
+works well.
+
+\begin{table}[H]
+\centering\small
+\caption{Effect of the sprung mass on the 50 mm bump.}
+\label{tab:mass}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{RMS acceleration (m/s$^2$)} & \multicolumn{3}{c}{Minimum tyre load (N)} \\
+Control & 320 kg & 400 kg & 520 kg & 320 kg & 400 kg & 520 kg \\
+\midrule
+Passive & 0.620 & 0.497 & 0.382 & 1640 & 2550 & 3878 \\
+PID & 1.113 & 0.894 & 0.685 & $-369$ & 516 & 1861 \\
+LQR & 1.107 & 0.995 & 0.844 & $-302$ & 245 & 1356 \\
+MPC & 1.099 & 0.967 & 0.813 & 403 & 1184 & 2356 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On the irregular road the ranking does not change: the passive suspension
+has the lowest RMS acceleration with every mass
+(Figure~\ref{fig:mass-random}).
 
 \begin{figure}[H]
-\centering\includegraphics[width=.86\linewidth]{fig_mass_uncertainty.pdf}
-\caption{Irregular-road response with the nominal controller settings
-held fixed. Passive gives the lowest RMS acceleration at each mass.}
+\centering\includegraphics[width=.82\linewidth]{fig_mass_uncertainty.pdf}
+\caption{Irregular road with different masses: passive is always the most
+comfortable.}
+\label{fig:mass-random}
 \end{figure}
 
 \subsubsection{Sensitivity to vehicle speed}
 
-At 30 m/s and 320 kg every configuration
-on the mixed course predicts loss of contact, including passive.
+When the speed increases, the wheel has less time to pass over each
+obstacle. Table~\ref{tab:speed} shows that both comfort and tyre contact get
+worse for all four suspensions.
+
+\begin{table}[H]
+\centering\small
+\caption{Effect of speed on the mixed course (400 kg, whole course).}
+\label{tab:speed}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{RMS acceleration (m/s$^2$)} & \multicolumn{3}{c}{Minimum tyre load (N)} \\
+Control & 15 m/s & 20 m/s & 30 m/s & 15 m/s & 20 m/s & 30 m/s \\
+\midrule
+Passive & 0.719 & 0.883 & 1.146 & 1723 & 1419 & 530 \\
+PID & 1.033 & 1.306 & 1.737 & 1844 & 1125 & 80 \\
+LQR & 1.100 & 1.383 & 1.788 & 1419 & 1068 & 133 \\
+MPC & 1.100 & 1.381 & 1.818 & 1690 & 1346 & 464 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The worst condition is \SI{30}{\metre\per\second} with
+\SI{320}{\kilogram}: here all four suspensions lose contact, including the
+passive one.
 
 \subsubsection{Actuator saturation and anti-windup performance}
 
-On the 100 mm stress bump, PID, LQR and MPC respectively spend 1.21\%,
-2.40\% and 0.70\% of the window at the force limit. Their acceleration
-recovery times are 0.472, 0.630 and 0.630 s. Disabling PID back-calculation
-leaves the PID result unchanged to the digits shown. The derivative term
-causes the clipping and the integral force stays negligible, so there is no
-windup to correct.
+On the \SI{100}{\milli\metre} bump the controllers ask for more force than the
+actuator can give (Figure~\ref{fig:force}). PID, LQR and MPC stay at the
+force limit for 1.21\%, 2.40\% and 0.70\% of the time window. MPC stays at
+the limit for less time because it already knows the limit when it computes
+the force.
 
 \begin{figure}[H]
-\centering\includegraphics[width=.9\linewidth]{fig_saturation_all.pdf}
-\caption{Actuator use and contact predictions on the 100 mm bump.
-The contact calculation becomes nonphysical below zero.}
+\centering\includegraphics[width=.92\linewidth]{fig_bump_force.pdf}
+\caption{Requested and applied force on the 100 mm bump.}
+\label{fig:force}
 \end{figure}
+
+We also repeated the PID test without back-calculation (the anti-windup) and
+the results did not change. The reason is that the saturation is caused by
+the derivative term, while the integral force is very small, so there is
+almost no windup to correct.
 
 \subsubsection{Suspension travel and tyre--road contact constraints}
 
-On the 100 mm stress bump, all three active
-responses predict contact loss, so the recovery times in the preceding subsection describe the linear
-simulation only.
+The \SI{80}{\milli\metre} travel limit is respected in all the baseline
+tests; the largest value is \SI{79.0}{\milli\metre} (LQR, \SI{520}{\kilogram},
+\SI{100}{\milli\metre} bump). Tyre contact is the more difficult limit.
+Table~\ref{tab:contact} counts the tests in which it is lost, and
+Figure~\ref{fig:saturation} compares the four suspensions on one of them.
+
+\begin{table}[H]
+\centering\small
+\caption{Baseline tests with loss of tyre contact (19 per suspension).}
+\label{tab:contact}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Test & Passive & PID & LQR & MPC \\
+\midrule
+50 mm bump, 320 kg & --- & lost & lost & --- \\
+100 mm bump, 320 kg & lost & lost & lost & lost \\
+100 mm bump, 400 kg & --- & lost & lost & lost \\
+100 mm bump, 520 kg & --- & lost & lost & --- \\
+Course at 30 m/s, 320 kg & lost & lost & lost & lost \\
+\midrule
+Total & 2 & 5 & 5 & 3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering\includegraphics[width=.9\linewidth]{fig_saturation_all.pdf}
+\caption{100 mm bump at 400 kg: time at the force limit, recovery time and
+minimum tyre load.}
+\label{fig:saturation}
+\end{figure}
+
+A negative load has no physical meaning: it only tells us that the tyre
+would leave the road and that the linear model is no longer valid. So the
+recovery times of these tests describe only the linear simulation.
 
 \clearpage
-\begingroup
-\color{red}
-\hypersetup{linkcolor=red}
 \section{Conclusions and engineering implications}
-\noindent\textit{Draft note for the author. Finalise this section at the end
-of the project, once all results and analyses have been reviewed.}
+\label{sec:conclusions}
+
+This section answers the research question of the introduction. We first
+summarise the main results, then we discuss which controller to choose, the
+limits of our model and the possible future work.
 
 \subsection{Summary of the main findings}
-\noindent\textcolor{red}{\textit{Draft for the author.}}\quad
-For the nominal \SI{400}{\kilogram} sprung mass and the
-\SI{50}{\milli\metre} bump, we would retain the passive suspension.
-It leaves \SI{42.6}{\milli\metre} of travel unused and gives the lowest
-RMS body acceleration. With the shared weights, all three active designs
-reduce peak travel but increase body acceleration and reduce the minimum
-tyre contact load (Table~\ref{tab:shared}). LQR saves the most travel
-(\SI{5.95}{\milli\metre}), but doubles the RMS acceleration. On the
-irregular road, RMS acceleration increases by about 39\% for all three
-active designs relative to the passive suspension.
+
+With the shared weights, the active controllers reduce the peak travel on
+the \SI{50}{\milli\metre} bump, on the irregular road and on the mixed course.
+They do not always do it on the \SI{100}{\milli\metre} bump. The price is
+comfort: in all the baseline tests their RMS body acceleration is higher
+than the passive one. On the irregular road, at \SI{400}{\kilogram}, the increase is about 39\%.
+The tyre contact also gets worse in the most severe cases, and the actuator
+has to give up to \SI{2000}{\newton}.
+
+For the nominal car (\SI{400}{\kilogram}) on the nominal bump we would keep
+the passive suspension. It still has \SI{42.6}{\milli\metre} of unused
+travel, so saving \SI{5.95}{\milli\metre} with LQR is not worth doubling the
+RMS acceleration.
 
 \subsection{Performance trade-offs and controller selection}
-\noindent\textcolor{red}{\textit{Draft for the author.}}\quad
-Among the active designs on the nominal bump, PID requires only travel
-feedback and has the lowest RMS actuator force. LQR and MPC require
-all four states. LQR gives the smallest peak travel, while MPC maintains
-the highest minimum tyre load. On the mild bump, LQR and MPC give the
-same response to numerical precision. The additional computation of MPC
-is most useful when a predicted constraint changes the force request.
 
-The choice of weights can reverse the comfort ranking. In the separate
-test in Appendix~\ref{sec:mpc}, changing the cost increased LQR peak
-travel from 31.5 to 46.1 mm on the nominal bump. RMS body acceleration
-fell from 0.995 to \SI{0.227}{\metre\per\second\squared}, well below
-the passive value of 0.497. On the 100 mm bump, however, the same design
-needed 89.5 mm. MPC reduced the time outside the 80 mm envelope from
-49 to 7 ms. Neither design therefore met a strict 80 mm limit in this test.
+Each controller has its own advantage:
+\begin{itemize}
+  \item \textbf{PID} needs only one sensor (the suspension travel), so it is
+  the simplest one. On the nominal bump it also uses the lowest RMS force.
+  \item \textbf{LQR} gives the smallest travel on the nominal bump, but it
+  needs all four states and does not consider the limits in advance.
+  \item \textbf{MPC} keeps the highest minimum tyre load among the three on
+  the nominal bump. It is useful when a limit is close, but it needs more
+  computation. When no limit is active it behaves like LQR.
+\end{itemize}
+
+The choice of the weights is at least as important as the choice of the
+controller. In the second tuning of Section~\ref{sec:mpc-cost}, where more
+travel is allowed, LQR uses \SI{46.1}{\milli\metre} on the nominal bump and
+the RMS body acceleration falls to
+\SI{0.227}{\metre\per\second\squared}, less than half of the passive value
+(0.497). But on the \SI{100}{\milli\metre} bump the same design needs
+\SI{89.5}{\milli\metre}, more than the limit. MPC reduces the time outside
+the limit from 49 to \SI{7}{\milli\second}, but it does not remove it
+completely.
+
+\subsubsection*{Why active control is still useful}
+
+The passive suspension has the lowest RMS body acceleration with our shared
+weights, but this does not mean that active control is useless. The main
+question of this project is when active control can reduce the suspension
+travel, and at what price. First, the reduction can be large: on the hump of
+the mixed course, LQR lowers the peak travel from 40.3 to
+\SI{17.4}{\milli\metre}, while the RMS acceleration only increases from 0.708
+to \SI{0.797}{\metre\per\second\squared}. Second, at the body mode
+(\SI{1.10}{\hertz}) active control also improves comfort. Third, the weights
+can be changed: with the second tuning, on the \SI{50}{\milli\metre} bump,
+LQR is more comfortable than the passive suspension, although this result
+cannot be extended to every road. So the best choice depends on what the
+vehicle needs: less travel when the space is limited, or more comfort when
+there is enough space.
 
 \subsection{Model limitations and practical implementation}
-\noindent\textcolor{red}{\textit{Draft for the author.}}\quad
-The linear tyre model cannot predict wheel motion after loss of contact,
-so the severe-bump results cannot establish how the vehicle would recover
-after the tyre leaves the road. The simulations also assume instantaneous
-force delivery and, for LQR and MPC, exact knowledge of all four states.
-In a vehicle, measurement noise, actuator response time and available
-power could reduce the predicted benefits.
+
+Our results come from a simple model, so we have to be careful:
+\begin{itemize}
+  \item the quarter-car model does not include pitch, roll or the other wheels;
+  \item the linear tyre cannot describe what happens after it leaves the road;
+  \item the actuator gives the force immediately, while a real one has a delay
+  and limited power;
+  \item LQR and MPC know all four states exactly, while in a real car they
+  must be measured or estimated, with noise.
+\end{itemize}
+For these reasons the real improvement would probably be smaller than the
+one in the simulations.
 
 \subsection{Recommendations and future developments}
-\noindent\textcolor{red}{\textit{Draft for the author.}}\quad
-We recommend establishing the usable suspension travel first and then
-tuning for comfort within that space. Before selecting a controller for
-a vehicle, we would repeat the severe tests with a tyre model that allows
-separation and recontact. We would also test state estimation with noisy
-measurements, include actuator dynamics and power limits, and verify that
-the MPC optimisation can finish within each \SI{10}{\milli\second}
-sampling interval.
-\par\endgroup
+
+We suggest first deciding how much suspension travel is really available, and
+then tuning the controller for comfort inside this space. The tuning should
+be checked with different masses, speeds and severe obstacles. As future
+work, we would use a tyre model that can lose and recover contact, add a state
+estimator with noisy sensors, include the actuator dynamics, and check that
+MPC can solve its problem within each \SI{10}{\milli\second} sample.
