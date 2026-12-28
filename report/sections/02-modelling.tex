@@ -7,16 +7,14 @@
 
 The quarter-car model describes how road excitation and actuator force
 affect suspension travel, body acceleration and tyre contact load.
-Sections~\ref{sec:system-description} and~\ref{sec:assumptions} explain
-how the full vehicle is reduced to two degrees of freedom and identify
-the assumptions behind this approximation. Section~\ref{sec:derivation}
-derives the equations of motion, the state-space model for controller
-design and the transfer functions for frequency-domain analysis.
-Sections~\ref{sec:parameters-validation}--\ref{sec:bench} specify the
+Sections~\ref{sec:system-description} and~\ref{sec:assumptions} introduce the full 
+vehicle system and how we reduced to two degrees of freedom one, and identify
+the assumptions behind this approximation. In section~\ref{sec:derivation}, 
+the equations of motion, the state-space model for controller
+design and the transfer functions for frequency-domain analysis are derived.
+Finally, sections~\ref{sec:parameters-validation}--\ref{sec:bench} specify the
 physical parameters, initial conditions, road profiles and numerical
-settings. Section~\ref{sec:passive-verification} examines the passive
-modes and verifies the model against an equivalent formulation in
-absolute displacements.
+settings shared in the design of all three control strategies. 
 
 \subsection{Reduction of the full-vehicle model to two degrees of freedom}
 \label{sec:system-description}
@@ -39,8 +37,8 @@ the sprung body $m$.
   \label{fig:full-car}
 \end{figure}
 
-For our comparison we want to follow the force from one tyre to the
-body. We therefore keep one wheel and the share of the body it supports
+For semplicity, in our comparison, we analyse just one wheel and
+ the share of the body it supports
 (Figure~\ref{fig:quarter-car}). This leaves two independent vertical
 displacements, $z_u$ for the wheel and axle of mass $m_u$ and $z_s$ for
 the body of mass $m_s$. We prescribe the road height $z_r$
@@ -61,8 +59,7 @@ damper or tyre stiffness $k_t$.
 \subsection{Modelling assumptions and domain of validity}
 \label{sec:assumptions}
 
-To establish a mathematical model suitable for linear control synthesis
-and comparative performance analysis, the following assumptions are adopted:
+The assumptions we adopted are outlined below:
 \begin{itemize}[leftmargin=*,nosep]
   \item The sprung and unsprung masses are modelled as rigid bodies
     undergoing exclusively vertical translational motion.
@@ -74,7 +71,7 @@ and comparative performance analysis, the following assumptions are adopted:
     instantaneous response, subject to a prescribed force saturation
     limit of $\pm\SI{2000}{\newton}$.
   \item All displacements are defined relative to the static equilibrium
-    configuration, allowing gravitational terms to be eliminated from
+    configuration, so gravitational terms can be eliminated from
     the governing equations of motion.
   \item Continuous contact between the tyre and the road surface is assumed.
   \item Longitudinal and lateral vehicle dynamics, pitch and roll motions,
@@ -143,13 +140,9 @@ Equation~\eqref{eq:state-space} are
   \end{bmatrix},
 \end{equation*}
 
-\noindent The third row explains why the input is road velocity even
-though we specify a bump by its height. Differentiating the tyre
-deflection gives $\dot x_3=x_4-\dot z_r$ \citep[p.~303]{rajamani2011}.
-We differentiate the prescribed road profile analytically.
-
-In both MATLAB and Simulink we obtain the three outputs directly from
-the states and the applied force.
+In our comparison, we used three outputs to evaluate 
+the suspension performance: suspension travel, body acceleration and tyre load variation. 
+They are obtained from the state variables and the actuator force as follows:
 
 \begin{equation}
   \begin{aligned}
@@ -163,17 +156,8 @@ the states and the applied force.
   \end{aligned}
   \label{eq:plant-outputs}
 \end{equation}
-The sign of $\Delta F_t$ matters. As the wheel rises relative to the road,
-the tyre unloads. We subtract $\Delta F_t$ from the static load to obtain
-$F_t=(m_s+m_u)g-\Delta F_t$. Gravity therefore enters the contact check
-even though it disappeared from the equations of motion.
-
-The actuator force enters the body acceleration directly through $F_a/m_s$.
-For a \SI{400}{\kilogram} body, a \SI{2000}{\newton} force contributes
-\SI{5}{\metre\per\second\squared} before we add the spring and damper
-terms. Travel and tyre deflection depend on the states alone. This
-difference matters when we design a controller to limit both travel
-and acceleration.
+We evaluated the total tyre load as
+$F_t=(m_s+m_u)g-\Delta F_t$.
 
 \subsubsection{Transfer functions and force-to-travel transmission zeros}
 \label{sec:laplace-domain}
@@ -267,20 +251,15 @@ When both inputs act, their contributions add.
   \label{eq:superposition}
 \end{equation}
 
-The two transfer functions have the same poles. Their numerators tell us
-something different. To reduce the road contribution $G_2(s)Z_r(s)$, the
-actuator has to produce a change in travel through $G_1(s)$. Whatever
-force we choose, that contribution vanishes when
+The two transfer functions have the same poles. Moreover, the zero of $G_1(s)$ is:
 
 \begin{equation}
   s = \pm j\omega_z, \qquad
   \omega_z = \sqrt{\frac{k_t}{m_s + m_u}},
   \label{eq:transmission-zeros}
 \end{equation}
-At this frequency the two masses move together in response to the actuator.
-Their relative displacement due to the force is zero. The road can still
-produce travel through $G_2$. This distinction explains why the travel
-curves meet at a nonzero value in Section~\ref{sec:comparison}.
+This implies that, at this frequency, regardeless the actuator's force, its contrubution is always null. Nevertheless, 
+the road can still produce travel through $G_2$.
 
 \subsection{Physical parameters, initial conditions and constraints}
 \label{sec:parameters-validation}
@@ -288,8 +267,7 @@ curves meet at a nonzero value in Section~\ref{sec:comparison}.
 
 We use the working parameters in Table~\ref{tab:plant-parameters} for all
 four configurations. They come from the group's \texttt{model1.m} and
-are now stored in \texttt{params.m}. The team proposed this set on
-13 December (D23).
+are now stored in \texttt{params.m}.
 
 \begin{table}[H]
   \centering
@@ -324,7 +302,7 @@ so the nominal contact load is
 \]
 
 \subsubsection{Initial state at static equilibrium}
-Each run starts at rest on a level road. Displacements are measured
+Each run starts at rest on a level road and displacements are measured
 relative to the static equilibrium for the selected sprung mass.
 \begin{table}[H]
 \centering\small
@@ -371,21 +349,20 @@ Tyre deflection at unloading & $x_3\leq F_{t,0}/k_t$ & 17.658 mm \\
 \end{tabular}
 \end{table}
 The simulation enforces actuator saturation and records any excursions
-beyond the travel envelope. The contact condition determines the range
-of validity of the linear tyre model. At nominal load,
+beyond the travel envelope. The maximum tyre defection may be calucated as:
 \[
  F_t=(m_s+m_u)g-k_tx_3\geq 0
  \quad\Longrightarrow\quad
  x_3\leq\frac{(m_s+m_u)g}{k_t}
  =\frac{4414.5}{250000}\,\mathrm{m}=\SI{0.017658}{\metre}.
 \]
-At zero contact load the model reaches its physical limit and cannot
-describe wheel separation or recontact. The MPC controller also uses a
-soft lower bound of 60\% of the static load on the predicted contact
-force (Section~\ref{sec:control-strategies}).
+If $x_3$ exceed the limit value, the assumption of continuos contact
+ between the road and the wheel is violated.
 
 \subsection{Parametrisation of road excitation}
-\subsubsection{Isolated raised-cosine bump}
+To evaluate the suspension performance, we considered three different road profiles: an isolated bump,
+a stochastic irregular road and a combined course, which contains several kinds of disturbances.
+\subsubsection{Isolated bump}
 For a bump of height $h$ starting at $t_0$ and lasting $T_b$, the road
 displacement and its analytical derivative are
 \[
@@ -421,38 +398,16 @@ Simulation duration & $T_{\mathrm{sim}}$ & 10 & s \\
 \end{tabular}
 \end{table}
 
-\subsubsection{Band-limited stochastic road excitation}
-The irregular profile is a sum of $N$ sinusoidal components with
-frequencies $f_i$ and independent phases $\phi_i$ uniformly distributed
-over $[0,2\pi)$. The amplitude of each component is proportional to $1/f_i$.
-\[
- z_r(t)=K w(t)\sum_{i=1}^{N}\frac{1}{f_i}
- \cos(2\pi f_i t+\phi_i).
-\]
-The half-cosine window $w(t)$ increases from zero to unity over the
-first second. The factor $K$ sets the RMS height after this interval.
-\begin{table}[H]
-\centering\small
-\caption{Stochastic road parameters for the 30 s profile.}
-\begin{tabular}{@{}ll@{}}
-\toprule
-Parameter & Value \\
-\midrule
-Simulation duration & 30 s \\
-Reference speed & 20 m/s (72 km/h) \\
-Excitation frequency range & 0.5--20 Hz \\
-RMS displacement after fade-in & 10 mm \\
-Fade-in duration & 1 s \\
-Spectral amplitude dependence & $1/f$ \\
-Frequency spacing & $1/30$ Hz \\
-Number of components & 586 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\subsubsection{Stochastic road excitation}
+The irregular profile was generated by superimposing 586 
+sinusoidal waves with frequencies ranging from 0.5 to 20 Hz and 
+randomly distributed phases. 
+The amplitude of each wave is inversely proportional to 
+its frequency, representing larger undulations at lower frequencies. 
 
-\subsubsection{Spatial profile of the mixed road course}
-The \SI{480}{\metre} course combines raised-cosine obstacles with two
-stretches of stochastic roughness. At constant speed $v$, the distance
+\subsubsection{Mixed road course}
+The \SI{480}{\metre} course combines various bumps with two sections of stochastic roughness. 
+At constant speed $v$, the distance
 travelled is $s(t)=vt$ and an obstacle of length $L_b$ lasts $T_b=L_b/v$.
 \begin{table}[H]
 \centering\small
@@ -470,9 +425,7 @@ Rough irregular road & 360 & 120 & 10 RMS \\
 \bottomrule
 \end{tabular}
 \end{table}
-The two roughness levels correspond to 0.3 and 1 times the reference
-amplitude. Each irregular section has a \SI{10}{\metre} half-cosine
-taper at both ends.
+
 
 \begin{figure}[H]
 \centering\includegraphics[width=.88\linewidth]{fig_course.pdf}
@@ -481,30 +434,16 @@ taper at both ends.
 \subsection{Numerical simulation framework}
 \label{sec:bench}
 \subsubsection{Time integration and controller sampling}
-The Rajamani equations use road velocity $\dot z_r(t)$ as the disturbance input.
-\begin{table}[H]
-\centering\small
-\caption{Numerical settings for the quarter-car model.}
-\begin{tabular}{@{}ll@{}}
-\toprule
-Parameter & Value \\
-\midrule
-Simulation environment & MATLAB \\
-Independent implementation check & Simulink \\
-Integration method & Fourth-order Runge--Kutta (RK4) \\
-Integration step and frequency & 0.001 s (1000 Hz) \\
-Initial time & 0 s \\
-Initial state & $[0,0,0,0]^T$ \\
-\bottomrule
-\end{tabular}
-\end{table}
-The PID filter and integrator are updated at every Runge--Kutta stage.
-LQR and MPC hold each force for ten integration steps, giving a sampling
-period of \SI{10}{\milli\second} and an update frequency of \SI{100}{\hertz}.
+We simulated the suspension models in MATLAB using the fourth-order 
+Runge–Kutta method (RK4) with a fixed time step of 1 ms. The PID controller 
+was evaluated at each integration stage, while the 
+LQR and MPC controllers update the actuator force every 10 ms, 
+keeping it constant between consecutive updates.
 
 \subsubsection{Sprung-mass and vehicle-speed variations}
-The static tyre load varies with the sprung mass. The unsprung mass,
-spring and tyre stiffnesses and damping coefficient remain fixed.
+To better evaluate the preformance of the controllers, we tested three different quarter-car masses, keeping
+ the unsprung mass, spring and tyre stiffnesses
+and damping coefficient fixed.
 \begin{table}[H]
 \centering\small
 \caption{Quarter-car masses and corresponding static tyre loads.}
@@ -518,7 +457,8 @@ Increased & 1.3 & 520 & 570 & 5591.7 \\
 \bottomrule
 \end{tabular}
 \end{table}
-At fixed geometry, the first hump takes 0.8 s to cross at 15 m/s and 0.4 s at 30 m/s.
+Whereas, to invistagate how the speed influences the suspension performance, 
+on the same 480m mixed course, we tested three differnt constant speeds.
 \begin{table}[H]
 \centering\small
 \caption{Vehicle speeds and traversal times for the 480 m course.}
@@ -560,42 +500,3 @@ With all quantities expressed in SI units, the instantaneous cost is
  +0.10\left(\frac{F_a}{2000}\right)^2 .
 \end{aligned}
 \]
-The \SI{5}{\milli\metre} scale determines the contribution of travel
-to the cost. The physical travel envelope remains \SI{80}{\milli\metre}.
-
-
-\subsection{Passive modal analysis and numerical model verification}
-\label{sec:passive-verification}
-
-We checked the model in two ways. First, the eigenvalues of $A$ give
-the body and wheel modes in Table~\ref{tab:modal-validation}. We calculate
-each damping ratio as $\zeta_i=-\operatorname{Re}(\lambda_i)/|\lambda_i|$.
-Equation~\eqref{eq:transmission-zeros} gives a force-to-travel zero at
-\SI{3.7513}{\hertz} ($\omega_z=\SI{23.570}{\radian\per\second}$), between
-the two modes.
-
-Second, we repeated the calculation with absolute displacements and
-road height as input in \texttt{quarter\_car\_displacement.m}. The poles
-and the two frequency responses agreed to within $8\times10^{-15}$ in
-relative terms. This checks the change of coordinates. Validating the
-parameters against a vehicle would require measurements.
-
-\begin{table}[H]
-  \centering
-  \caption{Passive modal validation using the working parameters.}
-  \label{tab:modal-validation}
-  \begin{tabular}{@{}lccc@{}}
-    \toprule
-    Mode & Natural frequency (\si{\hertz}) & Damping ratio & Reference frequency (\si{\hertz}) \\
-    \midrule
-    Body bounce & \num{1.1011} & \num{0.3190} & \num{1.10} \\
-    Wheel hop & \num{11.5021} & \num{0.2808} & \num{11.50} \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-The passive reference on the \SI{50}{\milli\metre} bump reaches
-\SI{37.4}{\milli\metre} peak travel and \SI{0.497}{\metre\per\second\squared}
-RMS body acceleration. On the independent irregular road the respective
-values are \SI{33.8}{\milli\metre} and \SI{1.309}{\metre\per\second\squared}.
-The lower travel on that road therefore gives no assurance of a smoother ride.

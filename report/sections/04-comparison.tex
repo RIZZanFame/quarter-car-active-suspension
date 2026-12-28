@@ -1,57 +1,25 @@
 \section{Comparative performance and robustness}
 \label{sec:comparison}
 
-This section examines how PID, LQR and MPC affect the trade-off between
-suspension travel and ride comfort relative to the passive suspension.
+In this section, we examine how PID, LQR and MPC affect the trade-off between
+suspension travel and ride comfort in comparison to the passive suspension.
 It also assesses whether the tyre maintains contact with the road and
 how much actuator force each controller requires.
-
-Section~\ref{sec:comparison-method} defines the test scenarios and
-performance indices. Section~\ref{sec:road-results} compares the
-time-domain responses to isolated bumps, an irregular road and a mixed
-course. Section~\ref{sec:frequency-results} examines how excitation
-frequency affects suspension travel and body acceleration.
-Section~\ref{sec:tuning-results} evaluates the effect of controller
-tuning on an independent realisation of road roughness. Finally,
-Section~\ref{sec:robustness-results} assesses sensitivity to sprung mass
-and vehicle speed, actuator saturation and compliance with travel and
-tyre contact limits.
 
 \subsection{Comparative evaluation methodology}
 \label{sec:comparison-method}
 For each operating condition, we apply the same road velocity to all four
-configurations using the model, initial conditions and integration scheme
-in Section~\ref{sec:modelling}. The passive suspension provides the reference
-for changes in travel, ride comfort, tyre contact and actuator effort.
+configurations within the shared framework introduced in Section~\ref{sec:modelling}.
 
-\subsubsection{Evaluation objectives and reference configurations}
-\begin{table}[H]
-\centering\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.15}
-\caption{Feedback and constraint handling in the four suspension configurations.}
-\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{.21\linewidth}>{\raggedright\arraybackslash}p{.18\linewidth}>{\raggedright\arraybackslash}p{.32\linewidth}@{}}
-\toprule
-Configuration & Control strategy & Feedback & Constraint handling \\
-\midrule
-Passive & Spring and damper & None & No actuator \\
-PID & Filtered PID & Suspension travel & Force saturation and anti-windup \\
-LQR & Discrete linear quadratic regulation & All four states & Clipping of the requested force \\
-MPC & Constrained predictive control & All four states & Hard force bounds and soft limits on travel and tyre load \\
-\bottomrule
-\end{tabular}
-\end{table}
-The PID comparison captures differences in both feedback information
-and control law. LQR and MPC use the same states and baseline cost,
-allowing us to assess the effect of predicting constraints.
-
-\subsubsection{Simulation scenarios and test matrix}
+\subsubsection{Simulation scenarios}
 \label{sec:test-matrix}
-Each tick in Table~\ref{tab:baseline-matrix} represents the passive
-suspension and all three active designs at the indicated sprung mass.
+Each tick in Table~\ref{tab:baseline-matrix} shows the tests exectuted for the passive
+suspension and all three active designs.
 \begin{table}[H]
 \centering\small
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.12}
-\caption{Baseline test matrix by road input and sprung mass.}
+\caption{Tests done by road input and sprung mass.}
 \label{tab:baseline-matrix}
 \begin{tabular}{@{}llccc>{\raggedright\arraybackslash}p{.29\linewidth}@{}}
 \toprule
@@ -69,58 +37,33 @@ Identifier & Road input & 320 kg & 400 kg & 520 kg & Purpose \\
 \bottomrule
 \end{tabular}
 \end{table}
-The 19 conditions give 76 baseline runs. The nine mixed-course conditions
-cover all combinations of mass and speed. We evaluate each 480 m run
-as a whole and over five consecutive windows covering the hump (0--80 m),
-paired bumps (80--160 m), pothole (160--240 m), smooth road (240--360 m)
-and rough road (360--480 m). The state evolves continuously across
-window boundaries.
+The 19 conditions give 76 baseline runs and the nine mixed-course conditions
+cover all combinations of mass and speed.
 
 \subsubsection{Controller tuning and evaluation protocol}
 \label{sec:comparison-tuning}
-\textbf{Shared objective.}
-All three baseline designs use the normalisation scales and weights
-in Section~\ref{sec:baseline-objective}.
 
-\noindent\textbf{Individual tuning.}
-We evaluate five candidates per controller on the 50 mm bump and a
-mixed course. We vary the PID gains or the design weights for LQR and
-MPC while keeping the scoring weights fixed. Each test incurs a single
-penalty of 100 if a limit is violated or tyre contact is lost. We average
-the two penalised scores and select the lowest-scoring candidate for
-each controller.
-\begin{table}[H]
-\centering\small
-\caption{Separation of controller selection and mixed-course evaluation.}
-\begin{tabular}{@{}lll@{}}
-\toprule
-Parameter & Tuning & Evaluation \\
-\midrule
-Random seed & 20261203 & 20261220 \\
-Controller parameters & Varied between candidates & Fixed after selection \\
-Road roughness & Tuning realisation & Independent realisation \\
-Obstacle geometry & Fixed & Unchanged \\
-Purpose & Candidate selection & Performance assessment \\
-\bottomrule
-\end{tabular}
-\end{table}
-We evaluate the selected designs and the passive reference at all
-three speeds and all three sprung masses on the mixed course. This gives
-36 full-course records. Only the roughness changes between tuning and
-evaluation, so these tests do not establish performance on new obstacle
-shapes. Section~\ref{sec:tuning-results} reports the effect of tuning.
+All three baseline designs use the normalisation scales and weights
+in Section~\ref{sec:baseline-objective}. However, we evaluated
+ five candidates per controller on the 50 mm bump and a
+mixed course. We varied the PID gains or the design weights for LQR and
+MPC while keeping the scoring weights fixed and each test incured a single
+penalty of 100 if a limit was violated or tyre contact was lost. We averaged
+the two penalised scores and selected the lowest-scoring candidate for
+each controller. Section~\ref{sec:tuning-results} reports the effect of tuning.
 
 \subsubsection{Performance evaluation indices}
 \label{sec:comparison-indices}
-We use a 10 s window for every isolated bump because extending the flat
-portion of the road would reduce the RMS acceleration for the same
-transient. We evaluate the irregular road over 30 s using the evaluation
-seed in Section~\ref{sec:comparison-tuning}. For each mixed-course window
-in Section~\ref{sec:test-matrix}, the duration equals its length divided
-by vehicle speed.
+We evaluated the suspension performance using peak suspension travel, RMS body acceleration, tyre load variation and actuator force. 
+While, the physical constraints were assessed by monitoring the minimum tyre contact load, suspension travel limit violations and the percentage 
+of time the actuator operates at saturation. In addition, in case of isolated bump, we also 
+evaluated the post-bump recovery time which measures how quickly the vehicle body stabilises after passing over a bump. 
+It is defined as the time elapsed from the end of the bump until the absolute body acceleration falls below 0.1 m/s² and remains below this threshold.
+Table~\ref{tab:performance-indices} displays all the performance indices considered during the analysis.
 \begin{table}[H]
 \centering\small
 \caption{Performance indices and feasibility checks for the common comparison.}
+\label{tab:performance-indices}
 \begin{tabular}{@{}lllll@{}}
 \toprule
 Category & Index & Symbol & Unit & Criterion \\
@@ -141,54 +84,6 @@ Feasibility & All checks passed & $I_{\mathrm{ok}}$ & --- & One \\
 \bottomrule
 \end{tabular}
 \end{table}
-
-\noindent\textbf{RMS and peak response.}
-Let $W=[t_a,t_b]$ and $T=t_b-t_a$. For body acceleration
-$a=\ddot z_s$, tyre-load variation $\Delta F_t$ and applied force $F_a$,
-we compute
-\[
- q_{\mathrm{RMS}}=\sqrt{\frac{1}{T}\int_{t_a}^{t_b}q^2(t)\,dt},
- \qquad q_{\mathrm{peak}}=\max_{t\in W}|q(t)|.
-\]
-The same absolute peak definition applies to suspension travel $x_1$.
-We use the trapezoidal rule for time integrals and evaluate extrema
-at the recorded samples.
-
-\noindent\textbf{Tyre contact and travel.}
-The minimum contact load and the time outside the travel envelope are
-\[
- F_{t,\min}=\min_{t\in W}\big[(m_s+m_u)g-k_tx_3(t)\big],
- \qquad
- T_{\mathrm{exc}}=\int_{t_a}^{t_b}
- \mathbf{1}_{\{|x_1(t)|>x_{1,\max}\}}\,dt .
-\]
-The indicator $\mathbf{1}$ equals one when its condition holds and zero
-otherwise. We set $I_{\mathrm{loss}}=1$ if $F_{t,\min}\leq 0$ and zero
-otherwise. The overall flag $I_{\mathrm{ok}}$ equals one only if contact
-remains positive, peak travel stays within the envelope and peak applied
-force stays within its limit to a numerical tolerance of
-\SI{1e-6}{\newton}.
-
-\noindent\textbf{Actuator saturation.}
-We express the recorded saturation fraction as a percentage of the window,
-allowing for numerical tolerance at the force limit,
-\[
- T_{\mathrm{sat}}=\int_{t_a}^{t_b}
- \mathbf{1}_{\{|F_a(t)|\geq(1-10^{-6})F_{\max}\}}\,dt,
- \qquad S_{\%}=100\,\frac{T_{\mathrm{sat}}}{T}.
-\]
-
-\noindent\textbf{Post-bump recovery.}
-For isolated bumps only, we measure $t_{\mathrm{rec}}$ from the end of
-the bump to the first sample after the last post-bump exceedance of
-$|\ddot z_s|=\SI{0.1}{\metre\per\second\squared}$. Recovery time is zero
-if the threshold is never exceeded after the bump. An exceedance at
-the final sample indicates that recovery was not observed.
-
-The controller-specific tables use sample averages and the last threshold
-exceedance. These conventions account for small RMS differences and a
-one-sample (\SI{1}{\milli\second}) offset in recovery time relative to
-the common comparison.
 
 \subsubsection{Robustness and constraint assessment}
 \label{sec:robustness-method}

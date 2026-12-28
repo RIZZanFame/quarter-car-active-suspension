@@ -7,9 +7,11 @@ transmitted to the vehicle body. However, isolating the body from road
 disturbances requires relative displacement between the wheel and the body, 
 introducing a fundamental trade-off between ride comfort and suspension travel.
 
-An active suspension uses an actuator between the wheel assembly and
-the vehicle body to influence their relative motion. This project
-compares three control strategies with a passive suspension to answer
+A suspension can be of two kinds: active or passive. If it uses an actuator 
+between the wheel assembly and
+the vehicle body to influence their relative motion is active, while it is considered passive, 
+if it lacks of an actuator force to mitigate the wheel-chassis relative motion. This project aim to 
+compare three control strategies with a passive suspension to answer
 the following research question.
 
 \medskip
@@ -21,24 +23,24 @@ that reduction affect ride comfort, tyre contact and actuator effort?}
 \noindent The study has four objectives.
 \begin{enumerate}[leftmargin=*,itemsep=0.4em,parsep=0pt]
 \item \textbf{Mathematical modelling and numerical simulation.}
-Derive the equations of motion of a two-degree-of-freedom quarter-car
+We aim to derive the equations of motion of a two-degree-of-freedom quarter-car
 model, analyse its dynamic response and implement a common simulation
-framework in MATLAB, with an independent check in Simulink.
+framework in MATLABand Simulink.
 
 \item \textbf{Controller design and theoretical formulation.}
-Derive three control laws. Proportional--integral--derivative (PID)
-control uses suspension travel. The linear quadratic regulator (LQR)
-and model predictive controller (MPC) use full-state feedback.
-MPC accounts for constraints over a finite prediction horizon.
+We study three control laws, Proportional--integral--derivative (PID)
+control, linear quadratic regulator (LQR)
+and model predictive controller (MPC), and attempted to apply them in the context of a 
+two-degree-of-freedom quarter-car suspension.
 
 \item \textbf{Comparative performance and robustness.}
-Quantify the trade-offs between ride comfort, road holding, suspension
+We attempted to quantify the trade-offs between ride comfort, road holding, suspension
 travel and actuator effort under deterministic and stochastic road
-excitation. Assess how controller tuning, sprung mass and vehicle speed
+excitation. Moreover, we tried to asses how changes in sprung mass and vehicle speed
 influence these trade-offs.
 
 \item \textbf{Engineering assessment and practical implications.}
-Identify when active control offers an advantage over passive suspension
+Finally, we attempted to identify when active control offers an advantage over passive suspension
 and determine how model assumptions, sensing requirements and actuator
 limitations affect controller selection.
 \end{enumerate}
