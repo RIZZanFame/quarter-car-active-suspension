@@ -314,19 +314,18 @@ the nonlinear model, when the actuator clips and the anti-windup has to work.
 \subsection{How the Simulink PID responds to a bump}
 \label{sec:pid-simulink}
 
-As the wheel starts to climb the bump, it rises faster than the body.
-Travel $x_1=z_s-z_u$ becomes negative, so the \emph{Travel Error} block
-gives a positive error. The filtered derivative responds to the increasing
-error and the actuator pushes the body upwards and the wheel downwards.
-The force opposes the relative motion, but it also accelerates the
-body. We can therefore reduce travel and still give the passenger
-a harder ride.
+When the wheel starts to climb the bump, it rises faster than the body. The
+travel $x_1=z_s-z_u$ becomes negative, so the \emph{Travel Error} block gives a
+positive error. The error is increasing, so the filtered derivative reacts and
+the actuator pushes the body upwards and the wheel downwards. This force opposes
+the relative motion, but it also accelerates the body. For this reason we can
+reduce the travel and, at the same time, give the passenger a harder ride.
 
-We build the model in Figure~\ref{fig:pid-simulink-overview} with
+We build the model in Figure~\ref{fig:pid-simulink-overview} with the script
 \path{models/build_simulink_model.m}. At the start of each run,
-\path{quarter_car_pid_init.m} loads the plant, gains and road.
-We use \texttt{slOverrides} to change the force limit, $T_{aw}$, mass
-or bump height without retuning the controller.
+\path{quarter_car_pid_init.m} loads the plant, the gains and the road. When we
+want to change the force limit, $T_{aw}$, the mass or the bump height, we use
+\texttt{slOverrides}, so the controller is not tuned again.
 
 \begin{figure}[H]
   \centering
@@ -337,46 +336,52 @@ or bump height without retuning the controller.
   \label{fig:pid-simulink-overview}
 \end{figure}
 
-Figure~\ref{fig:quarter-car-feedback} uses road height $z_r$.
-Why does Figure~\ref{fig:pid-simulink-overview} use road velocity?
-The plant already keeps track of tyre deflection $x_3=z_u-z_r$.
-To update it we need $\dot x_3=x_4-\dot z_r$, so we feed
-\texttt{roadVelInput} to the plant and log the height separately.
-The controller has no advance information about the bump.
+There is one difference between the two diagrams.
+Figure~\ref{fig:quarter-car-feedback} uses the road height $z_r$, while
+Figure~\ref{fig:pid-simulink-overview} uses the road velocity. The reason is that
+the tyre deflection $x_3=z_u-z_r$ is already a state of the plant. To update it we
+need $\dot x_3=x_4-\dot z_r$, so we send \texttt{roadVelInput} to the plant and we
+log the height separately. The controller does not know in advance that the bump
+is coming.
 
-Inside \emph{Filtered PID}, the same error feeds three branches.
-The proportional branch gives $K_p e$. The filtered derivative gives
-$K_d(e-q)/T_f$, so it falls to zero if the error stays constant long
-enough for $q$ to catch up. The third branch integrates $K_i e+c_{aw}$
-to give a force $I$. The \emph{Force Request} block adds all three.
-The \emph{Actuator Limit} clips this sum. A second block, \emph{PD Limit},
-clips just the first two terms to calculate the correction in
-Equation~\eqref{eq:back-calculation}. Only the first limiter can change
-the force sent directly to the plant.
+Inside \emph{Filtered PID} the same error goes to three branches. The
+proportional branch gives $K_p e$. The filtered derivative gives $K_d(e-q)/T_f$,
+so it goes to zero if the error stays constant long enough for $q$ to reach it.
+The third branch integrates $K_i e+c_{aw}$ and gives the force $I$. The
+\emph{Force Request} block adds the three terms and the \emph{Actuator Limit}
+clips the sum. There is also a second block, \emph{PD Limit}, which clips only
+the first two terms and is used to calculate the correction in
+Equation~\eqref{eq:back-calculation}. Only the first limiter acts directly on the
+force that goes to the plant.
 
-We can see the effect of each block by changing \texttt{ctrlMode} with
-the same road and gains. Mode~0 sets the error to zero and gives the
-passive response. Mode~1 applies the full request. Comparing it with
-mode~3 isolates the effect of clipping. Comparing modes~3 and~2 then
-isolates back-calculation, since both use the same force limit and only
-mode~2 enables the correction. We use mode~2 by default.
+With \texttt{ctrlMode} we can see the effect of each block, using the same road
+and the same gains:
+\begin{itemize}
+  \item mode~0 sets the error to zero and gives the passive response;
+  \item mode~1 applies the full request, without any limit;
+  \item mode~2 uses the force limit and the back-calculation, and it is our
+  default;
+  \item mode~3 uses the force limit without the back-calculation.
+\end{itemize}
+If we compare modes~1 and~3 we see only the effect of the clipping. If we compare
+modes~3 and~2 we see only the effect of the back-calculation.
 
-The state-space block returns the four states with $C=I_4$ and $D=0$.
-Changing $u$ changes acceleration immediately through $C_a x+D_a u$,
-but the suspension has to move before $x_1$ changes. We calculate
-acceleration and $k_t x_3$ outside the feedback path, so the loop
-needs no artificial delay.
+The state-space block returns the four states, with $C=I_4$ and $D=0$. When $u$
+changes, the acceleration changes immediately through $C_a x+D_a u$, but the
+suspension has to move before $x_1$ changes. We calculate the acceleration and
+$k_t x_3$ outside the feedback path, so the loop does not need an artificial
+delay.
 
-In \path{tests/validate_simulink_pid.m} we check for algebraic loops
-and compare the logged signals with a MATLAB model driven by road
-height. We repeat the comparison at \SI{484.71}{\newton} because the
-nominal bump never reaches the \SI{2000}{\newton} limit. Without this
-second run, even a disconnected limiter could pass the comparison.
+The script \path{tests/validate_simulink_pid.m} checks that there are no algebraic
+loops and compares the logged signals with a MATLAB model that uses the road
+height as input. We repeat the comparison with a limit of \SI{484.71}{\newton},
+because the nominal bump never reaches \SI{2000}{\newton}. Without this second
+run, even a limiter that is not connected could pass the test.
 
-The largest force difference in Table~\ref{tab:pid-simulink-validation}
-is \SI{0.169}{\newton}. We allow \SI{0.01}{\percent} of the unlimited
-peak, or about \SI{0.194}{\newton}. The largest travel difference is
-\SI{3.14}{\micro\metre} against a tolerance of \SI{10}{\micro\metre}.
+In Table~\ref{tab:pid-simulink-validation} the largest force difference is
+\SI{0.169}{\newton}. The tolerance is \SI{0.01}{\percent} of the unlimited peak,
+which is about \SI{0.194}{\newton}. The largest travel difference is
+\SI{3.14}{\micro\metre}, and the tolerance is \SI{10}{\micro\metre}.
 
 \begin{table}[H]
   \centering
@@ -407,11 +412,11 @@ peak, or about \SI{0.194}{\newton}. The largest travel difference is
 \subsection{Nominal bump and frequency-domain trade-off}
 \label{sec:pid-nominal-results}
 
-In the 10 s run in Table~\ref{tab:pid-bump-metrics}, the actuator delivers
-the full request of \SI{1938.8}{\newton}. We use 96.9\% of the rating
-without reaching it, so modes 1, 2 and 3 give the same response. Peak
-travel is only \SI{34.05}{\milli\metre}, but the minimum tyre load falls
-to \SI{516.6}{\newton}, just 12\% of the static load.
+Table~\ref{tab:pid-bump-metrics} gives the results of the \SI{10}{\second} run.
+The peak request is \SI{1938.8}{\newton}, which is 96.9\% of the actuator limit.
+The limit is never reached, so modes~1, 2 and~3 give the same response. The peak
+travel is only \SI{34.05}{\milli\metre}, but the minimum tyre load goes down to
+\SI{516.6}{\newton}, which is just 12\% of the static load.
 
 \begin{table}[H]
   \centering
@@ -425,13 +430,13 @@ to \SI{516.6}{\newton}, just 12\% of the static load.
     \toprule
     Metric & Passive & Linear PID & Limited PID + AW & Change vs.\ passive \\
     \midrule
-    RMS suspension travel (\si{\milli\metre}) & \num{5.339} & \num{4.115} & \num{4.115} & \SI{-22.93}{\percent} \\
+    RMS suspension travel (\si{\milli\metre}) & \num{5.339} & \num{4.115} & \num{4.115} & \SI{-22.92}{\percent} \\
     Peak $|$suspension travel$|$ (\si{\milli\metre}) & \num{37.42} & \num{34.05} & \num{34.05} & \SI{-9.01}{\percent} \\
     RMS body acceleration (\si{\metre\per\second\squared}) & \num{0.4974} & \num{0.8941} & \num{0.8941} & \SI{+79.74}{\percent} \\
-    Peak $|$body acceleration$|$ (\si{\metre\per\second\squared}) & \num{4.472} & \num{9.051} & \num{9.051} & \SI{+102.39}{\percent} \\
+    Peak $|$body acceleration$|$ (\si{\metre\per\second\squared}) & \num{4.472} & \num{9.051} & \num{9.051} & \SI{+102.40}{\percent} \\
     Post-bump recovery time (\si{\second}) & \num{1.024} & \num{0.355} & \num{0.355} & \SI{-65.33}{\percent} \\
     RMS dynamic tyre load (\si{\newton}) & \num{212.66} & \num{385.37} & \num{385.37} & \SI{+81.21}{\percent} \\
-    Minimum total tyre load (\si{\newton}) & \num{2550.4} & \num{516.6} & \num{516.6} & \SI{-79.75}{\percent} \\
+    Minimum total tyre load (\si{\newton}) & \num{2550.5} & \num{516.6} & \num{516.6} & \SI{-79.75}{\percent} \\
     RMS actuator force (\si{\newton}) & \num{0} & \num{191.95} & \num{191.95} & --- \\
     Peak $|$actuator force$|$ (\si{\newton}) & \num{0} & \num{1938.8} & \num{1938.8} & --- \\
     Actuator saturation (\si{\percent}) & \num{0} & \num{0} & \num{0} & --- \\
@@ -439,20 +444,23 @@ to \SI{516.6}{\newton}, just 12\% of the static load.
   \end{tabular}
 \end{table}
 
-If we look only at the time it takes the body to settle, the PID performs
-well. Recovery falls from \SI{1.024}{\second} to \SI{0.355}{\second},
-a reduction of 65.33\%. RMS travel falls by 22.93\% and peak travel by
-9.01\%. But the passenger also experiences the first part of the bump.
-In Figure~\ref{fig:pid-bump-comparison} peak acceleration more than
-doubles (+102.39\%). RMS acceleration increases by 79.74\% and RMS
-tyre-load variation by 81.21\%.
+If we look only at the time that the body needs to settle, the PID works well. The
+recovery time goes from \SI{1.024}{\second} to \SI{0.355}{\second}, which is a
+reduction of 65.33\%. The RMS travel decreases by 22.92\% and the peak travel by
+9.01\%. However, the passenger also feels the first part of the bump. In
+Figure~\ref{fig:pid-bump-comparison} the peak acceleration is more than double
+the passive one (+102.40\%). The RMS acceleration increases by 79.74\% and the RMS
+dynamic tyre load by 81.21\%.
 
-Figure~\ref{fig:pid-frequency} helps explain the difference. The PID
-reduces travel gain by 57\% at the body mode and 49\% at wheel hop.
-At \SI{3.75}{\hertz} it leaves travel unchanged while multiplying the
-acceleration gain by 2.2. Acceleration gain falls below the passive
-curve only below about \SI{1.44}{\hertz} in this sweep. The shorter
-recovery and larger initial acceleration are therefore consistent.
+Figure~\ref{fig:pid-frequency} helps to explain this difference. The PID reduces
+the travel gain by 57\% at the body mode and by about one half at the wheel hop.
+At \SI{3.75}{\hertz} the travel does not change, as we expected from
+Equation~\eqref{eq:invariant-point}, but the acceleration gain is 2.2 times the
+passive one. The PID clearly improves the acceleration only below about
+\SI{1.44}{\hertz}. Close to the wheel hop the two acceleration curves almost
+coincide, and at the other frequencies of this sweep the PID is worse. So the two
+results agree: the slow oscillation of the body disappears sooner, but the fast
+part of the bump gives a larger acceleration.
 
 \begin{figure}[H]
   \centering
@@ -478,38 +486,35 @@ recovery and larger initial acceleration are therefore consistent.
 \label{sec:pid-simulink-study}
 
 \paragraph{What happens to the integral force when the actuator clips?}
-The nominal bump asks for less than \SI{2000}{\newton}, so it tells us
-little about anti-windup. We use \texttt{models/run\_simulink\_pid.m} to
-repeat the same bump with the force limit set to one quarter of the
-unlimited peak, \SI{484.71}{\newton}. We keep the gains fixed. In mode~2 the peak request now reaches
-\SI{2268.8}{\newton}, even though the actuator delivers at most
-\SI{484.71}{\newton}. Once the force clips, the wheel and body move
-differently, changing the travel seen by the PID. Simply trimming the
-unlimited force trace would miss this effect.
+The nominal bump needs less than \SI{2000}{\newton}, so it does not tell us much
+about the anti-windup. For this reason \texttt{models/run\_simulink\_pid.m} repeats
+the same bump with a force limit equal to one quarter of the unlimited peak,
+\SI{484.71}{\newton}, and with the same gains. In mode~2 the peak request is now
+\SI{2268.8}{\newton}, while the actuator gives at most \SI{484.71}{\newton}. The
+request is larger than before because, when the force is clipped, the wheel and
+the body move in a different way, and the PID measures a different travel. If we
+only cut the unlimited force signal at the limit, we would not see this effect.
 
-We compare the integral force at the end of the same 10 s window
+We compare the integral force at the end of the same \SI{10}{\second} window
 (Figure~\ref{fig:pid-simulink-saturation} and
-Table~\ref{tab:pid-simulink-saturation}).
+Table~\ref{tab:pid-simulink-saturation}). Without back-calculation, $I$ ends at
+\SI{-0.004}{\newton}. The actuator is at its limit for 1.86\% of the window, the
+RMS force is \SI{86.40}{\newton} and the RMS travel is \SI{5.003}{\milli\metre}.
+The integral gain is so small that it accumulates almost nothing.
 
-Without back-calculation, $I$ ends at \SI{-0.004}{\newton}. The actuator
-spends 1.86\% of the window at its limit. RMS force is \SI{86.40}{\newton}
-and RMS travel is \SI{5.003}{\milli\metre}. The integral gain is so small
-that very little error accumulates.
+With back-calculation, the RMS force, the RMS travel and the time at the limit are
+the same to the digits shown. The final integral force stays below
+\SI{0.01}{\newton} in absolute value, both with $T_{aw}=\SI{0.05}{\second}$ and
+with $T_{aw}=\SI{2}{\second}$. The clipping comes from the derivative term, so
+Equation~\eqref{eq:back-calculation} gives almost no correction to the integral.
 
-With back-calculation, RMS force, RMS travel and the time spent at the
-limit agree to the digits shown. The
-final integral force stays below \SI{0.01}{\newton} with either
-$T_{aw}=\SI{0.05}{\second}$ or \SI{2}{\second}. The derivative term causes
-the clipping, so Equation~\eqref{eq:back-calculation} assigns almost none
-of the excess to the integral.
-
-This separation matters for a controller with so little integral action.
-If we fed the whole difference $u-u_r$ into the integrator, the same test
-with $T_{aw}=\SI{0.05}{\second}$ would end with \SI{267.6}{\newton} of
-integral force, and the time constant of about \SI{19000}{\second} would
-hold it there. A slower $T_{aw}$ would only reduce that offset. We would
-check the tracking time again if we raised $K_i$ enough for the integral
-to cause saturation.
+This is important for a controller with so little integral action. If we sent the
+whole difference $u-u_r$ to the integrator, the same test with
+$T_{aw}=\SI{0.05}{\second}$ would end with \SI{267.6}{\newton} of integral force,
+and with a time constant of about \SI{19000}{\second} this force would stay there.
+A larger $T_{aw}$ would only make this offset smaller. If in the future we
+increased $K_i$ enough for the integral to cause saturation, we would have to
+check $T_{aw}$ again.
 
 \begin{figure}[H]
   \centering
@@ -537,7 +542,7 @@ to cause saturation.
       RMS force (\si{\newton}) & Sat.\ (\si{\percent}) &
       Final $I(\SI{10}{\second})$ (\si{\newton}) \\
     \midrule
-    Unlimited & \num{4.115} & \num{0.8941} & \num{191.96} & \num{0} & \num{0} \\
+    Unlimited & \num{4.115} & \num{0.8941} & \num{191.95} & \num{0} & \num{0} \\
     Limited, no AW & \num{5.003} & \num{0.6377} & \num{86.40} & \num{1.86} & \num{-0.004} \\
     AW, $T_{aw}=\SI{0.05}{\second}$ & \num{5.003} & \num{0.6377} & \num{86.40} & \num{1.86} & \num{-0.006} \\
     AW, $T_{aw}=\SI{2.0}{\second}$ & \num{5.003} & \num{0.6377} & \num{86.40} & \num{1.86} & \num{-0.004} \\
@@ -546,27 +551,33 @@ to cause saturation.
 \end{table}
 
 \paragraph{Which limit do we reach first?}
-We keep the gains fixed and change the sprung mass from 400 kg to
-320 and 520 kg (Table~\ref{tab:pid-simulink-robustness}). Relative to
-passive at the same mass, RMS travel falls by 21.6--24.3\% and recovery
-time by 61.6--69.9\%. RMS acceleration rises by 79.0--79.7\%.
+We keep the gains fixed and we change the sprung mass from \SI{400}{\kilogram} to
+\SI{320}{\kilogram} and \SI{520}{\kilogram}
+(Table~\ref{tab:pid-simulink-robustness}). Compared with the passive suspension at
+the same mass, the RMS travel decreases by 21.6--24.3\% and the recovery time by
+61.6--69.9\%, while the RMS acceleration increases by 79.0--79.7\%.
 
-The lightest case is the most revealing. The wheel carries less static
-load, and on the nominal bump peak body acceleration reaches
-\SI{11.28}{\metre\per\second\squared}. The minimum calculated tyre load
-falls from \SI{1640}{\newton} with passive suspension to
-\SI{-369}{\newton} with PID. Even though the linear poles remain stable,
-the contact assumption fails.
+The lightest case is the most critical one, because the static load on the wheel
+is lower. On the nominal bump the peak body acceleration reaches
+\SI{11.28}{\metre\per\second\squared}. The minimum calculated tyre load is
+\SI{1640}{\newton} with the passive suspension and \SI{-369}{\newton} with the PID.
+A tyre cannot pull on the road, so a negative value means that the wheel would
+lose contact and the linear model is no longer valid. This happens even if all
+the linear poles are stable.
 
-We then restore the 400 kg mass and vary the bump height from 20 to
-140 mm (Figure~\ref{fig:pid-simulink-robustness}). The minimum PID load
-changes from \SI{1296}{\newton} at 40 mm to \SI{-213}{\newton} at 60 mm.
-Linear interpolation gives a zero crossing near 57 mm. The first sampled
-bump that saturates the actuator is 60 mm. Finer steps would be needed
-to resolve the order of these two events. The linear calculation reaches
-the travel envelope near 107 mm, well beyond its contact range. For
-passive suspension the corresponding travel and contact thresholds
-are about 107 and 118 mm.
+Then we go back to \SI{400}{\kilogram} and we change the bump height from 20 to
+\SI{140}{\milli\metre} (Figure~\ref{fig:pid-simulink-robustness}). The first limit
+is the actuator. Before saturation the response is proportional to the bump
+height, so from the \SI{1938.8}{\newton} of the nominal bump we expect
+\SI{2000}{\newton} at about \SI{52}{\milli\metre}. The second limit is the tyre
+contact. The minimum load with the PID is \SI{1296}{\newton} at
+\SI{40}{\milli\metre} and \SI{-213}{\newton} at \SI{60}{\milli\metre}, and a linear
+interpolation gives zero at about \SI{57}{\milli\metre}. The travel is the last
+one: with the force limit active, the model reaches \SI{80}{\milli\metre} only at
+about \SI{107}{\milli\metre} of bump height, where the contact assumption has
+already failed, so this value is only indicative. With the passive suspension the
+order is different: the travel limit comes first, at about
+\SI{107}{\milli\metre}, and the contact is lost at about \SI{118}{\milli\metre}.
 
 \begin{figure}[H]
   \centering
@@ -593,14 +604,14 @@ are about 107 and 118 mm.
       RMS $\ddot z_s$ (\si{\metre\per\second\squared}) &
       Recovery (\si{\second}) & Min.\ $F_t$ (\si{\newton}) \\
     \midrule
-    \SI{320}{\kilogram} & Passive & \num{5.129} & \num{37.26} & \num{0.6197} & \num{0.897} & \num{1639.9} \\
-    \SI{320}{\kilogram} & PID + AW & \num{3.881} & \num{34.68} & \num{1.113} & \num{0.270} & \num{-369.2} \\
+    \SI{320}{\kilogram} & Passive & \num{5.129} & \num{37.26} & \num{0.6197} & \num{0.897} & \num{1639.7} \\
+    \SI{320}{\kilogram} & PID + AW & \num{3.881} & \num{34.68} & \num{1.113} & \num{0.270} & \num{-369.1} \\
     \midrule
-    \SI{400}{\kilogram} & Passive & \num{5.339} & \num{37.42} & \num{0.4974} & \num{1.024} & \num{2550.4} \\
+    \SI{400}{\kilogram} & Passive & \num{5.339} & \num{37.42} & \num{0.4974} & \num{1.024} & \num{2550.5} \\
     \SI{400}{\kilogram} & PID + AW & \num{4.115} & \num{34.05} & \num{0.8941} & \num{0.355} & \num{516.6} \\
     \midrule
-    \SI{520}{\kilogram} & Passive & \num{5.543} & \num{39.45} & \num{0.3825} & \num{1.188} & \num{3877.7} \\
-    \SI{520}{\kilogram} & PID + AW & \num{4.348} & \num{32.64} & \num{0.6846} & \num{0.456} & \num{1861.4} \\
+    \SI{520}{\kilogram} & Passive & \num{5.543} & \num{39.45} & \num{0.3825} & \num{1.188} & \num{3877.5} \\
+    \SI{520}{\kilogram} & PID + AW & \num{4.347} & \num{32.64} & \num{0.6845} & \num{0.456} & \num{1861.7} \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -608,17 +619,16 @@ are about 107 and 118 mm.
 \subsection{What the PID tests establish}
 \label{sec:pid-conclusions}
 
-Across the four operating modes, the Simulink model and the independent
-MATLAB calculation agree within \SI{3.2}{\micro\metre} in travel and
-\SI{0.18}{\newton} in force. This gives us confidence that the larger
-acceleration peak comes from the chosen feedback and gains.
+In the four operating modes, the Simulink model and the independent MATLAB
+calculation agree within \SI{3.2}{\micro\metre} in travel and \SI{0.18}{\newton} in
+force. So we can be confident that the larger acceleration peak comes from the
+feedback and the gains that we chose, and not from an error in the model.
 
-We would use this tuning to shorten the oscillation after a bump only
-if the initial acceleration and minimum tyre load were acceptable. At
-320 kg the contact check already fails on the design bump. A faster
-return to equilibrium is of little use in that case.
+We would use this tuning to stop the oscillation sooner after a bump, but only if
+the initial acceleration and the minimum tyre load are acceptable. With
+\SI{320}{\kilogram} the contact check already fails on the design bump, and in that
+case a faster return to equilibrium is not very useful.
 
-The next question is whether measuring tyre deflection and body velocity
-helps us avoid that problem. Section~\ref{sec:comparison} compares the
-same car with full-state feedback, including roads we kept out of the
-tuning process.
+The next question is whether we can avoid this problem by measuring also the tyre
+deflection and the body velocity. Section~\ref{sec:comparison} compares the same
+car with full-state feedback, also on roads that we did not use for the tuning.
