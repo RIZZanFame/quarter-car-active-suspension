@@ -56,20 +56,41 @@ input, and we do it separately in Appendix~\ref{sec:pid}.
 \input{sections/03b-lqr}
 \subsection{Model Predictive Control (MPC)}
 \label{sec:mpc-design-overview}
-\noindent\textcolor{red}{\textit{Draft note for the MPC author.}}\quad
-If LQR asks for \SI{2494}{\newton}, clipping discards the last
-\SI{494}{\newton} after the controller has chosen the force. MPC accounts
-for the \SI{2000}{\newton} limit while making that choice. Every
-\SI{10}{\milli\second} it predicts 100 samples ahead. It chooses the first
-ten forces freely within the limit and uses LQR for the remaining moves.
-It applies only the first force before repeating the calculation.
+LQR chooses the force first and we clip it afterwards. On the nominal bump it
+asks for \SI{2494}{\newton}, so the last \SI{494}{\newton} are simply lost. MPC
+works in a different way: the limits are already inside the problem that it solves
+to choose the force. It uses the same four states, the same cost and the same
+sampling time as LQR, and like LQR it does not see the road ahead.
 
-We give both controllers the same four states and no road preview.
-With the Riccati terminal cost, the two should agree when constraints are
-inactive. On the \SI{10}{\milli\metre} bump the relative differences in
-travel and acceleration are below $10^{-9}$.
+Every \SI{10}{\milli\second} MPC predicts the next second of motion, which
+corresponds to $N_p=100$ steps. The first $N_c=10$ forces are free, while the
+remaining ones follow the LQR law $u=-Kx$. The controller looks for the moves that
+minimise
+\[
+ J=\sum_{k=0}^{N_c-1}\bigl(x_k^TQ_dx_k+2x_k^TN_du_k+R_du_k^2\bigr)
+ +x_{N_c}^TPx_{N_c}+\rho\sum_{i\in\{t,c\}}\bigl(\varepsilon_i+\varepsilon_i^2\bigr),
+\]
+where $Q_d$, $N_d$ and $R_d$ are the LQR matrices multiplied by the sampling period
+and $P$ is the solution of the discrete Riccati equation. The minimisation respects
+three limits:
+\[
+ |u_k|\le\SI{2000}{\newton},\qquad
+ |x_{1,k}|\le\SI{80}{\milli\metre}\,(1+\varepsilon_t),\qquad
+ k_tx_{3,k}\le0.4\,F_{\mathrm{st}}\,(1+\varepsilon_c).
+\]
+The last one means that the predicted tyre load must stay above 60\% of the static
+load $F_{\mathrm{st}}$. Only the first force is applied, then the calculation starts
+again with the new state.
 
-MPC penalises excursions beyond the travel envelope and predicted tyre
-loads below 60\% of static load. These are soft constraints. The controller
-can accept a penalty, and the road can change between samples.
-Appendix~\ref{sec:mpc} examines both limits and the computation time.
+The force limit is hard, because the actuator cannot give more. The other two are
+soft: the slack variables $\varepsilon_t,\varepsilon_c\ge0$ allow a violation, but
+the controller pays for it with the weight $\rho$. We need them because the road can
+change between two samples, and with only hard limits the problem could have no
+solution.
+
+The term with $P$ is the cost of following LQR after the free moves. For this reason,
+when no limit is active MPC must give exactly the LQR response. We checked it on the
+\SI{10}{\milli\metre} bump, where travel and body acceleration differ from the LQR
+ones by less than $2\times10^{-14}$ in relative terms.
+Appendix~\ref{sec:mpc} explains how we chose the tyre margin and reports the results
+near the limits and the computation time.
