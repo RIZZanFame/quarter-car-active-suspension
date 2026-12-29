@@ -15,12 +15,19 @@ f = @(x, u, v) pl.A*x + pl.B*u + pl.L*v;
 
 x = pl.x0;  X = zeros(4, n);  ur = zeros(n,1);  ua = zeros(n,1);
 st = [];  ef = [];  ws = [];  u = 0;
+guarded = isfield(ctrl,'comfort');
+prev = x(3);
 for i = 1:n
     X(:,i) = x;
     if mod(i-1, nHold) == 0
         switch law
             case 'passive', u = 0;
-            case 'lqr', u = -ctrl.K*x;
+            case 'lqr'
+                if guarded
+                    [u,prev] = comfort_request(ctrl,x,prev);
+                else
+                    u = -ctrl.K*x;
+                end
             case 'mpc'
                 [u, ws, info] = mpc_step(ctrl, x, ws);
                 st(end+1,1) = info.solve_time; %#ok<AGROW>

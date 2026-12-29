@@ -86,6 +86,17 @@ p.cost.travel_scale        = 0.005;  % m      normalization only (limit = travel
 p.cost.accel_scale         = 1;      % m/s^2  normalization only
 p.cost.tyre_scale_fraction = 0.15;   % -      fraction of the static tyre load
 
+% --- Individual LQR Comfort only (design at nominal sprung mass) ----------
+% Multipliers in cost order. The shared cost and the MPC are unchanged.
+p.lqrComfort.mult = [.039 1 3.13 1.756];
+p.lqrComfort.state = [74460 9200 317600 4133]; % N/m, Ns/m, N/m, Ns/m
+p.lqrComfort.change = 464070; % N/m, tyre change per sample
+p.lqrComfort.threshold = 3159; % N, internal signal dead band
+p.lqrComfort.reverse = .4555; % fraction on the compression side
+p.lqrComfort.knee = .04889; % m, projected travel soft stop
+p.lqrComfort.lookahead = .00938; % s, extrapolate current relative velocity
+p.lqrComfort.stiffness = 61190; % N/m
+
 % --- Filtered PID design and local simulation-based tuning ----------------
 p.pid.Tf = 0.01;                       % s    derivative-filter time constant
 p.pid.Taw = 0.05;                      % s    anti-windup tracking time constant
