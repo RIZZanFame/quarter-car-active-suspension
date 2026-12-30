@@ -8,13 +8,13 @@
 The quarter-car model describes how road excitation and actuator force
 affect suspension travel, body acceleration and tyre contact load.
 Sections~\ref{sec:system-description} and~\ref{sec:assumptions} introduce the full 
-vehicle system and how we reduced to two degrees of freedom one, and identify
-the assumptions behind this approximation. In section~\ref{sec:derivation}, 
+vehicle system, explain how we reduced it to two degrees of freedom and identify
+the assumptions behind this approximation. In Section~\ref{sec:derivation}, 
 the equations of motion, the state-space model for controller
 design and the transfer functions for frequency-domain analysis are derived.
-Finally, sections~\ref{sec:parameters-validation}--\ref{sec:bench} specify the
+Finally, Sections~\ref{sec:parameters-validation}--\ref{sec:bench} specify the
 physical parameters, initial conditions, road profiles and numerical
-settings shared in the design of all three control strategies. 
+settings shared by all three control strategies. 
 
 \subsection{Reduction of the full-vehicle model to two degrees of freedom}
 \label{sec:system-description}
@@ -37,7 +37,7 @@ the sprung body $m$.
   \label{fig:full-car}
 \end{figure}
 
-For semplicity, in our comparison, we analyse just one wheel and
+For simplicity, in our comparison we analyse just one wheel and
  the share of the body it supports
 (Figure~\ref{fig:quarter-car}). This leaves two independent vertical
 displacements, $z_u$ for the wheel and axle of mass $m_u$ and $z_s$ for
@@ -251,14 +251,14 @@ When both inputs act, their contributions add.
   \label{eq:superposition}
 \end{equation}
 
-The two transfer functions have the same poles. Moreover, the zero of $G_1(s)$ is:
+The two transfer functions have the same poles. Moreover, the zeros of $G_1(s)$ are:
 
 \begin{equation}
   s = \pm j\omega_z, \qquad
   \omega_z = \sqrt{\frac{k_t}{m_s + m_u}},
   \label{eq:transmission-zeros}
 \end{equation}
-This implies that, at this frequency, regardeless the actuator's force, its contrubution is always null. Nevertheless, 
+This implies that, at this frequency, the contribution of the actuator is always zero, regardless of its force. Nevertheless, 
 the road can still produce travel through $G_2$.
 
 \subsection{Physical parameters, initial conditions and constraints}
@@ -348,14 +348,14 @@ Tyre deflection at unloading & $x_3\leq F_{t,0}/k_t$ & 17.658 mm \\
 \end{tabular}
 \end{table}
 The simulation enforces actuator saturation and records any excursions
-beyond the travel envelope. The maximum tyre defection may be calucated as:
+beyond the travel envelope. The maximum tyre deflection is:
 \[
  F_t=(m_s+m_u)g-k_tx_3\geq 0
  \quad\Longrightarrow\quad
  x_3\leq\frac{(m_s+m_u)g}{k_t}
  =\frac{4414.5}{250000}\,\mathrm{m}=\SI{0.017658}{\metre}.
 \]
-If $x_3$ exceed the limit value, the assumption of continuos contact
+If $x_3$ exceeds this limit, the assumption of continuous contact
  between the road and the wheel is violated.
 
 \subsection{Parametrisation of road excitation}
@@ -428,7 +428,7 @@ Rough irregular road & 360 & 120 & 10 RMS \\
 
 \begin{figure}[H]
 \centering\includegraphics[width=.88\linewidth]{fig_course.pdf}
-\caption{Road's model.}
+\caption{Road height along the 480 m mixed course.}
 \end{figure}
 \subsection{Numerical simulation framework}
 \label{sec:bench}
@@ -440,7 +440,7 @@ LQR and MPC controllers update the actuator force every 10 ms,
 keeping it constant between consecutive updates.
 
 \subsubsection{Sprung-mass and vehicle-speed variations}
-To better evaluate the preformance of the controllers, we tested three different quarter-car masses, keeping
+To better evaluate the performance of the controllers, we tested three different quarter-car masses, keeping
  the unsprung mass, spring and tyre stiffnesses
 and damping coefficient fixed.
 \begin{table}[H]
@@ -456,8 +456,8 @@ Increased & 1.3 & 520 & 570 & 5591.7 \\
 \bottomrule
 \end{tabular}
 \end{table}
-Whereas, to invistagate how the speed influences the suspension performance, 
-on the same 480m mixed course, we tested three differnt constant speeds.
+To investigate how the speed influences the suspension performance, 
+we tested three different constant speeds on the same \SI{480}{\metre} mixed course.
 \begin{table}[H]
 \centering\small
 \caption{Vehicle speeds and traversal times for the 480 m course.}

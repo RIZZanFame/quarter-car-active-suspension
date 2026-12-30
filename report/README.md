@@ -15,7 +15,7 @@ latexmk -pdf main.tex
 
 This builds `main.pdf` from the committed `metadata.tex`, so the title page lists all five students; the built PDF is committed at `report/main.pdf` (D25). To replace the list, edit `metadata.tex` and give each student a distinct field letter A–E: `\studentA`, `\studentAID`, `\studentAEmail`, then B, and so on. Reusing a letter overwrites the earlier student. `metadata.example.tex` holds the blank placeholders.
 
-The report is 54 PDF pages: title page, contents, Sections 1–5, Appendices A–C and references. The code is not part of the report.
+The report is 56 PDF pages, blank pages for booklet printing included: title page, contents, Sections 1–5, Appendices A–C and references. The code is not part of the report.
 
 ## What is in the report
 

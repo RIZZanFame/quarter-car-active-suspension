@@ -3,7 +3,7 @@
 
 In this section, we examine how PID, LQR and MPC affect the trade-off between
 suspension travel and ride comfort in comparison to the passive suspension.
-It also assesses whether the tyre maintains contact with the road and
+We also assess whether the tyre maintains contact with the road and
 how much actuator force each controller requires.
 
 \subsection{Comparative evaluation methodology}
@@ -13,7 +13,7 @@ configurations within the shared framework introduced in Section~\ref{sec:modell
 
 \subsubsection{Simulation scenarios}
 \label{sec:test-matrix}
-Each tick in Table~\ref{tab:baseline-matrix} shows the tests exectuted for the passive
+Each tick in Table~\ref{tab:baseline-matrix} shows the tests executed for the passive
 suspension and all three active designs.
 \begin{table}[H]
 \centering\small
@@ -44,10 +44,10 @@ cover all combinations of mass and speed.
 \label{sec:comparison-tuning}
 
 All three baseline designs use the normalisation scales and weights
-in Section~\ref{sec:baseline-objective}. However, we evaluated
- five candidates per controller on the 50 mm bump and a
+in Section~\ref{sec:baseline-objective}. We then evaluated
+five candidates per controller on the 50 mm bump and a
 mixed course. We varied the PID gains or the design weights for LQR and
-MPC while keeping the scoring weights fixed and each test incured a single
+MPC while keeping the scoring weights fixed, and each test incurred a single
 penalty of 100 if a limit was violated or tyre contact was lost. We averaged
 the two penalised scores and selected the lowest-scoring candidate for
 each controller. Section~\ref{sec:tuning-results} reports the effect of tuning.
@@ -55,9 +55,9 @@ each controller. Section~\ref{sec:tuning-results} reports the effect of tuning.
 \subsubsection{Performance evaluation indices}
 \label{sec:comparison-indices}
 We evaluated the suspension performance using peak suspension travel, RMS body acceleration, tyre load variation and actuator force. 
-While, the physical constraints were assessed by monitoring the minimum tyre contact load, suspension travel limit violations and the percentage 
-of time the actuator operates at saturation. In addition, in case of isolated bump, we also 
-evaluated the post-bump recovery time which measures how quickly the vehicle body stabilises after passing over a bump. 
+The physical constraints were assessed by monitoring the minimum tyre contact load, suspension travel limit violations and the percentage 
+of time the actuator operates at saturation. In addition, in the case of an isolated bump, we also 
+evaluated the post-bump recovery time, which measures how quickly the vehicle body stabilises after passing over a bump. 
 It is defined as the time elapsed from the end of the bump until the absolute body acceleration falls below 0.1 m/s² and remains below this threshold.
 Table~\ref{tab:performance-indices} displays all the performance indices considered during the analysis.
 \begin{table}[H]
@@ -522,4 +522,5 @@ then tuning the controller for comfort inside this space. The tuning should
 be checked with different masses, speeds and severe obstacles. As future
 work, we would use a tyre model that can lose and recover contact, add a state
 estimator with noisy sensors, include the actuator dynamics, and check that
-MPC can solve its problem within each \SI{10}{\milli\second} sample.
+an automotive processor can solve the MPC problem within each
+\SI{10}{\milli\second} sample, as our computer does (Appendix~\ref{sec:mpc}).
