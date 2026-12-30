@@ -8,8 +8,7 @@ and control law are introduced, together with the corresponding design
 parameters and approach to actuator constraints.
 
 Section~\ref{sec:pid-design-overview} introduces
-Proportional--Integral--Derivative (PID) control, including derivative
-filtering and anti-windup mechanisms. Section~\ref{sec:lqr} presents the
+Proportional--Integral--Derivative (PID) control, including the physical meaning of the gains. Section~\ref{sec:lqr} presents the
 Linear Quadratic Regulator (LQR), based on optimal full-state feedback
 and the minimisation of a quadratic cost function. Finally,
 Section~\ref{sec:mpc-design-overview} introduces Model Predictive Control
@@ -18,39 +17,130 @@ of a constrained optimisation problem over a finite prediction horizon.
 
 \subsection{Proportional--Integral--Derivative (PID) control}
 \label{sec:pid-design-overview}
-We measure only the suspension travel $x_1$, and we want it to stay at zero,
-so the error is $e=-x_1$. The derivative term needs a filter, and we use a
-filter time $T_f=\SI{10}{\milli\second}$. We call $q$ the filtered error and
-$u_r$ the force requested by the controller.
-\[
- u_r=v+I,\quad v=K_p e+K_d(e-q)/T_f,\quad T_f\dot q=e-q,
-\]
-\[
- \dot I=K_i e+\bigl[(u-u_r)-(\operatorname{sat}(v)-v)\bigr]/T_{aw}.
-\]
-The actuator has a limit, so the applied force $u$ always stays within
-$\pm\SI{2000}{\newton}$. The proportional and filtered derivative terms
-together give $v$, and sometimes $v$ alone is already above the limit. For
-this reason, in Simulink we apply the same limit two times, one time to $v$
-and one time to $v+I$. The back-calculation uses the difference between
-these two clipping errors to correct $I$, with
-$T_{aw}=\SI{50}{\milli\second}$ (Section~\ref{sec:pid-simulink}).
+\subsubsection{Proportional-Integral-Derivative (PID) Controller’s Transfer Function}
+The following explanation about the working principle and equations of a Proportional-Integral-Derivative (PID) controller is drawn on \citep{ctmspid}
 
-The search stopped at 200 iterations and it did not converge, so we use the
-best feasible gains that it found. These gains are
-$(K_p,K_i,K_d)=(1.00029,1.03393,2627.65)$ in SI units. The first two are
-close to their lower bounds, so in practice the controller works mainly with
-the derivative term, and it opposes the relative velocity between the wheel
-and the body. This helps to explain why the suspension settles quickly, while
-the body gets a larger acceleration peak.
+\begin{figure}[H]
+\centering
+\includegraphics[width=.59\linewidth]{pid_unity_feedback.png}
+\caption{General unity negative-feedback control structure \citep{ctmspid}}
+\label{fig:pid-doc-unity}
+\end{figure}
 
-All six linear poles are in the left half-plane, so the linear loop is
-stable. The minimum phase margin is $90.0^\circ$ and the scan found no finite
-gain margin. The first $-3$ dB crossing of $L/(1+L)$ is at only
-\SI{5.17e-5}{\radian\per\second}. This value is very low, but it only tells
-us that the integral term follows a reference slowly. It does not tell us how
-the body responds to a bump. To understand that, we have to look at the road
-input, and we do it separately in Appendix~\ref{sec:pid}.
+The block diagram in Figure~\ref{fig:pid-doc-unity} shows a negative-feedback controller. The PID input is the error $e(t)$ and it can be expressed as:
+\[ e(t)=r(t)-y(t) \]
+where:
+\begin{itemize}[nosep]
+\item $r(t)$ is the desired suspension-travel deviation
+\item $y(t)=z_s(t)-z_u(t)=x_1(t)$ is the measured suspension travel
+\end{itemize}
+The output of the PID is the control signal $u(t)$, and $u(t)=F_a(t)$ is the commanded actuator force.
+
+For regulation about static equilibrium, $r(t)=0$. Therefore, $e(t)=-x_1(t)=-(z_s-z_u)$
+
+The PID controller combines three parallel branches:
+\begin{itemize}[nosep]
+\item A Gain block representing the proportional contribution, with gain $K_p$
+\item A Gain block with gain $K_i$ in series with an Integrator block
+\item A Gain block with gain $K_d$ in series with a Derivative block
+\end{itemize}
+In particular, each gain determines the magnitude of one contribution to the PID-controller output:
+\begin{enumerate}[label=(\alph*),leftmargin=*,itemsep=4pt]
+\item The proportional branch responds to the instantaneous error:
+\[ u_p(t)=K_p\,e(t) \]
+For a fixed error, increasing the magnitude of $K_p$ increases the proportional force contribution; setting $K_p = 0$ disables this branch. Since the error is a displacement and the output is a force, $K_p$ has units \si{\newton\per\metre}. A numerical gain of one therefore does not mean that the two physical signals are identical.
+\item The integral branch accumulates the error over time:
+\[ u_i(t)=K_i\int_0^t e(\tau)\,d\tau \]
+If $K_i = 0$, the integral contribution is disabled. For non-zero $K_i$, persistent error causes this contribution to build up. Integral action can remove a persistent offset when the closed loop is stable and sufficient actuator authority is available. $K_i$ has units \si{\newton\per\metre\per\second}.
+\item The derivative branch responds to the rate of change of the error:
+\[ u_d(t)=K_d\frac{de(t)}{dt} \]
+If $K_d = 0$, the derivative contribution is disabled. $K_d$ has units \si{\newton\second\per\metre}
+
+For regulation about static equilibrium (i.e. $r(t)=0$):
+\[ \frac{de(t)}{dt}=-\frac{d(z_s-z_u)}{dt}=-(\dot z_s-\dot z_u) \]
+Therefore, positive derivative gain provides a force opposing relative suspension velocity in the ideal unfiltered case.
+\end{enumerate}
+Adding the three contributions gives the ideal continuous-time PID control law:
+\[ u(t)=u_p(t)+u_i(t)+u_d(t)=K_p\,e(t)+K_i\int_0^t e(\tau)\,d\tau+K_d\frac{de(t)}{dt} \]
+Taking the Laplace transform with zero initial conditions and zero initial integrator state gives
+\begin{align*}
+ U(s)&=U_p(s)+U_i(s)+U_d(s)=K_p E(s)+\frac{K_i}{s}E(s)+K_d\cdot s\,E(s)\\
+ &=\left(K_p+\frac{K_i}{s}+K_d s\right)E(s)
+\end{align*}
+yielding the PID controller transfer function:
+\[ C(s)=\frac{U(s)}{E(s)}=K_p+\frac{K_i}{s}+K_d s \]
+The transfer function derived above corresponds to an ideal continuous-time PID controller. For practical implementation, the derivative contribution can be combined with a first-order low-pass filter, yielding the filtered parallel-form PID controller \citep{pidmathworks}:
+\[ C(s)=\frac{U(s)}{E(s)}=K_p+\frac{K_i}{s}+\frac{K_d s}{T_f s+1} \]
+where $T_f > 0$ is the derivative-filter time constant, expressed in seconds.
+
+Whereas the gain of an ideal derivative increases without bound with frequency, the filtered derivative has a finite high-frequency gain of $K_d/T_f$. This limits the amplification of high-frequency measurement noise and provides a proper realization of the derivative action. The filter is retained in the present simulations, although measurement noise is not explicitly modeled. For a fixed frequency, the filtered expression approaches the ideal PID as $T_f$ tends to zero. The ideal formulation therefore provides the theoretical basis, while the filtered formulation is adopted in the numerical implementation.
+
+\subsubsection{Application to quarter-car suspension control}
+The suspension-feedback arrangement proposed in this section follows the CTMS tutorial \citep{ctms}. In particular, the explanation presented by CTMS was adapted to our purpose by replacing the tutorial’s bus and tyre parameters with our project’s parameters and assuming the tyre dumping negligible (i.e. $b_t=0$).
+
+A quarter-car active suspension can be depicted according to general feedback-control structure (Figure~\ref{fig:pid-doc-quarter}), in which:
+\begin{enumerate}[label=(\arabic*),leftmargin=*,nosep]
+\item The input signals are:
+\begin{enumerate}[label=(\alph*),nosep]
+\item $R(s)=0$, which is the reference signal and specifies zero suspension-travel deviation from static equilibrium.
+\item $Z_r(s)$, which is the disturbance input and represents the vertical road displacement that excites the suspension.
+\end{enumerate}
+\item The output signal is $Y(s)=Z_s(s)-Z_u(s)$, and represents the measured suspension travel, defined as the relative vertical displacement between the sprung and unsprung masses.
+\item $F_a(s)$ is the actuator force generated by the controller in response to the error $E(s)=R(s)-Y(s)=-Y(s)$
+\item $F(s)=\dfrac{G_2(s)}{G_1(s)}$
+\item $C(s)$ is a controller whose type has not yet been specified.
+\end{enumerate}
+\begin{figure}[H]
+\centering
+\includegraphics[width=.76\linewidth]{pid_quarter_feedback.png}
+\caption{General feedback-control structure for the quarter-car active suspension. Adapted from \citep{ctms}}
+\label{fig:pid-doc-quarter}
+\end{figure}
+Therefore, considering that, according to Equation \eqref{eq:superposition}, the suspension output can be expressed as:
+\[ Y(s)=G_1(s)U(s)+G_2(s)Z_r(s) \]
+If $E(s)=R(s)-Y(s)$ and $U(s)=C(s)E(s)$, substitution gives:
+\begin{equation}
+ [1+G_1(s)C(s)]Y(s)=G_1(s)C(s)R(s)+G_2(s)Z_r(s)
+ \label{eq:closed-loop}
+\end{equation}
+For regulation about static equilibrium, the reference is set to $R(s)=0$, the road-to-travel closed-loop transfer function is:
+\begin{equation}
+ T_{\mathrm{cl}}(s)=\frac{Y(s)}{Z_r(s)}=\frac{G_2(s)}{1+G_1(s)C(s)}
+ \label{eq:Tc1}
+\end{equation}
+This transfer function is essential in our discussion as it expresses how well the controller reduces the effect of a road disturbance, such as a bump, on the suspension.
+
+In MATLAB, the same interconnection is formed as \texttt{Tcl = G2*feedback(1,G1*C)}.
+
+Assuming that the controller $C$ is now a PID Controller:
+\begin{equation}
+ C(s)=\frac{U(s)}{E(s)}=K_p+\frac{K_i}{s}+\frac{K_d s}{T_f s+1}
+ \label{eq:filtered-pid}
+\end{equation}
+
+\subsubsection{Physical Interpretation of the PID Gains}
+\label{sec:pid-physical}
+To understand what the gains do, we can take a proportional--derivative
+law without derivative filtering or saturation,
+$u = -K_p(z_s - z_u) - K_d(\dot z_s - \dot z_u)$, and put it into the
+sprung-mass equation \eqref{eq:eom-sprung}. The result is
+\begin{equation}
+  m_s\ddot z_s + (b_s + K_d)(\dot z_s - \dot z_u) + (k_s + K_p)(z_s - z_u) = 0.
+  \label{eq:virtual-passive}
+\end{equation}
+The proportional gain $K_p$ adds to the spring stiffness $k_s$, while the
+derivative gain $K_d$ adds to the damping coefficient $b_s$. If the body
+and wheel move at the same velocity, the ideal derivative term produces
+no force, even when the body is moving rapidly. The controller measures
+only the relative motion between the two masses.
+
+The integral term, omitted from Equation~\eqref{eq:virtual-passive},
+accumulates the travel error over time. The gain $K_i$ determines how
+quickly the integral force builds up when the suspension remains displaced
+from its equilibrium position.
+
+Appendix~\ref{sec:pid} describes the gain selection, filtered implementation,
+anti-windup and Simulink validation.
 
 \input{sections/03b-lqr}
 \subsection{Model Predictive Control (MPC)}

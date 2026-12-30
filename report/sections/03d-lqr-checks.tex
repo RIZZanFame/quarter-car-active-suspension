@@ -5,67 +5,43 @@
 \section{LQR design, road tests and conclusions}
 \label{app:lqr-checks}
 
-\subsection{Feedback gain for the 400 kg model}
+\subsection{How we obtained the feedback gain}
 \label{app:lqr-numbers}
-\subsubsection*{How acceleration affects Q, N and R}
+\subsubsection*{From the weights to the gain}
 
-We divide each weight in Table~\ref{tab:lqr-weights}
-by the square of its scale. We call the results $q_y$, $q_a$, $q_t$ and
-$r_u$, in the same order as in the table. Substituting the three outputs
-of Equation~\eqref{eq:plant-outputs} gives
-\begin{equation}
-\begin{aligned}
- Q &=q_y C_{\mathrm{travel}}^TC_{\mathrm{travel}}+
- q_a C_a^TC_a+q_t C_{\mathrm{tyre}}^TC_{\mathrm{tyre}},\\
- N &=q_a C_a^TD_a,\qquad R=r_u+q_aD_a^2 .
-\end{aligned}
-\label{eq:lqr-matrices}
-\end{equation}
-At 400 kg, $C_a=[-50,-5,0,5]$ and $D_a=1/400$ in SI units.
-For example, $Q_{11}=0.65/0.005^2+0.20(-50)^2=26500$.
-The complete matrix before time scaling is
-\begin{equation}
-\begin{bmatrix}Q&N\\N^T&R\end{bmatrix}
-\simeq\left[\begin{array}{rrrr|r}
-26500&50&0&-50&-0.025\\
-50&5&0&-5&-0.0025\\
-0&0&7126.9623&0&0\\
--50&-5&0&5&0.0025\\ \hline
--0.025&-0.0025&0&0.0025&1.275\times10^{-6}
-\end{array}\right].
-\label{eq:lqr-block}
-\end{equation}
-Increasing the acceleration weight changes all three matrices. Changing
-only $Q$ would leave out the direct effect of the actuator on acceleration.
+The LQR needs two things: a model of the car and a cost that says what
+we want to keep small. The model is the one in
+Equation~\eqref{eq:state-space}, with a sprung mass of 400 kg. The cost
+uses the four weights in Table~\ref{tab:lqr-weights}.
 
-\subsubsection*{Sampling and the Riccati equation}
-
-For the design we set the road input to zero. We hold the force constant
-for $T_s=0.01$ s and obtain $x_{k+1}=A_dx_k+B_du_k$, where
+The controller works in steps of $T_s=0.01$ s and keeps the force constant
+during each step. We therefore write the model from one step to the next:
 \begin{equation}
- A_d=e^{AT_s},\qquad B_d=\int_0^{T_s}e^{A\tau}B\,\mathrm{d}\tau .
+ x_{k+1}=A_dx_k+B_du_k .
  \label{eq:lqr-zoh}
 \end{equation}
-The controllability matrix $[B_d,A_dB_d,A_d^2B_d,A_d^3B_d]$ has rank four.
-We use the cost at the start of each interval to approximate its integral.
-Thus $Q_d=T_sQ$, $N_d=T_sN$ and $R_d=T_sR$. The total cost is
-$\sum_{k=0}^{\infty} T_s J(x_k,u_k)$.
+The matrix $A_d$ tells us how the car moves by itself, and $B_d$ tells us
+how the actuator force changes this motion. For the design we assume a flat road.
 
-The matrix $P$ describes the cost of the remaining motion. We start
-with $P=0$ and repeat the calculation until
-the relative change in $P$ is at most $10^{-12}$. At convergence the
-equations are \citep{lqrMathWorks}
-\begin{equation}
-\begin{aligned}
- K&=(R_d+B_d^TPB_d)^{-1}(B_d^TPA_d+N_d^T),\\
- P&=Q_d+A_d^TPA_d-(A_d^TPB_d+N_d)K .
-\end{aligned}
-\label{eq:lqr-gain}
-\end{equation}
+A large force now can reduce the travel later, but it also has a cost now.
+The LQR finds the best balance by adding up the cost of all future steps.
+The Riccati equation solves this problem. We start from a first guess and
+repeat the calculation until the result no longer changes. This gives the
+four numbers of the gain $K$ in Table~\ref{tab:lqr-designs}. We calculate
+them only once, before the simulation. While the car is moving, the
+controller only has to calculate $u=-Kx$.
 
-\subsubsection*{Force contributions in the feedback law}
-For the example in Section~\ref{sec:lqr-feedback}, neither the suspension
-nor the tyre is deflected. Only the two velocity terms contribute.
+\subsubsection*{What the gain means}
+
+Each number in $K$ tells us how strongly the controller reacts to one state.
+For example, $K_1\approx90\,000$ N/m means that 10 mm of suspension travel
+alone asks for about 900 N. If we give more weight to body acceleration,
+$K_1$ falls to about $63\,000$ N/m. The controller then reacts less to travel
+and pushes the body less.
+
+Table~\ref{tab:lqr-example} shows the example in
+Section~\ref{sec:lqr-feedback}, where the body and the wheel move upwards
+together and neither the suspension nor the tyre is deflected.
 \begin{table}[H]
 \centering\small
 \begin{tabular}{@{}lrr@{}}
@@ -83,39 +59,38 @@ Total & & $-1186.4$\\
 \caption{Body velocity accounts for 97\% of the requested force in this example.}
 \label{tab:lqr-example}
 \end{table}
+Almost all the force comes from the body velocity. The minus sign means that
+the actuator pulls the body down and slows its upward motion.
 
 \clearpage
 \subsection{Stability and actuator limits}
-\subsubsection*{Closed-loop poles at three sprung masses}
+\subsubsection*{Is the controller stable when the mass changes?}
 
-We keep $K$ fixed and calculate the poles of $A_d-B_dK$ for each mass.
-The linear loop is stable if every pole lies inside the unit circle.
-\begin{figure}[H]
-\centering\includegraphics[width=.79\linewidth]{fig_lqr_discrete_poles.pdf}
-\caption{All poles stay inside the unit circle with the same feedback gain.}
-\label{fig:lqr-poles}
-\end{figure}
+We designed $K$ for 400 kg, but the load of a car changes. We therefore kept the
+same gain and calculated the poles of the controlled system at three masses.
+In a system that works in steps, the motion dies out if every pole has a
+magnitude smaller than 1. The largest magnitude belongs to the slowest motion.
 \begin{table}[H]
 \centering\small
-\begin{tabular}{@{}lrrr@{}}
+\begin{tabular}{@{}lrr@{}}
 \toprule
-Sprung mass & First pole pair & Second pole pair & Largest magnitude\\
+Sprung mass & Largest pole magnitude & Reduction of the motion in each step\\
 \midrule
-320 kg & $0.8783\pm0.1453i$ & $0.6511\pm0.4943i$ & 0.8902\\
-400 kg & $0.9061\pm0.1367i$ & $0.6432\pm0.5073i$ & 0.9163\\
-520 kg & $0.9297\pm0.1246i$ & $0.6381\pm0.5188i$ & 0.9380\\
+320 kg & 0.890 & 11\%\\
+400 kg & 0.916 & 8\%\\
+520 kg & 0.938 & 6\%\\
 \bottomrule
 \end{tabular}
-\caption{The dominant pole pair moves closer to the unit circle as mass increases.}
+\caption{The controlled system is stable at all three masses.}
 \label{tab:lqr-poles}
 \end{table}
-At 520 kg the dominant oscillation decays more slowly than at 320 kg.
+All the values are below 1, so the system is stable in the three cases. With a
+heavier body the value is closer to 1 and the oscillation takes longer to
+disappear. This check does not include the force limit or the loss of
+tyre contact, which we study with the simulations below.
 
-\textbf{Cross-check with MPC.} With no active constraints, our MPC gives
-the same feedback law $u=-Kx$ as the LQR (Appendix~\ref{sec:mpc-equivalence}).
-Both therefore have the same poles at each mass. The maximum magnitudes
-agree with the MPC mass study accompanying Table~\ref{tab:mpc-mass} to three decimal
-places. This checks the two implementations in the linear case only.
+When no limit is active, the MPC gives the same force as the LQR
+(Appendix~\ref{sec:mpc-equivalence}), so this result is valid for both.
 
 \subsubsection*{Force saturation on the 50 mm bump}
 
@@ -125,13 +100,12 @@ At 400 kg the LQR reaches the force limit for six samples on the 0.25 s bump.
 \caption{The actuator limits the downward force for 60 ms on the 50 mm bump.}
 \label{fig:lqr-bump}
 \end{figure}
-At 1.20 s the request is $-2494$ N and the actuator supplies $-2000$ N.
-If we used the request in the acceleration equation, the error would be
-about $494/400=1.23\,\mathrm{m/s^2}$. We use the applied force for both
-the acceleration and the next state.
+At 1.20 s the controller asks for $-2494$ N, but the actuator can only
+supply $-2000$ N. The LQR does not know this limit when it calculates the
+force. In the simulation we always use the force that the actuator really supplies.
 
 \clearpage
-\subsection{Weight sensitivity and implementation checks}
+\subsection{What happens if we change the weights?}
 \subsubsection*{Effect of doubling the acceleration weight}
 
 We repeated the test with the second gain in Table~\ref{tab:lqr-designs}.
@@ -162,18 +136,11 @@ shared LQR. It uses 2.0 mm more travel and avoids saturation. The lower value of
 0.227 m/s$^2$ in Appendix~\ref{sec:mpc-cost} comes from a different
 design with an 80 mm travel scale.
 
-\subsubsection*{MATLAB and Simulink comparison}
-Our test compares travel, acceleration
-and applied force at matching times. The largest difference must stay
-within 0.1\% of each MATLAB peak magnitude. Its second run uses four
-times the acceleration weight to check the gain change.
-
-\subsubsection*{Simulation data and checks}
-We repeated all 19 passive and LQR tests in Python using RK4 with a
-1 ms step and 10 ms LQR updates. The peak and RMS values agreed with
-the MATLAB results. The irregular road and the mixed course
-use evaluation seed 20261220. We used the same Python calculation for the seven
-figures in Appendix~\ref{app:lqr-checks}.
+\subsubsection*{How we checked the simulations}
+We ran the LQR in both MATLAB and Simulink and compared travel, acceleration
+and force. The test requires a difference of no more than 0.1\% of the peak value.
+We also repeated all 19 passive and LQR tests in Python and obtained the
+same peak and RMS values.
 
 \clearpage
 \subsection{Suspension travel over the 480 m course}
@@ -236,10 +203,9 @@ Minimum tyre load (N) & $-302$ & 245 & 1356\\
 \caption{LQR response to the same 50 mm bump at three sprung masses.}
 \label{tab:lqr-masses}
 \end{table}
-At 320 kg the actuator never reaches its limit, yet the model predicts
-loss of contact. At 520 kg the force reaches the limit for 90 ms and
-the tyre load stays positive. Checking actuator force alone would
-therefore miss the problem.
+At 320 kg the actuator never reaches its limit, but the tyre loses contact.
+At 520 kg the force reaches the limit for 90 ms, but the tyre stays on the
+road. We therefore have to check both the force and the tyre load.
 
 \subsubsection*{Minimum tyre load across nine course tests}
 \begin{table}[H]
@@ -269,8 +235,8 @@ motion after lift-off, so we exclude these runs from the comfort comparison.
 \label{app:lqr-findings}
 \subsubsection*{Travel savings and ride comfort}
 
-We count each complete run once. We compare comfort only when both
-suspensions keep positive tyre load throughout the run.
+In each test we compared the LQR with the passive suspension. We call a pair
+valid when both suspensions keep the tyre on the road during the whole run.
 \begin{table}[H]
 \centering\small
 \begin{tabular}{@{}lrrrr@{}}
@@ -289,13 +255,8 @@ All masses & 19 & 5 & 14 & 12.6--45.3\%\\
 \end{table}
 The model predicts contact loss on the 100 mm bump at every mass.
 Both other LQR cases occur at 320 kg (Table~\ref{tab:contact}).
-\begin{figure}[H]
-\centering\includegraphics[width=.90\linewidth]{fig_lqr_tradeoff.pdf}
-\caption{Each point compares the shared LQR with passive suspension in one valid test.}
-\label{fig:lqr-tradeoff}
-\end{figure}
-At 520 kg the LQR saves 45\% of travel on the irregular road and
-only 13\% on the 50 mm bump. On that bump RMS acceleration rises
+The saving depends on the road. At 520 kg the LQR saves 45\% of travel on the
+irregular road and only 13\% on the 50 mm bump. On that bump RMS acceleration rises
 by 121\% compared with the passive suspension.
 
 \subsubsection*{Conclusions for the LQR}
@@ -307,9 +268,9 @@ On the long hump we saved 22.9 mm of travel for a 13\% increase in
 RMS acceleration.
 
 Both suspensions stayed within the 80 mm travel limit in all 19 tests.
-The same LQR gain kept the linear loop stable at all three masses,
-yet the model predicted contact loss in five LQR runs and two passive
-runs. We would therefore check tyre contact before choosing a setting
+The same gain was stable at all three masses, but the tyre lost
+contact in five LQR runs and two passive runs. A stable controller is
+therefore not always a safe one. We would therefore check tyre contact before choosing a setting
 that reduces travel further.
 
 The LQR also offers a way to design a comfort mode. Doubling the

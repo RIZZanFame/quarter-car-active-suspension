@@ -1,40 +1,79 @@
-\section{PID derivation and Simulink validation}
+\section{PID Controller Design, Implementation and Validation}
 \label{sec:pid}
 
-\subsection{Feedback structure, invariant zeros and road-disturbance response}
-\label{sec:pid-application}
+\subsection{Numerical Tuning and Selection of PID Gains}
+\label{sec:pid-tuning}
+The PID gains were determined using MATLAB's built-in \texttt{fminsearch}
+function, which implements the Nelder--Mead optimization algorithm.
+Starting from the initial gains $[12000,3000,800]$, the algorithm
+iteratively evaluates different gain combinations by simulating the
+suspension response to the nominal \SI{50}{\milli\metre} bump. Each
+candidate is assessed using the weighted objective function defined in
+Section~\ref{sec:baseline-objective}, while accounting for closed-loop
+stability, suspension travel, actuator force and tyre-contact constraints.
 
-The PID measures only one signal, the suspension travel
-$y(t) = z_s(t) - z_u(t) = x_1(t)$. We want the suspension to stay at its
-static equilibrium, so the reference travel is zero and the tracking error is
-\begin{equation}
-  e(t) = r(t) - y(t) = -x_1(t) = -(z_s - z_u), \qquad r(t) = 0.
-  \label{eq:pid-error}
-\end{equation}
-From this error the controller computes the requested force $u_r(t)$. The
-actuator cannot give more than $\pm F_{\max}$, so the requested force is clipped
-at this limit, and what remains is the applied force $u(t) \equiv F_a(t)$.
-Figure~\ref{fig:quarter-car-feedback} shows the full loop.
-With the sign convention of Equations~\eqref{eq:eom-sprung}--\eqref{eq:eom-unsprung},
-the units of the proportional, integral and derivative gains are
-\si{\newton\per\metre}, \si{\newton\per\metre\per\second} and
-\si{\newton\second\per\metre}, respectively \citep{ctmspid}.
+The search reached the maximum of 200 iterations before convergence.
+The feasible gain combination with the lowest recorded cost was therefore
+selected:
+\[
+  K_p=1.00029,\qquad K_i=1.03393,\qquad K_d=2627.65.
+\]
 
-To understand what the gains do, we can take a simple proportional--derivative
-law without saturation,
-$u = -K_p(z_s - z_u) - K_d(\dot z_s - \dot z_u)$, and put it into the
-sprung-mass equation \eqref{eq:eom-sprung}. The result is
-\begin{equation}
-  m_s\ddot z_s + (b_s + K_d)(\dot z_s - \dot z_u) + (k_s + K_p)(z_s - z_u) = 0.
-  \label{eq:virtual-passive}
-\end{equation}
-We can read Equation~\eqref{eq:virtual-passive} as a mechanical change. If we
-increase $K_p$, it is like using a stiffer spring. If we increase $K_d$, it is
-like adding a stronger damper between the wheel and the body. On the other
-hand, if the wheel and the body both move upwards at the same velocity, the
-derivative term gives no force, even if the body is moving really fast. This
-is the limit of the PID: it measures only the relative motion, so it can react
-only to the relative motion.
+The resulting controller is dominated by the derivative action, effectively
+providing additional damping between the sprung and unsprung masses.
+
+\begin{table}[H]
+  \centering
+  \caption{Selected filtered-PID parameters.}
+  \label{tab:pid-gains}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Parameter & Value & Unit & Role \\
+    \midrule
+    $K_p$ & \num{1.00029} & \si{\newton\per\metre} & Proportional gain \\
+    $K_i$ & \num{1.03393} & \si{\newton\per\metre\per\second} & Integral gain \\
+    $K_d$ & \num{2627.65} & \si{\newton\second\per\metre} & Derivative gain \\
+    $T_f$ & \num{0.01} & \si{\second} & Derivative-filter time constant ($f_f=\SI{15.92}{\hertz}$) \\
+    $T_{aw}$ & \num{0.05} & \si{\second} & Nominal anti-windup tracking time \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Implementable Filtered PID and Anti-Windup}
+\label{sec:pid-transfer-function}
+
+In our suspension model, the actuator saturates when the requested force
+exceeds the limits of $\pm\SI{2000}{\newton}$. The integral term may
+continue to accumulate the travel error even though the actuator cannot
+deliver the full requested force. This phenomenon, known as \emph{integral
+windup}, can increase overshoot and delay recovery. We use a modified
+back-calculation method to correct the integral force when it contributes
+to saturation.
+
+We chose a derivative-filter time constant of $T_f=\SI{0.01}{\second}$
+to limit high-frequency amplification and an anti-windup tracking time
+constant of $T_{aw}=\SI{0.05}{\second}$ to correct the integral force
+relatively quickly during saturation.
+With this choice of $T_f$, the first-order filter in
+Equation~\eqref{eq:filtered-pid} has a corner frequency of
+$f_f=1/(2\pi T_f)=\SI{15.92}{\hertz}$, or \SI{100}{\radian\per\second}.
+The filter limits the high-frequency gain of the derivative term to
+$K_d/T_f$ \citep{astrom2006}. At the wheel mode of \SI{11.50}{\hertz},
+it introduces about \SI{36}{\degree} of phase lag relative to an ideal derivative.
+
+MATLAB and Simulink use the same two controller states, the filtered error
+$q(t)$ and the integral force $I(t)$. The equations are
+\begin{align}
+  \dot q &= \frac{e - q}{T_f}, \\
+  v &= K_p e + \frac{K_d}{T_f}(e - q), \qquad u_r = v + I, \\
+  u &= \operatorname{sat}(u_r)
+       = \max\!\left(-F_{\max},\min(F_{\max},u_r)\right), \\
+  \dot I &= K_i e + \frac{(u - u_r) - (\operatorname{sat}(v) - v)}{T_{aw}}.
+  \label{eq:back-calculation}
+\end{align}
+Figure~\ref{fig:quarter-car-feedback}
+shows how the applied force $u=F_a$ differs from the requested force $u_r$
+when the actuator saturates.
 
 \begin{figure}[H]
   \centering
@@ -88,71 +127,6 @@ only to the relative motion.
   \label{fig:quarter-car-feedback}
 \end{figure}
 
-When both $v$ and $u_r$ are within the force limit, the loop is linear. In this
-case we can put $U(s) = C(s)[R(s) - Y(s)]$ into
-Equation~\eqref{eq:superposition}, and we get
-\begin{equation}
-  \left[1 + G_1(s)C(s)\right]Y(s)
-  = G_1(s)C(s)R(s) + G_2(s)Z_r(s).
-  \label{eq:closed-loop}
-\end{equation}
-The reference is zero, so $R(s) = 0$, and the closed-loop response from the
-road to the travel is
-\begin{equation}
-  T_{c1}(s) = \frac{Y(s)}{Z_r(s)}
-  = \frac{G_2(s)}{1 + G_1(s)C(s)}.
-  \label{eq:Tc1}
-\end{equation}
-Now we can look at one special frequency. From
-Equation~\eqref{eq:transmission-zeros}, $G_1(s)$ has two purely imaginary
-transmission zeros at
-$\omega_z = \sqrt{k_t/(m_s + m_u)} = \SI{23.570}{\radian\per\second}$
-($f_z = \SI{3.751}{\hertz}$). At this frequency $G_1(j\omega_z) = 0$, so
-Equation~\eqref{eq:Tc1} becomes
-\begin{equation}
-  T_{c1}(j\omega_z) = G_2(j\omega_z) \qquad \forall\, C(j\omega_z)\text{ finite.}
-  \label{eq:invariant-point}
-\end{equation}
-This means that at \SI{3.75}{\hertz} the actuator cannot change the travel
-between the two masses, while the road can still change it. We can increase the
-PID gains as much as we want, but at this frequency the travel response to the
-road stays equal to the passive one. The body acceleration is different: it can
-change, because the force still acts on the body.
-
-This is important for the bump we chose. One cycle of the raised cosine takes
-\SI{0.25}{\second}, which corresponds to \SI{4}{\hertz}, so it is really close
-to the zero. However, a single bump contains many frequencies and not only one,
-so we check the full response in Figure~\ref{fig:pid-frequency}.
-
-\subsection{Implementable filtered PID and anti-windup}
-\label{sec:pid-transfer-function}
-
-An ideal derivative amplifies the high-frequency noise of the sensor, so we
-cannot use it directly and we have to filter it \citep{astrom2006}. When both
-$v$ and $u_r$ are within the force limit, the transfer function of the
-controller is
-\begin{equation}
-  C(s) = \frac{U_r(s)}{E(s)}
-  = K_p + \frac{K_i}{s} + \frac{K_d s}{T_f s + 1}.
-  \label{eq:filtered-pid}
-\end{equation}
-We use $T_f=\SI{0.01}{\second}$, so the filter corner is at
-$f_f=1/(2\pi T_f)=\SI{15.92}{\hertz}$, or \SI{100}{\radian\per\second}.
-With this filter the high-frequency gain of the derivative term cannot go above
-$K_d/T_f$. The filter also has a cost. For example, at the wheel mode of
-\SI{11.50}{\hertz} we already lose about \SI{36}{\degree} of phase compared
-with an ideal derivative.
-
-MATLAB and Simulink use the same two controller states, the filtered error
-$q(t)$ and the integral force $I(t)$. The equations are
-\begin{align}
-  \dot q &= \frac{e - q}{T_f}, \\
-  v &= K_p e + \frac{K_d}{T_f}(e - q), \qquad u_r = v + I, \\
-  u &= \operatorname{sat}(u_r)
-       = \max\!\left(-F_{\max},\min(F_{\max},u_r)\right), \\
-  \dot I &= K_i e + \frac{(u - u_r) - (\operatorname{sat}(v) - v)}{T_{aw}}.
-  \label{eq:back-calculation}
-\end{align}
 When both $v$ and $u_r$ are within the force limit, the correction $c_{aw}$
 in Figure~\ref{fig:quarter-car-feedback} is zero and we have only
 $\dot I=K_i e$.
@@ -176,76 +150,8 @@ correction is $-100/0.05=\SI{-2000}{\newton\per\second}$. The actuator gives the
 same force in both cases, but only in the second case the integral force is part
 of the problem, so only in the second case we reduce it.
 
-\subsection{Numerical tuning method}
-\label{sec:pid-tuning}
-
-We tune the gains with the MATLAB function \texttt{fminsearch}, which is a local
-search, over $\log[K_p,K_i,K_d]$. The
-gains must be positive and stay inside the bounds
-$[1,\,1,\,0.1] \le [K_p,\,K_i,\,K_d] \le [\num{2e5},\,\num{2e5},\,\num{1e4}]$,
-while the filter time is fixed at $T_f = \SI{0.01}{\second}$.
-
-For each set of gains we do the same steps. First we build the closed loop
-without saturation. It has six states: the four states of the plant, plus $I$
-and $q$. Then we check the poles, and if the loop is unstable
-($\max \operatorname{Re}(\lambda_i) \ge -10^{-8}$) we reject the gains. If the
-loop is stable, we simulate it over the nominal bump with a matrix exponential.
-
-In the end each set of gains gets a score. We divide each signal by its scale,
-we take the average of its square over the run, and we add a penalty if a
-constraint is violated.
-\begin{equation}
-  J = \sum_{j=1}^{4} w_j \left[\frac{1}{T}\int_0^T
-  \left(\frac{v_j(t)}{v_{j,\mathrm{scale}}}\right)^2\,dt\right]
-  + J_{\mathrm{constraint}}.
-  \label{eq:pid-objective}
-\end{equation}
-The signals $v_j$, scales and weights follow Section~\ref{sec:baseline-objective}. The penalty
-$J_{\mathrm{constraint}}$ is used when the travel
-goes above $\pm\SI{0.08}{\metre}$, when the force goes above
-$\pm\SI{2000}{\newton}$, or when the total tyre load is not positive.
-
-This method has two limits. The first one is the controller itself. The travel
-has the largest weight ($0.65$), but from Equation~\eqref{eq:virtual-passive} we
-know that a travel feedback with positive gains can only make the relative motion
-stiffer or more damped. The second one is the search. It is a local search, so it
-does not prove that these gains are the best possible, and it says nothing about
-controllers with a different structure.
-
-\subsection{Selected gains, loop sensitivity and linear stability}
+\subsection{Nyquist Diagram and Closed-Loop Stability Analysis}
 \label{sec:pid-design-results}
-
-We stopped the search after 200 iterations. It did not converge yet, so
-Table~\ref{tab:pid-gains} gives the best feasible gains that we found, and not a
-proven optimum. The gains $K_p$ and $K_i$ are close to their lower bound of 1, so
-they do almost nothing. The derivative gain is the important one. Its value of
-\SI{2627.65}{\newton\second\per\metre} is about 131\% of the mechanical damping
-coefficient, so at frequencies well below the filter corner the PID adds more
-relative damping than the original damper.
-
-The weights are very important for this result. With the earlier weights
-$[0.20,0.60,0.10,0.10]$, the search preferred gains near their lower bounds and
-the response was close to the passive one. The body mode already has a damping
-ratio of 0.32 without control. If we want less travel, it makes sense to add
-more relative damping, but the same damping can also send more force to the
-body.
-
-\begin{table}[H]
-  \centering
-  \caption{Selected filtered-PID parameters.}
-  \label{tab:pid-gains}
-  \begin{tabular}{@{}llll@{}}
-    \toprule
-    Parameter & Value & Unit & Role \\
-    \midrule
-    $K_p$ & \num{1.00029} & \si{\newton\per\metre} & Proportional gain \\
-    $K_i$ & \num{1.03393} & \si{\newton\per\metre\per\second} & Integral gain \\
-    $K_d$ & \num{2627.65} & \si{\newton\second\per\metre} & Derivative gain \\
-    $T_f$ & \num{0.01} & \si{\second} & Derivative-filter time constant ($f_f=\SI{15.92}{\hertz}$) \\
-    $T_{aw}$ & \num{0.05} & \si{\second} & Nominal anti-windup tracking time \\
-    \bottomrule
-  \end{tabular}
-\end{table}
 
 Table~\ref{tab:pid-poles} shows the six closed-loop poles without saturation,
 grouped by their physical meaning. All the real parts are negative, so the linear
@@ -310,7 +216,30 @@ the nonlinear model, when the actuator clips and the anti-windup has to work.
   \end{tabular}
 \end{table}
 
-\subsection{How the Simulink PID responds to a bump}
+\paragraph{Transmission zeros and the road response.}
+\label{sec:pid-application}
+From
+Equation~\eqref{eq:transmission-zeros}, $G_1(s)$ has two purely imaginary
+transmission zeros at
+$\omega_z = \sqrt{k_t/(m_s + m_u)} = \SI{23.570}{\radian\per\second}$
+($f_z = \SI{3.751}{\hertz}$). At this frequency $G_1(j\omega_z) = 0$, so
+Equation~\eqref{eq:Tc1} becomes
+\begin{equation}
+  T_{\mathrm{cl}}(j\omega_z) = G_2(j\omega_z) \qquad \forall\, C(j\omega_z)\text{ finite.}
+  \label{eq:invariant-point}
+\end{equation}
+This means that at \SI{3.75}{\hertz} the actuator cannot change the travel
+between the two masses, while the road can still change it. We can increase the
+PID gains as much as we want, but at this frequency the travel response to the
+road stays equal to the passive one. The body acceleration is different: it can
+change, because the force still acts on the body.
+
+This is important for the bump we chose. One cycle of the raised cosine takes
+\SI{0.25}{\second}, which corresponds to \SI{4}{\hertz}, so it is really close
+to the zero. However, a single bump contains many frequencies and not only one,
+so we check the full response in Figure~\ref{fig:pid-frequency}.
+
+\subsection{Simulink Implementation and Numerical Validation}
 \label{sec:pid-simulink}
 
 When the wheel starts to climb the bump, it rises faster than the body. The
@@ -406,7 +335,29 @@ which is about \SI{0.194}{\newton}. The largest travel difference is
   \end{tabular}
 \end{table}
 
-\subsection{Nominal bump and frequency-domain trade-off}
+\subsection{Isolated Bump Response and PID Performance Analysis}
+The following analysis focuses on the response of the PID-controlled
+suspension to an isolated bump. This excitation allows the transient
+behaviour of the system to be examined without interference from successive
+road disturbances. By varying the actuator force limit, sprung mass and
+bump height independently, the influence of each parameter on controller
+performance can be assessed. The response to continuous road irregularities
+and mixed road profiles is investigated separately in Section~\ref{sec:comparison}.
+
+\paragraph{Simulation setup and initial conditions.}
+In the Simulink model described in Section~\ref{sec:pid-simulink}, both masses
+start at rest at their equilibrium positions on a level road. The nominal
+sprung and unsprung masses are \SI{400}{\kilogram} and \SI{50}{\kilogram},
+respectively. The suspension stiffness is \SI{20000}{\newton\per\metre},
+the damping coefficient is \SI{2000}{\newton\second\per\metre} and the tyre
+stiffness is \SI{250000}{\newton\per\metre} (Table~\ref{tab:plant-parameters}).
+In the nominal \SI{10}{\second} run, the wheel encounters a
+\SI{50}{\milli\metre} bump at \SI{1}{\second} and clears it at
+\SI{1.25}{\second}. The default controller (mode~2) limits the actuator
+force to $\pm\SI{2000}{\newton}$. We keep the PID gains from
+Section~\ref{sec:pid-tuning} fixed throughout the tests.
+
+\subsubsection{Nominal Bump Response and Frequency-Domain Analysis}
 \label{sec:pid-nominal-results}
 
 Table~\ref{tab:pid-bump-metrics} gives the results of the \SI{10}{\second} run.
@@ -478,10 +429,9 @@ part of the bump gives a larger acceleration.
   \label{fig:pid-frequency}
 \end{figure}
 
-\subsection{Simulink saturation, anti-windup tuning and robustness analysis}
+\subsubsection{Actuator Saturation and Anti-Windup Analysis}
 \label{sec:pid-simulink-study}
 
-\paragraph{What happens to the integral force when the actuator clips?}
 The nominal bump needs less than \SI{2000}{\newton}, so it does not tell us much
 about the anti-windup. For this reason we repeat
 the same bump with a force limit equal to one quarter of the unlimited peak,
@@ -546,7 +496,7 @@ check $T_{aw}$ again.
   \end{tabular}
 \end{table}
 
-\paragraph{Which limit do we reach first?}
+\subsubsection{Robustness and Physical Constraints}
 We keep the gains fixed and we change the sprung mass from \SI{400}{\kilogram} to
 \SI{320}{\kilogram} and \SI{520}{\kilogram}
 (Table~\ref{tab:pid-simulink-robustness}). Compared with the passive suspension at
@@ -612,7 +562,7 @@ order is different: the travel limit comes first, at about
   \end{tabular}
 \end{table}
 
-\subsection{What the PID tests establish}
+\paragraph{What the PID tests establish.}
 \label{sec:pid-conclusions}
 
 In the four operating modes, the Simulink model and the independent MATLAB

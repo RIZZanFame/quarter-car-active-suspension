@@ -57,3 +57,24 @@ further work. Appendix~\ref{sec:pid} gives the PID derivation and its
 Simulink validation, and Appendix~\ref{sec:mpc} details the predictive
 control formulation and the sensitivity of its cost. Finally, Appendix~\ref{app:lqr-checks} explains how we calculated the LQR gains
 and shows the suspension travel over the full course.
+
+\medskip
+\noindent\begin{minipage}{\linewidth}
+\textbf{Division of work}\par\smallskip
+\small
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{@{}l@{\hspace{1.3em}}>{\raggedright\arraybackslash}p{0.64\linewidth}@{}}
+\toprule
+\textbf{Team member} & \textbf{Contribution} \\
+\midrule
+\studentA & Derived the quarter-car dynamics in the time and Laplace domains,
+explained the PID control law and design the MATLAB script for the PID controller. \\[3pt]
+\studentB & Design the LQR MATLAB script, compared all three active controllers
+with the passive suspension and wrote the conclusions. \\[3pt]
+\studentD & Implemented the LQR controller in Simulink and analysed its performance. \\[3pt]
+\studentE & Design the MPC MATLAB script and implemented the controller in Simulink. \\[3pt]
+\studentC & Implemented the PID controller in Simulink, analysed the output plots
+and used the Nyquist diagram to assess closed-loop stability. \\
+\bottomrule
+\end{tabular}
+\end{minipage}

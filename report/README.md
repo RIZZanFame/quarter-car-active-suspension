@@ -28,7 +28,7 @@ The report is 56 PDF pages, blank pages for booklet printing included: title pag
 | 5 Conclusions and engineering implications | [04-comparison.tex](sections/04-comparison.tex) (last section) | Findings, trade-offs, limitations and recommendations |
 | A PID derivation and Simulink validation | [03-control-strategies.tex](sections/03-control-strategies.tex) | PID loop, invariant zeros, anti-windup, tuning, stability and Simulink checks |
 | B Predictive control and cost sensitivity | [03c-mpc.tex](sections/03c-mpc.tex) | Discretisation, terminal cost, QP, constraints, equivalence, saturation, cost sensitivity and timing |
-| C LQR design, road tests and conclusions | [03d-lqr-checks.tex](sections/03d-lqr-checks.tex) | Gain calculation, poles, weight sensitivity, mixed course, robustness and the 19 tests |
+| C LQR design, road tests and conclusions | [03d-lqr-checks.tex](sections/03d-lqr-checks.tex) | Meaning of the gain, stability, change of weights, mixed course, robustness and the 19 tests |
 | References | [main.tex](main.tex) | Rajamani and the course references |
 
 ## Where to check a result
