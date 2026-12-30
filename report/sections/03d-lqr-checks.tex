@@ -103,7 +103,7 @@ Sprung mass & First pole pair & Second pole pair & Largest magnitude\\
 \midrule
 320 kg & $0.8783\pm0.1453i$ & $0.6511\pm0.4943i$ & 0.8902\\
 400 kg & $0.9061\pm0.1367i$ & $0.6432\pm0.5073i$ & 0.9163\\
-520 kg & $0.9297\pm0.1246i$ & $0.6381\pm0.5186i$ & 0.9380\\
+520 kg & $0.9297\pm0.1246i$ & $0.6381\pm0.5188i$ & 0.9380\\
 \bottomrule
 \end{tabular}
 \caption{The dominant pole pair moves closer to the unit circle as mass increases.}
@@ -172,7 +172,8 @@ times the acceleration weight to check the gain change.
 We repeated all 19 passive and LQR tests in Python using RK4 with a
 1 ms step and 10 ms LQR updates. The peak and RMS values agreed with
 \texttt{comparison.csv}. The irregular road and the mixed course
-use evaluation seed 20261220.
+use evaluation seed 20261220. The script \texttt{report/make\_lqr\_figures.py}
+checks these results and generates all seven figures in Appendix~\ref{app:lqr-checks}.
 
 \clearpage
 \subsection{Suspension travel over the 480 m course}
