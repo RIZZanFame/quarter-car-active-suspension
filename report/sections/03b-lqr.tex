@@ -1,41 +1,148 @@
+\begingroup
+\setlength{\parindent}{0pt}
 \subsection{Linear Quadratic Regulator (LQR)}
 \label{sec:lqr}
 
-\noindent\textcolor{red}{\textit{Draft note for the LQR author.}}\quad
-Suppose the suspension travel is zero. The wheel may be stationary or
-moving upwards quickly towards the body. The travel sensor gives the
-same instantaneous reading in both cases. LQR also receives the two
-velocities and the tyre deflection, so it can distinguish them directly.
-In the simulation we know all four states. On a vehicle we would need
-to measure or estimate them.
+When a wheel goes over a bump, the suspension can absorb part of the
+movement by compressing. If we try to keep the distance between the wheel
+and the body constant, the body has to follow the wheel more closely.
+This can make the ride less comfortable.
 
-Every \SI{10}{\milli\second} LQR requests $u_k=-Kx_k$. We clip the request
-to $\pm\SI{2000}{\newton}$ and hold the applied force until the next sample.
-To express the common cost in terms of $x$ and $u$, we divide each weight
-by the square of its scale and call the results $q_y$, $q_a$, $q_t$ and
-$r_u$. Substituting $C_y x=x_1$, $C_t x=k_t x_3$ and $\ddot z_s=C_a x+D_a u$
-gives
+Our main aim is to reduce suspension travel. How much travel can we
+save compared with the passive suspension, and how does this affect
+body acceleration and tyre contact? We also want to know whether the same controller still
+works when the car carries a different load. We design it for a sprung
+mass of 400 kg and keep its gains for the tests at 320 and 520 kg.
 
-\begin{align*}
- Q &= q_y C_y^T C_y + q_a C_a^T C_a + q_t C_t^T C_t, \\
- R &= r_u + q_a D_a^2, \qquad N = q_a C_a^T D_a .
-\end{align*}
-Squaring the acceleration produces $2 x^T N u$. Dropping this cross term
-would change the objective even if we kept the same four weights. The discrete design uses zero-order hold for the
-plant and multiplies $Q$, $R$ and $N$ by the sampling period.
-The controllability matrix has rank four. Iteration of the discrete Riccati
-equation in \texttt{lqr\_design.m} gives
-\[
- K = [\num{90054.1},\ \num{5762.5},\ \num{80410.6},\ \num{169.35}] .
-\]
-The largest pole magnitude is \num{0.9163} before clipping. This stability
-check applies to the linear closed loop.
+\subsubsection{Full-state feedback and actuator force}
+\label{sec:lqr-feedback}
 
-On the \SI{5}{\centi\metre} bump the controller requests a peak force of
-\SI{2494}{\newton}. With the limit applied, peak travel falls from
-\SI{37.4}{\milli\metre} to \SI{31.5}{\milli\metre}, while RMS body acceleration
-rises from \num{0.497} to \SI{0.995}{\metre\per\second\squared}.
-The minimum predicted contact load falls to \SI{245}{\newton}.
-The Simulink model and the MATLAB integration agree to within
-\SI{0.1}{\percent} of each channel's peak for travel, acceleration and applied
-force. The check also passes when the acceleration weight is multiplied by four.
+Our PID measures suspension travel and uses its history. Imagine that
+the body and wheel move upwards together at the same speed. Their
+distance stays constant. The LQR can detect this motion directly because
+it also uses both velocities.
+
+Every 10 ms we read the four states in Equation~\eqref{eq:state-space}.
+In order, they are suspension travel, body velocity, tyre deflection
+and wheel velocity. We multiply each state by its gain and add the
+contributions to obtain the requested force \citep{lqrTedrake}.
+\begin{equation}
+ u_{r,k}=-Kx_k
+ =-K_1x_{1,k}-K_2x_{2,k}-K_3x_{3,k}-K_4x_{4,k}.
+ \label{eq:lqr-request}
+\end{equation}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,>=Latex,font=\small,
+ block/.style={draw=black!75,minimum height=1.03cm,align=center,inner xsep=6pt},
+ pathline/.style={->,semithick}]
+\node[block,minimum width=2.0cm] (K) at (1.1,0) {Feedback\\$-K$};
+\node[block,minimum width=2.4cm] (sat) at (5.1,0) {Force limit\\$\pm 2$ kN};
+\node[block,minimum width=2.1cm] (hold) at (8.4,0) {Hold\\10 ms};
+\node[block,minimum width=2.4cm] (plant) at (12,0) {Quarter car\\$A,B,L$};
+\node[block,minimum height=.76cm] (sample) at (6.6,-1.5) {Sample all four states at 100 Hz};
+\draw[pathline] (K) -- node[above] {$u_{r,k}$} (sat);
+\draw[pathline] (sat) -- node[above] {$u_k$} (hold);
+\draw[pathline] (hold) -- node[above] {$F_a(t)$} (plant);
+\draw[pathline] (12,1.42) node[left] {Road velocity $\dot z_r$} -- (plant);
+\draw[semithick] (plant.east) -- (14,0) node[right] {$x(t)$};
+\draw[pathline] (14,0) |- (sample.east);
+\draw[pathline] (sample.west) -| node[pos=.75,left] {$x_k$} (K.south);
+\end{tikzpicture}
+\caption{The LQR reads all four states and updates the actuator force every 10 ms.}
+\label{fig:lqr-loop}
+\end{figure}
+
+For example, let both deflections be zero and both velocities be
+\SI{0.20}{\metre\per\second} upwards. With the gains in
+Table~\ref{tab:lqr-designs}, the LQR requests
+$-0.20(K_2+K_4)\approx-1186$ N. This force acts downwards on the
+body and slows it down. At rest the same controller requests zero force.
+
+The simulation gives us all four states. In a car we would need sensors
+or estimates for them. The controller has no information about the road ahead.
+
+\subsubsection{Suspension travel and the shared weights}
+\label{sec:lqr-cost}
+
+For PID we used the weights in Section~\ref{sec:baseline-objective} to
+compare different sets of gains. For LQR we use them to calculate the
+gains from the vehicle model. In both cases suspension travel has the
+largest weight.
+
+\clearpage
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Quantity & Scale & Weight & Example & Cost term\\
+\midrule
+Suspension travel & 5 mm & 0.65 & 10 mm & 2.60\\
+Body acceleration & 1 m/s$^2$ & 0.20 & 2 m/s$^2$ & 0.80\\
+Tyre-load variation & 15\% of static load & 0.05 & 30\% & 0.20\\
+Actuator force & 2000 N & 0.10 & 1000 N & 0.025\\
+\bottomrule
+\end{tabular}
+\caption{Examples of the four contributions to the shared cost.}
+\label{tab:lqr-weights}
+\end{table}
+
+We square each scaled value and multiply it by its weight. For example,
+5 mm of travel adds 0.65 to the cost. At 10 mm this term is already
+$0.65(10/5)^2=2.60$. This explains why the LQR reacts strongly even
+though the physical travel limit is 80 mm.
+
+\subsubsection{From the quadratic cost to the feedback gain}
+\label{sec:lqr-gain}
+
+We can write all four terms of the cost using the state $x$ and a
+possible actuator force $u$. With the outputs from
+Equation~\eqref{eq:plant-outputs} we get
+\begin{equation}
+ J(x,u)=x^TQx+2x^TNu+Ru^2.
+ \label{eq:lqr-stage}
+\end{equation}
+The first term depends on the state and the last one on the force.
+The middle term comes from squaring the body acceleration
+$\ddot z_s=C_ax+u/m_s$. The actuator can oppose the spring and damper
+forces or act in the same direction. The cross term keeps this difference
+in the calculation.
+
+The force we choose now also changes the next state. The LQR therefore
+minimises the sum of the costs over time \citep{lqrMathWorks}.
+We solve the discrete Riccati equation once to obtain $K$.
+Appendix~\ref{app:lqr-numbers} gives the calculation.
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Design at 400 kg & $K_1$ (N/m) & $K_2$ (N\,s/m) & $K_3$ (N/m) & $K_4$ (N\,s/m)\\
+\midrule
+Shared weights & 90054.14 & 5762.53 & 80410.55 & 169.35\\
+Double acceleration weight & 62828.44 & 4978.89 & 67026.84 & 628.34\\
+\bottomrule
+\end{tabular}
+\caption{The second design puts less gain on travel and more on wheel velocity.}
+\label{tab:lqr-designs}
+\end{table}
+We use the first row for the common comparison. The second row belongs
+to the separate tuning study in Section~\ref{sec:tuning-results}.
+
+\subsubsection{Actuator saturation and the link to MPC}
+\label{sec:lqr-limit}
+
+The gain calculation assumes that the actuator can deliver any force.
+In the simulation we limit the request and hold the applied force for
+one sampling period.
+\begin{equation}
+ u_k=\max(-F_{\max},\min(F_{\max},u_{r,k})),\qquad F_{\max}=2000\,\mathrm{N}.
+ \label{eq:lqr-limit}
+\end{equation}
+
+On the 10 mm bump the largest request is only 486 N. LQR and MPC then
+give the same response to numerical precision
+(Appendix~\ref{sec:mpc-equivalence}). On the 50 mm bump the request
+reaches 2494 N in magnitude. Limiting the force protects the actuator,
+but it cannot guarantee tyre contact. The next section explains how
+MPC takes the limits into account when choosing the force.
+\par\endgroup

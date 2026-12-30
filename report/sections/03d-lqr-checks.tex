@@ -1,0 +1,319 @@
+\begingroup
+\setlength{\parindent}{0pt}
+\setlength{\intextsep}{8pt plus 1pt minus 1pt}
+\captionsetup{skip=5pt}
+\section{LQR design, road tests and conclusions}
+\label{app:lqr-checks}
+
+\subsection{Feedback gain for the 400 kg model}
+\label{app:lqr-numbers}
+\subsubsection*{How acceleration affects Q, N and R}
+
+In \texttt{weights.m} we divide each weight in Table~\ref{tab:lqr-weights}
+by the square of its scale. We call the results $q_y$, $q_a$, $q_t$ and
+$r_u$, in the same order as in the table. Substituting the three outputs
+of Equation~\eqref{eq:plant-outputs} gives
+\begin{equation}
+\begin{aligned}
+ Q &=q_y C_{\mathrm{travel}}^TC_{\mathrm{travel}}+
+ q_a C_a^TC_a+q_t C_{\mathrm{tyre}}^TC_{\mathrm{tyre}},\\
+ N &=q_a C_a^TD_a,\qquad R=r_u+q_aD_a^2 .
+\end{aligned}
+\label{eq:lqr-matrices}
+\end{equation}
+At 400 kg, $C_a=[-50,-5,0,5]$ and $D_a=1/400$ in SI units.
+For example, $Q_{11}=0.65/0.005^2+0.20(-50)^2=26500$.
+The complete matrix before time scaling is
+\begin{equation}
+\begin{bmatrix}Q&N\\N^T&R\end{bmatrix}
+\simeq\left[\begin{array}{rrrr|r}
+26500&50&0&-50&-0.025\\
+50&5&0&-5&-0.0025\\
+0&0&7126.9623&0&0\\
+-50&-5&0&5&0.0025\\ \hline
+-0.025&-0.0025&0&0.0025&1.275\times10^{-6}
+\end{array}\right].
+\label{eq:lqr-block}
+\end{equation}
+Increasing the acceleration weight changes all three matrices. Changing
+only $Q$ would leave out the direct effect of the actuator on acceleration.
+
+\subsubsection*{Sampling and the Riccati equation}
+
+For the design we set the road input to zero. We hold the force constant
+for $T_s=0.01$ s and obtain $x_{k+1}=A_dx_k+B_du_k$, where
+\begin{equation}
+ A_d=e^{AT_s},\qquad B_d=\int_0^{T_s}e^{A\tau}B\,\mathrm{d}\tau .
+ \label{eq:lqr-zoh}
+\end{equation}
+The controllability matrix $[B_d,A_dB_d,A_d^2B_d,A_d^3B_d]$ has rank four.
+We use the cost at the start of each interval to approximate its integral.
+Thus $Q_d=T_sQ$, $N_d=T_sN$ and $R_d=T_sR$. The total cost is
+$\sum_{k=0}^{\infty} T_s J(x_k,u_k)$.
+
+The matrix $P$ describes the cost of the remaining motion. We start
+with $P=0$ and repeat the calculation in \texttt{lqr\_design.m} until
+the relative change in $P$ is at most $10^{-12}$. At convergence the
+equations are \citep{lqrMathWorks}
+\begin{equation}
+\begin{aligned}
+ K&=(R_d+B_d^TPB_d)^{-1}(B_d^TPA_d+N_d^T),\\
+ P&=Q_d+A_d^TPA_d-(A_d^TPB_d+N_d)K .
+\end{aligned}
+\label{eq:lqr-gain}
+\end{equation}
+
+\subsubsection*{Force contributions in the feedback law}
+For the example in Section~\ref{sec:lqr-feedback}, neither the suspension
+nor the tyre is deflected. Only the two velocity terms contribute.
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+State & Value & Contribution to the request (N)\\
+\midrule
+Suspension travel & 0 mm & 0\\
+Body velocity & 0.20 m/s & $-1152.5$\\
+Tyre deflection & 0 mm & 0\\
+Wheel velocity & 0.20 m/s & $-33.9$\\
+\midrule
+Total & & $-1186.4$\\
+\bottomrule
+\end{tabular}
+\caption{Body velocity accounts for 97\% of the requested force in this example.}
+\label{tab:lqr-example}
+\end{table}
+
+\clearpage
+\subsection{Stability and actuator limits}
+\subsubsection*{Closed-loop poles at three sprung masses}
+
+We keep $K$ fixed and calculate the poles of $A_d-B_dK$ for each mass.
+The linear loop is stable if every pole lies inside the unit circle.
+\begin{figure}[H]
+\centering\includegraphics[width=.79\linewidth]{fig_lqr_discrete_poles.pdf}
+\caption{All poles stay inside the unit circle with the same feedback gain.}
+\label{fig:lqr-poles}
+\end{figure}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Sprung mass & First pole pair & Second pole pair & Largest magnitude\\
+\midrule
+320 kg & $0.8783\pm0.1453i$ & $0.6511\pm0.4943i$ & 0.8902\\
+400 kg & $0.9061\pm0.1367i$ & $0.6432\pm0.5073i$ & 0.9163\\
+520 kg & $0.9297\pm0.1246i$ & $0.6381\pm0.5186i$ & 0.9380\\
+\bottomrule
+\end{tabular}
+\caption{The dominant pole pair moves closer to the unit circle as mass increases.}
+\label{tab:lqr-poles}
+\end{table}
+At 520 kg the dominant oscillation decays more slowly than at 320 kg.
+
+\textbf{Cross-check with MPC.} With no active constraints, our MPC gives
+the same feedback law $u=-Kx$ as the LQR (Appendix~\ref{sec:mpc-equivalence}).
+Both therefore have the same poles at each mass. The maximum magnitudes
+agree with the MPC mass study accompanying Table~\ref{tab:mpc-mass} to three decimal
+places. This checks the two implementations in the linear case only.
+
+\subsubsection*{Force saturation on the 50 mm bump}
+
+At 400 kg the LQR reaches the force limit for six samples on the 0.25 s bump.
+\begin{figure}[H]
+\centering\includegraphics[width=.91\linewidth]{fig_lqr_bump.pdf}
+\caption{The actuator limits the downward force for 60 ms on the 50 mm bump.}
+\label{fig:lqr-bump}
+\end{figure}
+At 1.20 s the request is $-2494$ N and the actuator supplies $-2000$ N.
+If we used the request in the acceleration equation, the error would be
+about $494/400=1.23\,\mathrm{m/s^2}$. We use the applied force for both
+the acceleration and the next state.
+
+\clearpage
+\subsection{Weight sensitivity and implementation checks}
+\subsubsection*{Effect of doubling the acceleration weight}
+
+We repeated the test with the second gain in Table~\ref{tab:lqr-designs}.
+The same bump and the same 400 kg mass let us isolate the effect of the
+weight change. The shaded area marks the bump.
+\begin{figure}[H]
+\centering\includegraphics[width=.90\linewidth]{fig_lqr_sensitivity.pdf}
+\caption{Doubling the acceleration weight reduces force demand and allows more travel.}
+\label{fig:lqr-sensitivity}
+\end{figure}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Measure & Passive & Shared LQR & Double acceleration weight\\
+\midrule
+Peak travel (mm) & 37.4 & 31.5 & 33.5\\
+RMS body acceleration (m/s$^2$) & 0.497 & 0.995 & 0.776\\
+Peak requested force (N) & 0 & 2494 & 1423\\
+Minimum tyre load (N) & 2550 & 245 & 1250\\
+\bottomrule
+\end{tabular}
+\caption{The passive suspension still gives the lowest RMS acceleration over 10 s.}
+\label{tab:lqr-bump}
+\end{table}
+The second gain reduces RMS acceleration by 22\% compared with the
+shared LQR. It uses 2.0 mm more travel and avoids saturation. The lower value of
+0.227 m/s$^2$ in Appendix~\ref{sec:mpc-cost} comes from a different
+design with an 80 mm travel scale.
+
+\subsubsection*{MATLAB and Simulink comparison}
+The test \texttt{validate\_simulink\_lqr.m} compares travel, acceleration
+and applied force at matching times. The largest difference must stay
+within 0.1\% of each MATLAB peak magnitude. Its second run uses four
+times the acceleration weight to check the gain change.
+
+\subsubsection*{Simulation data and checks}
+We repeated all 19 passive and LQR tests in Python using RK4 with a
+1 ms step and 10 ms LQR updates. The peak and RMS values agreed with
+\texttt{comparison.csv}. The irregular road and the mixed course
+use evaluation seed 20261220.
+
+\clearpage
+\subsection{Suspension travel over the 480 m course}
+\label{app:lqr-course}
+\subsubsection*{Road profile and vehicle response}
+
+We return to the shared LQR and compare both suspensions at 400 kg and 20 m/s.
+\begin{figure}[H]
+\centering\includegraphics[width=.90\linewidth]{fig_lqr_course.pdf}
+\caption{Road height and suspension response over the full 24 s run.}
+\label{fig:lqr-course}
+\end{figure}
+The passive suspension uses the most travel on the long hump. With LQR
+the largest movement occurs on the second short bump. Over the whole
+course peak travel falls from 40.3 to 25.9 mm. RMS body acceleration
+rises from 0.883 to 1.383 m/s$^2$.
+
+\subsubsection*{Long hump and paired bumps}
+\begin{figure}[H]
+\centering\includegraphics[width=.91\linewidth]{fig_lqr_travel.pdf}
+\caption{Dots mark the largest excursions. Negative travel means compression.}
+\label{fig:lqr-travel}
+\end{figure}
+The LQR saves 22.9 mm on the hump and only 3.5 mm on the paired
+bumps. On the hump RMS acceleration rises by 13\%. On the paired bumps
+it more than doubles (Table~\ref{tab:course-windows}).
+
+Both the hump and the isolated bump in Figure~\ref{fig:lqr-bump} are 50 mm
+high. The car takes 0.60 s to cross the hump and 0.25 s to cross the
+isolated bump. This difference in duration changes the response.
+
+\clearpage
+\subsection{Robustness to changes in mass and speed}
+\label{app:lqr-robust}
+Section~\ref{sec:robustness-results} compares all controllers. Here we
+keep the LQR gain fixed and look at two questions. Does a stable
+controller keep the tyre on the road? Does the answer change with speed?
+
+\subsubsection*{Tyre contact on the 50 mm bump}
+The wheel assembly stays at 50 kg. A lighter body lowers the static
+tyre load $(m_s+m_u)g$, so a smaller drop can bring it to zero.
+\begin{figure}[H]
+\centering\includegraphics[width=.96\linewidth]{fig_lqr_load.pdf}
+\caption{Only the 320 kg case crosses zero tyre load on the 50 mm bump.}
+\label{fig:lqr-load}
+\end{figure}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+LQR measure & 320 kg & 400 kg & 520 kg\\
+\midrule
+Peak travel (mm) & 30.5 & 31.5 & 34.5\\
+RMS body acceleration (m/s$^2$) & 1.107 & 0.995 & 0.844\\
+Peak requested force (N) & 1963 & 2494 & 3131\\
+Time at force limit (ms) & 0 & 60 & 90\\
+Minimum tyre load (N) & $-302$ & 245 & 1356\\
+\bottomrule
+\end{tabular}
+\caption{LQR response to the same 50 mm bump at three sprung masses.}
+\label{tab:lqr-masses}
+\end{table}
+At 320 kg the actuator never reaches its limit, yet the model predicts
+loss of contact. At 520 kg the force reaches the limit for 90 ms and
+the tyre load stays positive. Checking actuator force alone would
+therefore miss the problem.
+
+\subsubsection*{Minimum tyre load across nine course tests}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Sprung mass & 15 m/s & 20 m/s & 30 m/s\\
+\midrule
+320 kg & 994 & 235 & $-1212$\\
+400 kg & 1419 & 1068 & 133\\
+520 kg & 2269 & 2380 & 901\\
+\bottomrule
+\end{tabular}
+\caption{Minimum LQR tyre load in newtons on the same road at three speeds.}
+\label{tab:lqr-speed}
+\end{table}
+At 30 m/s the 400 kg case has only 133 N left, about 3\% of its
+static load. At 320 kg the model predicts contact loss for both
+suspensions at this speed. At 520 kg the load is slightly higher at 20 m/s than at
+15 m/s. The minimum load therefore does not always fall as speed rises.
+
+A negative load signals contact loss. The model cannot predict wheel
+motion after lift-off, so we exclude these runs from the comfort comparison.
+
+\clearpage
+\subsection{LQR results and conclusions across all 19 tests}
+\label{app:lqr-findings}
+\subsubsection*{Travel savings and ride comfort}
+
+We count each complete run once. We compare comfort only when both
+suspensions keep positive tyre load throughout the run.
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Sprung mass & Tests & LQR contact losses & Valid pairs & Travel reduction\\
+\midrule
+320 kg & 6 & 3 & 3 & 28.8--33.0\%\\
+400 kg & 7 & 1 & 6 & 15.9--37.6\%\\
+520 kg & 6 & 1 & 5 & 12.6--45.3\%\\
+\midrule
+All masses & 19 & 5 & 14 & 12.6--45.3\%\\
+\bottomrule
+\end{tabular}
+\caption{Travel reductions compare peak values in runs with positive tyre load.}
+\label{tab:lqr-pairs}
+\end{table}
+The model predicts contact loss on the 100 mm bump at every mass.
+Both other LQR cases occur at 320 kg (Table~\ref{tab:contact}).
+\begin{figure}[H]
+\centering\includegraphics[width=.90\linewidth]{fig_lqr_tradeoff.pdf}
+\caption{Each point compares the shared LQR with passive suspension in one valid test.}
+\label{fig:lqr-tradeoff}
+\end{figure}
+At 520 kg the LQR saves 45\% of travel on the irregular road and
+only 13\% on the 50 mm bump. On that bump RMS acceleration rises
+by 121\% compared with the passive suspension.
+
+\subsubsection*{Conclusions for the LQR}
+
+The LQR met our main aim of reducing suspension travel in all 14 runs
+with positive tyre load. Peak travel fell by 13--45\% compared with
+passive suspension, but RMS body acceleration rose in every case.
+On the long hump we saved 22.9 mm of travel for a 13\% increase in
+RMS acceleration.
+
+Both suspensions stayed within the 80 mm travel limit in all 19 tests.
+The same LQR gain kept the linear loop stable at all three masses,
+yet the model predicted contact loss in five LQR runs and two passive
+runs. We would therefore check tyre contact before choosing a setting
+that reduces travel further.
+
+The LQR also offers a way to design a comfort mode. Doubling the
+acceleration weight reduced RMS acceleration by 22\% on the 50 mm bump
+at 400 kg compared with the shared LQR. This required 2.0 mm more travel. We kept the shared weights
+for a fair comparison with PID and MPC. Designing and testing a separate
+comfort mode across all loads and roads was beyond the scope of this study.
+\par\endgroup
