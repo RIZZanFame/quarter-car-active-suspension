@@ -15,8 +15,7 @@ before it chooses the force?
 
 To answer we changed only one thing. MPC and LQR have the same plant, the same
 measurements and the same cost, with the weights $[0.65,0.20,0.05,0.10]$ on
-travel, body acceleration, tyre-load variation and force taken from
-\texttt{params.m}. MPC also knows three limits: the force rating, the
+travel, body acceleration, tyre-load variation and force. MPC also knows three limits: the force rating, the
 \SI{80}{\milli\metre} of travel and a minimum tyre load. In this way, every
 difference between the two responses comes from the limits.
 
@@ -51,13 +50,13 @@ the problem twice as often. We kept \SI{10}{\milli\second} for both controllers.
 \subsection{Why the terminal cost matters}
 
 The stage cost is the one of the LQR, $x^T Q x + u^T R u + 2x^T N u$, with the
-matrices of \texttt{weights.m} multiplied by $T_s$. The cross term $N$ is there
+same matrices multiplied by $T_s$. The cross term $N$ is there
 because the force acts directly on the body acceleration.
 
 If we stopped counting the cost after the ten free moves, the controller could
 find it convenient to postpone a large displacement to the eleventh step, where
 its cost is not counted. To avoid this we take $K$ and $P$ from
-\texttt{lqr\_design.m}, which solves the discrete Riccati equation by iteration.
+the LQR design, which solves the discrete Riccati equation by iteration.
 Starting from $x_{N_c}$ and following $u=-Kx$ forever costs exactly
 $x_{N_c}^T P x_{N_c}$, so we add this term to the cost of the free moves. When
 no constraint is active, the solution must then be the LQR one: this gives us a
@@ -130,7 +129,7 @@ slack penalty by $10^4$ and the result did not change: the actuator has the same
   \small
   \caption{Choice of the tyre margin, MPC with the shared cost. Minimum total
   tyre load on the two bumps and peak travel on the nominal bump, changing only
-  \texttt{p.mpc.tyre\_min\_fraction} in \texttt{params.m}.}
+  the minimum predicted load.}
   \label{tab:mpc-margin}
   \begin{tabular}{@{}lrrrrrr@{}}
     \toprule
@@ -147,14 +146,14 @@ The QP has 12 variables (ten moves and two slacks) and 502 inequality
 constraints. We solve it with \texttt{mpcActiveSetSolver} of the Model Predictive
 Control Toolbox, starting each time from the active set of the previous step.
 Without this toolbox the code uses \texttt{quadprog} or our solver for base
-MATLAB, \texttt{mpc\_base\_qp.m}. The moves are divided by \SI{2000}{\newton} to
+MATLAB. The moves are divided by \SI{2000}{\newton} to
 keep the Hessian well conditioned. Table~\ref{tab:mpc-design} summarises the
 design.
 
 \begin{table}[H]
   \centering
   \small
-  \caption{MPC design summary (\texttt{mpc\_design.csv}, \texttt{mpc\_poles.csv}).
+  \caption{MPC design summary.
   Poles of the unconstrained loop, mapped to continuous time with $s = \ln z / T_s$.}
   \label{tab:mpc-design}
   \begin{tabular}{@{}ll@{}}
@@ -190,20 +189,20 @@ solver for base MATLAB the differences are larger, but they stay below $10^{-9}$
   \centering
   \includegraphics[width=0.85\textwidth]{fig_mpc_equivalence.pdf}
   \caption{LQR and MPC on a \SI{1}{\centi\metre} bump, where no limit is active:
-  the two responses are on top of each other (\texttt{mpc\_equivalence.csv}).}
+  the two responses are on top of each other.}
   \label{fig:mpc-equivalence}
 \end{figure}
 
 \subsection{Simulink implementation}
 
-The model \texttt{quarter\_car\_mpc.slx} contains the plant as a state-space
+The Simulink model contains the plant as a state-space
 block with inputs $[u;\ \dot z_r]$, a zero-order hold at $T_s$, a MATLAB Function
 block, the \SI{2000}{\newton} saturation and a scope with travel, body
 acceleration and force. The MATLAB Function block calls the same
-\texttt{mpc\_step.m} used by the scripts, so there is only one version of the
+function used by the MATLAB simulations, so there is only one version of the
 controller. The integration uses \texttt{ode4} with a fixed step of
 \SI{1}{\milli\second}. We compared the model with the MATLAB loop on the nominal
-bump and on the \SI{10}{\centi\metre} bump: \texttt{validate\_simulink\_mpc.m}
+bump and on the \SI{10}{\centi\metre} bump: our test
 requires a relative difference below $10^{-3}$ in travel, acceleration and force,
 and both cases pass.
 
@@ -227,7 +226,7 @@ the tyre follows the road better when it goes down.
   \centering
   \small
   \caption{Nominal bump ($h = \SI{0.05}{\metre}$), full \SI{10}{\second}
-  window (\texttt{mpc\_bump\_metrics.csv}). Total tyre load from
+  window. Total tyre load from
   Equation~\eqref{eq:mpc-tyre}.}
   \label{tab:mpc-bump}
   \begin{tabular}{@{}lrrrr@{}}
@@ -274,7 +273,7 @@ but not how high or for how long.
 \begin{table}[H]
   \centering
   \small
-  \caption{Saturation test, $h = \SI{0.10}{\metre}$ (\texttt{mpc\_saturation\_metrics.csv}).}
+  \caption{Saturation test, $h = \SI{0.10}{\metre}$.}
   \label{tab:mpc-saturation}
   \begin{tabular}{@{}lrrrr@{}}
     \toprule
@@ -301,8 +300,8 @@ but not how high or for how long.
   \label{fig:mpc-saturation}
 \end{figure}
 
-The tyre load of Equation~\eqref{eq:mpc-tyre} is defined in the same way in the PID
-scripts, so the values of the three controllers can be compared directly.
+The tyre load of Equation~\eqref{eq:mpc-tyre} is defined in the same way for the
+PID, so the values of the three controllers can be compared directly.
 
 \subsection{Robustness to the sprung mass}
 
@@ -322,8 +321,8 @@ acceleration of MPC is instead slightly higher than the one of LQR.
 \begin{table}[H]
   \centering
   \small
-  \caption{Sprung-mass variation, controllers unchanged
-  (\texttt{mpc\_mass\_metrics.csv}). Peak travel / peak body acceleration.}
+  \caption{Sprung-mass variation, controllers unchanged.
+  Peak travel / peak body acceleration.}
   \label{tab:mpc-mass}
   \begin{tabular}{@{}lccc@{}}
     \toprule
@@ -366,7 +365,7 @@ model has no bump stop, so it cannot calculate the force of the impact.
 \begin{table}[H]
   \centering
   \small
-  \caption{Same tests with the two costs (\texttt{mpc\_cost\_sensitivity.csv}).
+  \caption{Same tests with the two costs.
   Requested force for the LQR is before clipping.}
   \label{tab:mpc-cost}
   \begin{tabular}{@{}llrrrrr@{}}
@@ -402,7 +401,7 @@ model has no bump stop, so it cannot calculate the force of the impact.
 \subsection{Irregular road, with and without random bumps}
 
 A single bump is a clean test, but a real road is never at rest. We generated
-\SI{30}{\second} of road with \texttt{make\_random\_road.m} and the evaluation seed,
+\SI{30}{\second} of road with the evaluation seed,
 which was not used for the tuning. The profile contains frequencies from 0.5 to
 \SI{20}{\hertz}, its amplitude decreases as $1/f$ and its RMS height is
 \SI{10}{\milli\metre} after the fade-in. Then we took the same road and added six
@@ -412,8 +411,8 @@ this seed they go from 3.8 to \SI{8.7}{\centi\metre}.
 \begin{table}[H]
   \centering
   \small
-  \caption{Irregular road (\texttt{mpc\_\allowbreak{}road\_\allowbreak{}metrics.csv}) and the same road with
-  random bumps (\texttt{mpc\_\allowbreak{}road\_\allowbreak{}bumps\_\allowbreak{}metrics.csv}), evaluation seed, \SI{30}{\second}.}
+  \caption{Irregular road and the same road with
+  random bumps, evaluation seed, \SI{30}{\second}.}
   \label{tab:mpc-road}
   \begin{tabular}{@{}lrrrr@{}}
     \toprule
@@ -464,8 +463,8 @@ cannot say that the wheel would stay on the ground on another road.
 
 \subsection{Computation time}
 
-We measured the time of the 2002 QP solutions on the two bumps in MATLAB R2026b
-(\texttt{mpc\_timing.csv}). The mean is \SI{0.20}{\milli\second}, the 99th
+We measured the time of the 2002 QP solutions on the two bumps in MATLAB R2026b.
+The mean is \SI{0.20}{\milli\second}, the 99th
 percentile is \SI{0.54}{\milli\second} and the maximum is
 \SI{1.2}{\milli\second}, so on a computer the solver uses at most 12\% of the
 \SI{10}{\milli\second} sample. These values include only the solver call. The

@@ -9,7 +9,7 @@
 \label{app:lqr-numbers}
 \subsubsection*{How acceleration affects Q, N and R}
 
-In \texttt{weights.m} we divide each weight in Table~\ref{tab:lqr-weights}
+We divide each weight in Table~\ref{tab:lqr-weights}
 by the square of its scale. We call the results $q_y$, $q_a$, $q_t$ and
 $r_u$, in the same order as in the table. Substituting the three outputs
 of Equation~\eqref{eq:plant-outputs} gives
@@ -52,7 +52,7 @@ Thus $Q_d=T_sQ$, $N_d=T_sN$ and $R_d=T_sR$. The total cost is
 $\sum_{k=0}^{\infty} T_s J(x_k,u_k)$.
 
 The matrix $P$ describes the cost of the remaining motion. We start
-with $P=0$ and repeat the calculation in \texttt{lqr\_design.m} until
+with $P=0$ and repeat the calculation until
 the relative change in $P$ is at most $10^{-12}$. At convergence the
 equations are \citep{lqrMathWorks}
 \begin{equation}
@@ -163,7 +163,7 @@ shared LQR. It uses 2.0 mm more travel and avoids saturation. The lower value of
 design with an 80 mm travel scale.
 
 \subsubsection*{MATLAB and Simulink comparison}
-The test \texttt{validate\_simulink\_lqr.m} compares travel, acceleration
+Our test compares travel, acceleration
 and applied force at matching times. The largest difference must stay
 within 0.1\% of each MATLAB peak magnitude. Its second run uses four
 times the acceleration weight to check the gain change.
@@ -171,9 +171,9 @@ times the acceleration weight to check the gain change.
 \subsubsection*{Simulation data and checks}
 We repeated all 19 passive and LQR tests in Python using RK4 with a
 1 ms step and 10 ms LQR updates. The peak and RMS values agreed with
-\texttt{comparison.csv}. The irregular road and the mixed course
-use evaluation seed 20261220. The script \texttt{report/make\_lqr\_figures.py}
-checks these results and generates all seven figures in Appendix~\ref{app:lqr-checks}.
+the MATLAB results. The irregular road and the mixed course
+use evaluation seed 20261220. We used the same Python calculation for the seven
+figures in Appendix~\ref{app:lqr-checks}.
 
 \clearpage
 \subsection{Suspension travel over the 480 m course}

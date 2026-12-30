@@ -179,8 +179,8 @@ of the problem, so only in the second case we reduce it.
 \subsection{Numerical tuning method}
 \label{sec:pid-tuning}
 
-We tune the gains with the function \path{matlab/controllers/pid_design.m}. It
-uses \texttt{fminsearch}, which is a local search, over $\log[K_p,K_i,K_d]$. The
+We tune the gains with the MATLAB function \texttt{fminsearch}, which is a local
+search, over $\log[K_p,K_i,K_d]$. The
 gains must be positive and stay inside the bounds
 $[1,\,1,\,0.1] \le [K_p,\,K_i,\,K_d] \le [\num{2e5},\,\num{2e5},\,\num{1e4}]$,
 while the filter time is fixed at $T_f = \SI{0.01}{\second}$.
@@ -200,8 +200,7 @@ constraint is violated.
   + J_{\mathrm{constraint}}.
   \label{eq:pid-objective}
 \end{equation}
-The signals $v_j$, scales and weights follow Section~\ref{sec:baseline-objective}
-and are stored in \texttt{p.cost} in \texttt{params.m}. The penalty
+The signals $v_j$, scales and weights follow Section~\ref{sec:baseline-objective}. The penalty
 $J_{\mathrm{constraint}}$ is used when the travel
 goes above $\pm\SI{0.08}{\metre}$, when the force goes above
 $\pm\SI{2000}{\newton}$, or when the total tyre load is not positive.
@@ -233,7 +232,7 @@ body.
 
 \begin{table}[H]
   \centering
-  \caption{Selected filtered-PID parameters reproduced by \texttt{pid\_design}.}
+  \caption{Selected filtered-PID parameters.}
   \label{tab:pid-gains}
   \begin{tabular}{@{}llll@{}}
     \toprule
@@ -259,7 +258,7 @@ This means that during a test of \SI{10}{\second} an offset in the integral forc
 stays almost the same.
 
 Figure~\ref{fig:pid-nyquist} shows the return ratio $L(s)=G_1(s)C(s)$ of the
-suspension-travel feedback loop in \texttt{quarter\_car.slx}. Here the road
+suspension-travel feedback loop in the Simulink model. Here the road
 velocity is zero and the actuator gives exactly the requested force
 (\texttt{ctrlMode}~1). The characteristic equation is $1+L(s)=0$, so the critical
 point is $-1$.
@@ -321,17 +320,16 @@ the actuator pushes the body upwards and the wheel downwards. This force opposes
 the relative motion, but it also accelerates the body. For this reason we can
 reduce the travel and, at the same time, give the passenger a harder ride.
 
-We build the model in Figure~\ref{fig:pid-simulink-overview} with the script
-\path{models/build_simulink_model.m}. At the start of each run,
-\path{quarter_car_pid_init.m} loads the plant, the gains and the road. When we
-want to change the force limit, $T_{aw}$, the mass or the bump height, we use
-\texttt{slOverrides}, so the controller is not tuned again.
+Figure~\ref{fig:pid-simulink-overview} shows the Simulink model. At the start of
+each run it loads the plant, the gains and the road. When we change the force
+limit, $T_{aw}$, the mass or the bump height, we keep the same gains, so the
+controller is not tuned again.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.98\textwidth]{fig_pid_simulink_overview.png}
   \caption{The upper line returns measured travel to the PID in
-  \texttt{models/quarter\_car.slx}. The scope shows travel, body acceleration,
+  the Simulink model. The scope shows travel, body acceleration,
   dynamic tyre load and applied force. Only travel closes the loop.}
   \label{fig:pid-simulink-overview}
 \end{figure}
@@ -372,8 +370,7 @@ suspension has to move before $x_1$ changes. We calculate the acceleration and
 $k_t x_3$ outside the feedback path, so the loop does not need an artificial
 delay.
 
-The script \path{tests/validate_simulink_pid.m} checks that there are no algebraic
-loops and compares the logged signals with a MATLAB model that uses the road
+We check that there are no algebraic loops and we compare the logged signals with a MATLAB model that uses the road
 height as input. We repeat the comparison with a limit of \SI{484.71}{\newton},
 because the nominal bump never reaches \SI{2000}{\newton}. Without this second
 run, even a limiter that is not connected could pass the test.
@@ -386,9 +383,9 @@ which is about \SI{0.194}{\newton}. The largest travel difference is
 \begin{table}[H]
   \centering
   \small
-  \caption{Maximum absolute discrepancies between \texttt{quarter\_car.slx}
+  \caption{Maximum absolute discrepancies between the Simulink model
   and the MATLAB displacement model. The first four rows use the nominal
-  bump data in \texttt{pid\_simulink\_validation.csv}. The last two repeat
+  bump. The last two repeat
   the travel and force checks with a lower limit. AW denotes anti-windup.}
   \label{tab:pid-simulink-validation}
   \setlength{\tabcolsep}{3pt}
@@ -421,10 +418,9 @@ travel is only \SI{34.05}{\milli\metre}, but the minimum tyre load goes down to
 \begin{table}[H]
   \centering
   \small
-  \caption{Nominal bump over 10 s in \texttt{quarter\_\allowbreak{}car.slx}. We measure
+  \caption{Nominal bump over 10 s in the Simulink model. We measure
   recovery from 1.25 s until $|\ddot z_s|$ stays within
-  \SI{0.1}{\metre\per\second\squared}. Data from
-  \texttt{pid\_\allowbreak{}simulink\_\allowbreak{}nominal\_\allowbreak{}metrics.csv}.}
+  \SI{0.1}{\metre\per\second\squared}.}
   \label{tab:pid-bump-metrics}
   \begin{tabular}{@{}lrrrr@{}}
     \toprule
@@ -487,7 +483,7 @@ part of the bump gives a larger acceleration.
 
 \paragraph{What happens to the integral force when the actuator clips?}
 The nominal bump needs less than \SI{2000}{\newton}, so it does not tell us much
-about the anti-windup. For this reason \texttt{models/run\_simulink\_pid.m} repeats
+about the anti-windup. For this reason we repeat
 the same bump with a force limit equal to one quarter of the unlimited peak,
 \SI{484.71}{\newton}, and with the same gains. In mode~2 the peak request is now
 \SI{2268.8}{\newton}, while the actuator gives at most \SI{484.71}{\newton}. The
@@ -532,7 +528,7 @@ check $T_{aw}$ again.
   \centering
   \small
   \caption{Simulink reduced-limit saturation and anti-windup metrics at
-  $F_{\max} = \SI{484.71}{\newton}$ (\texttt{pid\_\allowbreak{}simulink\_\allowbreak{}saturation.csv}).}
+  $F_{\max} = \SI{484.71}{\newton}$.}
   \label{tab:pid-simulink-saturation}
   \setlength{\tabcolsep}{3pt}
   \begin{tabular}{@{}lrrrrr@{}}
@@ -594,7 +590,7 @@ order is different: the travel limit comes first, at about
   \centering
   \small
   \caption{Simulink sprung-mass robustness sweep on the nominal \SI{50}{\milli\metre}
-  bump with frozen PID gains (\texttt{pid\_simulink\_robustness.csv}).}
+  bump with frozen PID gains.}
   \label{tab:pid-simulink-robustness}
   \setlength{\tabcolsep}{3pt}
   \begin{tabular}{@{}llrrrrr@{}}

@@ -15,7 +15,7 @@ latexmk -pdf main.tex
 
 This builds `main.pdf` from the committed `metadata.tex`, so the title page lists all five students; the built PDF is committed at `report/main.pdf` (D25). To replace the list, edit `metadata.tex` and give each student a distinct field letter A–E: `\studentA`, `\studentAID`, `\studentAEmail`, then B, and so on. Reusing a letter overwrites the earlier student. `metadata.example.tex` holds the blank placeholders.
 
-The report is 46 PDF pages: title page, contents, Sections 1–5, Appendices A–C and references.
+The report is 54 PDF pages: title page, contents, Sections 1–5, Appendices A–C and references. The code is not part of the report.
 
 ## What is in the report
 
@@ -28,7 +28,7 @@ The report is 46 PDF pages: title page, contents, Sections 1–5, Appendices A�
 | 5 Conclusions and engineering implications | [04-comparison.tex](sections/04-comparison.tex) (last section) | Findings, trade-offs, limitations and recommendations |
 | A PID derivation and Simulink validation | [03-control-strategies.tex](sections/03-control-strategies.tex) | PID loop, invariant zeros, anti-windup, tuning, stability and Simulink checks |
 | B Predictive control and cost sensitivity | [03c-mpc.tex](sections/03c-mpc.tex) | Discretisation, terminal cost, QP, constraints, equivalence, saturation, cost sensitivity and timing |
-| C Code and reproduction | [05-code.tex](sections/05-code.tex) | Reproduction commands and the force-to-travel plant locus |
+| C LQR design, road tests and conclusions | [03d-lqr-checks.tex](sections/03d-lqr-checks.tex) | Gain calculation, poles, weight sensitivity, mixed course, robustness and the 19 tests |
 | References | [main.tex](main.tex) | Rajamani and the course references |
 
 ## Where to check a result
@@ -47,6 +47,6 @@ The report is 46 PDF pages: title page, contents, Sections 1–5, Appendices A�
 
 Follow the [MATLAB instructions](../README.md#reproduce-the-comparison) in a fresh clone. The [test protocol](../docs/guides/comparison.md) gives the road dimensions, seeds, time windows and figure generators. The baseline table in Section 4 (`tab:shared`) reads [generated rows](tables/comparison_rows.tex) from the same run that produces [comparison.csv](tables/comparison.csv). If a number changes, regenerate the table and check the sentences that cite it.
 
-For the common comparison we integrate over time. The individual studies average samples, so the last decimal can differ. Appendix C explains the 1 ms difference in recovery time. The MPC solver timings refer to the original toolbox run. The base MATLAB solver reproduced its nine non-timing tables within an absolute or relative tolerance of 1e-8. The [export check](../tests/check_exports.py) allows 1e-3 for the Simulink PID tables.
+For the common comparison we integrate over time. The individual studies average samples, so the last decimal can differ. The MPC solver timings refer to the original toolbox run. The base MATLAB solver reproduced its nine non-timing tables within an absolute or relative tolerance of 1e-8. The [export check](../tests/check_exports.py) allows 1e-3 for the Simulink PID tables.
 
 When revising a figure, keep its units and comparison case visible. Number figures and tables in the order they appear, then check that each conclusion points to a measurement the reader can find.
